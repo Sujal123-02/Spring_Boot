@@ -23,20 +23,17 @@ public class VenueAmenity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "amenity_id")
     private UUID amenityId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
-            name = "venue_id",
             nullable = false,
             foreignKey = @ForeignKey(name = "fk_amenity_venue")
     )
     private Venue venue;
 
-    @Column(name = "amenity_name", nullable = false, length = 100)
+    @Column(nullable = false, length = 100)
     private String amenityName;
 
-    @Column(name = "description", length = 255)
     private String description;
 }

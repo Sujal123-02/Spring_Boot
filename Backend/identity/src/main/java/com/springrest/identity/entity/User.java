@@ -14,7 +14,6 @@ import java.util.UUID;
 
 @Entity
 @Table(
-        name = "users",
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_users_email",
@@ -43,10 +42,10 @@ public class User {
     @Column(nullable = false, length = 150)
     private String email;
 
-    @Column(name = "mobileNumber", nullable = false, length = 20)
+    @Column(nullable = false, length = 20)
     private Long mobileNumber;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false)
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
