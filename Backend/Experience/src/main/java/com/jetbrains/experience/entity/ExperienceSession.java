@@ -6,19 +6,13 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -32,87 +26,47 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class ExperienceSession {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "session_id", updatable = false, nullable = false)
+    @Column(name = "session_id")
     private UUID sessionId;
 
-    @NotNull(message = "Experience is mandatory")
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "experience_id", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "experience_id")
     private Experience experience;
 
-    @NotNull(message = "Venue is mandatory")
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "venue_id", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "venue_id")
     private Venue venue;
 
-    @NotNull(message = "Start time is mandatory")
-    @Column(name = "start_time", nullable = false)
+    @Column(name = "start_time")
     private Instant startTime;
 
-    @NotNull(message = "End time is mandatory")
-    @Column(name = "end_time", nullable = false)
+    @Column(name = "end_time")
     private Instant endTime;
 
-    @NotNull(message = "Registration deadline is mandatory")
-    @Column(name = "registration_deadline", nullable = false)
+    @Column(name = "registration_deadline")
     private Instant registrationDeadline;
 
-    @NotNull(message = "Minimum attendees is mandatory")
-    @Positive(message = "minimumAttendees must be > 0")
-    @Column(name = "minimum_attendees", nullable = false)
+    @Column(name = "minimum_attendees")
     private Integer minimumAttendees;
 
-    @NotNull(message = "Maximum attendees is mandatory")
-    @Positive(message = "maximumAttendees must be > 0")
-    @Column(name = "maximum_attendees", nullable = false)
+    @Column(name = "maximum_attendees")
     private Integer maximumAttendees;
 
-    @NotNull(message = "Registered count is mandatory")
-    @PositiveOrZero(message = "registeredCount must be >= 0")
-    @Builder.Default
-    @Column(name = "registered_count", nullable = false)
+    @Column(name = "registered_count")
     private Integer registeredCount = 0;
 
-    @NotNull
-    @Builder.Default
-    @Column(name = "waitlist_enabled", nullable = false)
+    @Column(name = "waitlist_enabled")
     private Boolean waitlistEnabled = false;
 
-    @NotNull(message = "Booking status is required")
     @Enumerated(EnumType.STRING)
-    @Builder.Default
-    @Column(name = "booking_status", nullable = false, length = 20)
+    @Column(name = "booking_status")
     private SessionBookingStatus bookingStatus = SessionBookingStatus.OPEN;
 
-    @NotNull(message = "Session status is required")
     @Enumerated(EnumType.STRING)
-    @Builder.Default
-    @Column(name = "session_status", nullable = false, length = 20)
+    @Column(name = "session_status")
     private SessionStatus sessionStatus = SessionStatus.OPEN;
-
-    @AssertTrue(message = "endTime must be after startTime")
-    public boolean isEndTimeValid() {
-        if (startTime == null || endTime == null)
-            return true;
-        return endTime.isAfter(startTime);
-    }
-
-    @AssertTrue(message = "registrationDeadline must be before startTime")
-    public boolean isRegistrationDeadlineValid() {
-        if (registrationDeadline == null || startTime == null)
-            return true;
-        return registrationDeadline.isBefore(startTime);
-    }
-
-    @AssertTrue(message = "maximumAttendees must be >= minimumAttendees")
-    public boolean isAttendeesCapacityValid() {
-        if (minimumAttendees == null || maximumAttendees == null)
-            return true;
-        return maximumAttendees >= minimumAttendees;
-    }
 }

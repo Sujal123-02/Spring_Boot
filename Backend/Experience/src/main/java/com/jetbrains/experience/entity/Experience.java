@@ -8,7 +8,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -16,10 +15,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -37,60 +33,49 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class Experience {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "experience_id", updatable = false, nullable = false)
+    @Column(name = "experience_id")
     private UUID experienceId;
 
-    @NotNull(message = "Organizer ID is mandatory")
-    @Column(name = "organizer_id", nullable = false)
+    @Column(name = "organizer_id")
     private UUID organizerId;
 
-    @NotNull(message = "Category is mandatory")
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "category_id")
     private Category category;
 
-    @NotBlank(message = "Title cannot be blank")
-    @Column(name = "title", nullable = false, length = 200)
+    @Column(name = "title")
     private String title;
 
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Column(name = "description")
     private String description;
 
-    @Column(name = "cover_img", length = 500)
+    @Column(name = "cover_img")
     private String coverImage;
 
-    @NotNull(message = "Visibility is required")
     @Enumerated(EnumType.STRING)
-    @Builder.Default
-    @Column(name = "visibility", nullable = false, length = 20)
+    @Column(name = "visibility")
     private Visibility visibility = Visibility.PUBLIC;
 
-    @NotNull(message = "Approval status is required")
     @Enumerated(EnumType.STRING)
-    @Builder.Default
-    @Column(name = "approval_status", nullable = false, length = 20)
+    @Column(name = "approval_status")
     private ApprovalStatus approvalStatus = ApprovalStatus.PENDING;
 
-    @NotNull(message = "Experience status is required")
     @Enumerated(EnumType.STRING)
-    @Builder.Default
-    @Column(name = "status", nullable = false, length = 20)
+    @Column(name = "status")
     private ExperienceStatus status = ExperienceStatus.DRAFT;
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at")
     private Instant createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "updated_at")
     private Instant updatedAt;
 
-    @Builder.Default
-    @OneToMany(mappedBy = "experience", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "experience", cascade = CascadeType.ALL)
     private List<ExperienceSession> sessions = new ArrayList<>();
 }
