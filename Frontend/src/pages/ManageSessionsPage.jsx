@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowLeft, PlusCircle, Calendar, Clock, Users, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { 
+  ArrowLeft, PlusCircle, Calendar, Clock, Users, CheckCircle2, 
+  AlertTriangle, ShieldCheck, Sparkles, MapPin, Star 
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '../components/Button';
 import { Badge } from '../components/Badge';
@@ -53,7 +56,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
     }));
   };
 
-  const inputClass = "w-full px-3 py-2 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#1A1917] focus:ring-1 focus:ring-[#1A1917] focus:outline-none text-xs text-[#1A1917] font-medium transition-all duration-150";
+  const inputClass = "w-full px-3 py-2 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#7C1D2F] focus:ring-1 focus:ring-[#7C1D2F] focus:outline-none text-xs text-[#1A1917] font-medium transition-all duration-150";
   const labelClass = "block text-[11px] font-bold uppercase tracking-wider text-[#45433E] mb-1";
 
   const filteredSessions = sessions.filter((s) => {
@@ -63,7 +66,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
   });
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 py-6 space-y-6">
       {/* Host Sub-Navigation */}
       {onViewChange && (
         <div className="flex justify-start pb-2">
@@ -102,10 +105,96 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* LEFT COLUMN: FORM */}
-        <div className="lg:col-span-5">
-          <div className="bg-white rounded-2xl border border-[#E5E2DA] p-5 space-y-4 shadow-xs sticky top-20">
+      {/* SPLIT LAYOUT: LEFT SIDE WEEKEND PROMO / RIGHT SIDE FORM & SESSIONS */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        
+        {/* ============================================================== */}
+        {/* LEFT COLUMN (5 cols): WEEKEND PHOTO & ADVERTISEMENT SHOWCASE   */}
+        {/* ============================================================== */}
+        <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+          <div className="bg-white rounded-2xl border border-[#E5E2DA] overflow-hidden shadow-xs">
+            {/* Editorial Photo */}
+            <div className="relative aspect-[16/10] overflow-hidden bg-[#F7F5F0]">
+              <img
+                src={currentExp.images?.[0] || 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=1200&q=80'}
+                alt="Weekend Experience Gathering"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+              
+              {/* Badges on image */}
+              <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[10px] font-bold text-[#7C1D2F] uppercase tracking-wider shadow-xs">
+                  Weekend Experiences
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-black/60 text-[10px] font-medium text-white shadow-xs">
+                  Pune & Mumbai
+                </span>
+              </div>
+
+              {/* Title overlay */}
+              <div className="absolute bottom-3 left-3 right-3 text-white">
+                <span className="text-[10px] uppercase font-bold text-[#F7F5F0]/80 tracking-wider block">
+                  Featured Weekend Gathering
+                </span>
+                <h3 className="text-sm sm:text-base font-bold leading-snug drop-shadow-xs line-clamp-2">
+                  {currentExp.title}
+                </h3>
+              </div>
+            </div>
+
+            {/* Advertisement Body */}
+            <div className="p-5 space-y-4">
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1917] mb-1">
+                  The Antidote to Passive Screen Time
+                </h4>
+                <p className="text-xs text-[#706D65] leading-relaxed">
+                  Weekend pairs passionate local organizers with intimate cohorts of 8 to 12 people for authentic offline hobbies and social circles.
+                </p>
+              </div>
+
+              {/* Value Pillars */}
+              <div className="space-y-2.5 pt-2 border-t border-[#E5E2DA] text-xs">
+                <div className="flex items-start gap-2 text-[#45433E]">
+                  <CheckCircle2 className="w-4 h-4 text-[#2A5C43] shrink-0 mt-0.5" />
+                  <span><strong>Strictly Capped Cohorts:</strong> 8–12 seats for authentic connection.</span>
+                </div>
+                <div className="flex items-start gap-2 text-[#45433E]">
+                  <ShieldCheck className="w-4 h-4 text-[#2A5C43] shrink-0 mt-0.5" />
+                  <span><strong>100% Vetted Guides:</strong> Verified local safety protocols.</span>
+                </div>
+                <div className="flex items-start gap-2 text-[#45433E]">
+                  <Sparkles className="w-4 h-4 text-[#7C1D2F] shrink-0 mt-0.5" />
+                  <span><strong>Zero-Awkwardness Rituals:</strong> Guided community socials.</span>
+                </div>
+              </div>
+
+              {/* Host & Location */}
+              <div className="pt-3 border-t border-[#E5E2DA] flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  <img
+                    src={currentExp.host?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
+                    alt="Host"
+                    className="w-6 h-6 rounded-full object-cover border border-[#E5E2DA]"
+                  />
+                  <span className="font-semibold text-[#1A1917]">{currentExp.host?.name || 'Verified Host'}</span>
+                </div>
+                <span className="text-[11px] text-[#827E74] flex items-center gap-1">
+                  <MapPin className="w-3 h-3 text-[#A8A29E]" /> {currentExp.location?.city || 'Pune'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ============================================================== */}
+        {/* RIGHT COLUMN (7 cols): SCHEDULE FORM & ACTIVE SESSIONS LIST     */}
+        {/* ============================================================== */}
+        <div className="lg:col-span-7 space-y-6">
+          
+          {/* FORM: SCHEDULE NEW SESSION */}
+          <div className="bg-white rounded-2xl border border-[#E5E2DA] p-5 space-y-4 shadow-xs">
             <div className="flex items-center justify-between pb-2 border-b border-[#E5E2DA]">
               <h2 className="text-sm font-bold text-[#1A1917]">Schedule New Session</h2>
               <span className="text-[11px] font-medium text-[#827E74]">Open Slots</span>
@@ -204,104 +293,101 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
               </ShimmerButton>
             </form>
           </div>
-        </div>
 
-        {/* RIGHT COLUMN: SESSIONS LIST */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-[#1A1917]">
-                Current Scheduled Sessions ({sessions.length})
-              </h2>
-              <span className="text-xs text-[#827E74]">Real-time capacity tracking</span>
+          {/* SESSIONS LIST */}
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-[#1A1917]">
+                  Current Scheduled Sessions ({sessions.length})
+                </h2>
+                <span className="text-xs text-[#827E74]">Real-time capacity tracking</span>
+              </div>
+
+              <ContinuousTabs
+                tabs={[
+                  { id: 'all', label: 'All Slots' },
+                  { id: 'open', label: 'Open' },
+                  { id: 'closed', label: 'Closed' }
+                ]}
+                activeId={sessionFilter}
+                onChange={setSessionFilter}
+                layoutId="sessions-filter-pill"
+              />
             </div>
 
-            <ContinuousTabs
-              tabs={[
-                { id: 'all', label: 'All Slots' },
-                { id: 'open', label: 'Open' },
-                { id: 'closed', label: 'Closed' }
-              ]}
-              activeId={sessionFilter}
-              onChange={setSessionFilter}
-              layoutId="sessions-filter-pill"
-            />
-          </div>
+            <AnimatePresence>
+              {filteredSessions.length === 0 ? (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="bg-white rounded-2xl border border-[#E5E2DA] p-10 text-center space-y-2"
+                >
+                  <Calendar className="w-8 h-8 text-[#CCC8BD] mx-auto" />
+                  <p className="text-sm font-semibold text-[#827E74]">No sessions match this filter</p>
+                  <p className="text-xs text-[#CCC8BD]">Use the form above to add a new session slot.</p>
+                </motion.div>
+              ) : (
+                <div className="space-y-3.5">
+                  {filteredSessions.map((sess) => {
+                    return (
+                      <motion.div
+                        key={sess.id}
+                        layout
+                        initial={{ opacity: 0, y: -8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.2 }}
+                        className="p-5 rounded-2xl bg-white border border-[#E5E2DA] shadow-xs space-y-3 hover:border-[#CCC8BD] transition-colors duration-150"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-sm text-[#1A1917]">{sess.date}</span>
+                            <span className="text-[#827E74]">({sess.startTime} – {sess.endTime})</span>
+                          </div>
 
-          <AnimatePresence>
-            {filteredSessions.length === 0 ? (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="bg-white rounded-2xl border border-[#E5E2DA] p-10 text-center space-y-2"
-              >
-                <Calendar className="w-8 h-8 text-[#CCC8BD] mx-auto" />
-                <p className="text-sm font-semibold text-[#827E74]">No sessions match this filter</p>
-                <p className="text-xs text-[#CCC8BD]">Use the form on the left to add a new session slot.</p>
-              </motion.div>
-            ) : (
-              <div className="space-y-3.5">
-                {filteredSessions.map((sess) => {
-                  const isClosed = sess.status === 'CLOSED';
-                  const isSoldOut = sess.status === 'SOLD_OUT';
-
-                  return (
-                    <motion.div
-                      key={sess.id}
-                      layout
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.2 }}
-                      className="p-5 rounded-2xl bg-white border border-[#E5E2DA] shadow-xs space-y-3 hover:border-[#CCC8BD] transition-colors duration-150"
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-[#1A1917]">{sess.date}</span>
-                          <span className="text-[#827E74]">({sess.startTime} – {sess.endTime})</span>
+                          <StatusPicker
+                            status={sess.status === 'CLOSED' ? 'CANCELLED' : sess.status === 'SOLD_OUT' ? 'SOLD_OUT' : 'AVAILABLE'}
+                            onChange={(newStatus) => {
+                              const mappedStatus = newStatus === 'CANCELLED' ? 'CLOSED' : newStatus === 'SOLD_OUT' ? 'SOLD_OUT' : 'OPEN';
+                              setSessions((prev) =>
+                                prev.map((s) => (s.id === sess.id ? { ...s, status: mappedStatus } : s))
+                              );
+                            }}
+                          />
                         </div>
 
-                        {/* Watermelon UI Animated Status Picker */}
-                        <StatusPicker
-                          status={sess.status === 'CLOSED' ? 'CANCELLED' : sess.status === 'SOLD_OUT' ? 'SOLD_OUT' : 'AVAILABLE'}
-                          onChange={(newStatus) => {
-                            const mappedStatus = newStatus === 'CANCELLED' ? 'CLOSED' : newStatus === 'SOLD_OUT' ? 'SOLD_OUT' : 'OPEN';
-                            setSessions((prev) =>
-                              prev.map((s) => (s.id === sess.id ? { ...s, status: mappedStatus } : s))
-                            );
-                          }}
-                        />
-                      </div>
+                        <div className="pt-2">
+                          <LabeledProgressIndicator
+                            percent={Math.round((sess.registeredCount / sess.totalCapacity) * 100)}
+                            label="Cohort Seat Capacity"
+                            valueLabel={`${sess.registeredCount} of ${sess.totalCapacity} seats (${sess.availableSpots} available)`}
+                            color={sess.registeredCount >= sess.totalCapacity ? '#C53030' : '#7C1D2F'}
+                          />
+                        </div>
 
-                      {/* Watermelon UI Labeled Progress Indicator */}
-                      <div className="pt-2">
-                        <LabeledProgressIndicator
-                          percent={Math.round((sess.registeredCount / sess.totalCapacity) * 100)}
-                          label="Cohort Seat Capacity"
-                          valueLabel={`${sess.registeredCount} of ${sess.totalCapacity} seats (${sess.availableSpots} available)`}
-                          color={sess.registeredCount >= sess.totalCapacity ? '#C53030' : '#7C1D2F'}
-                        />
-                      </div>
+                        <div className="pt-2 border-t border-[#E5E2DA] flex items-center justify-between text-xs">
+                          <span className="text-[11px] text-[#827E74]">
+                            Waitlist: {sess.waitlistEnabled ? 'Active (Auto-promote)' : 'Disabled'}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleSessionStatus(sess.id)}
+                          >
+                            {sess.status === 'OPEN' ? 'Close Bookings' : 'Reopen Session'}
+                          </Button>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
+            </AnimatePresence>
+          </div>
 
-                      <div className="pt-2 border-t border-[#E5E2DA] flex items-center justify-between text-xs">
-                        <span className="text-[11px] text-[#827E74]">
-                          Waitlist: {sess.waitlistEnabled ? 'Active (Auto-promote)' : 'Disabled'}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => toggleSessionStatus(sess.id)}
-                        >
-                          {sess.status === 'OPEN' ? 'Close Bookings' : 'Reopen Session'}
-                        </Button>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            )}
-          </AnimatePresence>
         </div>
+
       </div>
     </div>
   );
