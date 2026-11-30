@@ -6,16 +6,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -31,36 +27,31 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class Booking {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "booking_id", updatable = false, nullable = false)
+    @Column(name = "booking_id")
     private UUID bookingId;
 
-    @NotNull(message = "Session ID is mandatory")
-    @Column(name = "session_id", nullable = false)
+    @Column(name = "session_id")
     private UUID sessionId;
 
-    @NotNull(message = "User ID is mandatory")
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private UUID userId;
 
     @Column(name = "payment_id")
     private UUID paymentId;
 
-    @NotNull(message = "Booking status is required")
     @Enumerated(EnumType.STRING)
-    @Builder.Default
-    @Column(name = "booking_status", nullable = false, length = 20)
+    @Column(name = "booking_status")
     private BookingStatus bookingStatus = BookingStatus.PENDING;
 
-    @Column(name = "seat_number", length = 50)
+    @Column(name = "seat_number")
     private String seatNumber;
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at")
     private Instant createdAt;
 
     @Column(name = "booked_at")
@@ -72,10 +63,9 @@ public class Booking {
     @Column(name = "cancel_at")
     private Instant cancelAt;
 
-    @PositiveOrZero(message = "Amount must be positive or zero")
-    @Column(name = "amount", precision = 10, scale = 2)
+    @Column(name = "amount")
     private BigDecimal amount;
 
-    @OneToOne(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OneToOne(mappedBy = "booking", cascade = CascadeType.ALL)
     private CheckIn checkIn;
 }
