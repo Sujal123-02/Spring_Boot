@@ -18,6 +18,8 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
   const [attendeePhone, setAttendeePhone] = useState('+91 98221 44021');
   const [isSelfAttending, setIsSelfAttending] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState('upi');
+  // Fixed verification pass code for this booking ticket
+  const [passVerificationCode] = useState(() => `WKD-${Math.floor(1000 + Math.random() * 9000)}-PNE`);
 
   // 10:00 Countdown Timer
   const [secondsLeft, setSecondsLeft] = useState(600);
@@ -259,7 +261,7 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
 
             {/* Watermelon Inline Toast with Instant Code Copy */}
             <InlineToast
-              code={`WKD-${Math.floor(1000 + Math.random() * 9000)}-PNE`}
+              code={passVerificationCode}
               label="Instant Pass Verification ID"
             />
 
