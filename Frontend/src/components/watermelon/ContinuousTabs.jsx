@@ -65,7 +65,7 @@ export const ContinuousTabs = ({
 
               {/* Icon if provided */}
               {tab.icon && (
-                <span className={`relative z-10 text-sm ${isActive ? 'text-[#7C1D2F]' : 'opacity-70'}`}>
+                <span className={`relative z-10 text-sm ${isActive ? 'text-[#FF5A36]' : 'opacity-70'}`}>
                   {tab.icon}
                 </span>
               )}

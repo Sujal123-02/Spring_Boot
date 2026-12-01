@@ -18,16 +18,16 @@ export const Badge = ({
 
   const variantStyles = {
     default: 'bg-white text-[#44403C] border border-[#E6E0D4] font-medium shadow-2xs',
-    maroon: 'bg-[#7C1D2F] text-white font-semibold shadow-xs',
-    terra: 'bg-white text-[#7C1D2F] border border-[#E6E0D4] font-semibold shadow-2xs',
-    terraSolid: 'bg-[#7C1D2F] text-white font-bold shadow-xs',
+    maroon: 'bg-[#FF5A36] text-white font-semibold shadow-xs',
+    terra: 'bg-white text-[#FF5A36] border border-[#E6E0D4] font-semibold shadow-2xs',
+    terraSolid: 'bg-[#FF5A36] text-white font-bold shadow-xs',
     neutral: 'bg-[#FAF8F5] text-[#1C1917] border border-[#E6E0D4] font-medium',
     alpine: 'bg-white text-[#1C1917] border border-[#E6E0D4] font-semibold shadow-2xs',
     alpineSolid: 'bg-[#1C1917] text-white font-bold shadow-xs',
     success: 'bg-white text-[#1C1917] border border-[#E6E0D4] font-semibold shadow-2xs',
     warning: 'bg-white text-[#1C1917] border border-[#E6E0D4] font-semibold shadow-2xs',
     darkGlass: 'bg-white/95 backdrop-blur-md text-[#1C1917] border border-[#E6E0D4] font-semibold shadow-xs',
-    accent: 'bg-white text-[#7C1D2F] border border-[#E6E0D4] font-bold shadow-2xs',
+    accent: 'bg-white text-[#FF5A36] border border-[#E6E0D4] font-bold shadow-2xs',
   };
 
   return (

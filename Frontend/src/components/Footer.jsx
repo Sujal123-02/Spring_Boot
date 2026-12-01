@@ -28,7 +28,7 @@ export const Footer = ({ onViewChange }) => {
   return (
     <footer className="relative bg-[#151311] text-[#A8A29E] mt-24 pt-16 pb-12 overflow-hidden border-t border-[#292420]">
       {/* Subtle Velvet Maroon Top Ambient Accent Hairline */}
-      <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#7C1D2F]/70 to-transparent" />
+      <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#FF5A36]/70 to-transparent" />
 
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 relative z-10">
         {/* Main Grid: Brand + Navigation + Weekly Drop Invite */}
@@ -45,7 +45,7 @@ export const Footer = ({ onViewChange }) => {
 
             {/* Quality & Safety Trust Chip */}
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#1F1A17] border border-[#302824] text-[11px] font-semibold text-[#FAF8F5]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#7C1D2F] animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36] animate-pulse" />
               <span>Closed-Loop Cohorts • 100% Vetted Local Hosts</span>
             </div>
           </div>
@@ -162,12 +162,12 @@ export const Footer = ({ onViewChange }) => {
                   value={dropEmail}
                   onChange={(e) => setDropEmail(e.target.value)}
                   placeholder="your.email@work.com"
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#1E1A17] border border-[#332C26] text-xs text-[#FAF8F5] placeholder-[#665F58] focus:border-[#7C1D2F] focus:outline-none focus:ring-1 focus:ring-[#7C1D2F] transition-all duration-150"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#1E1A17] border border-[#332C26] text-xs text-[#FAF8F5] placeholder-[#665F58] focus:border-[#FF5A36] focus:outline-none focus:ring-1 focus:ring-[#FF5A36] transition-all duration-150"
                 />
                 <button
                   type="submit"
                   disabled={subscribed}
-                  className="absolute right-1.5 top-1.5 bottom-1.5 px-3 rounded-lg bg-[#7C1D2F] hover:bg-[#621422] text-white text-xs font-bold transition-all duration-150 flex items-center gap-1 shadow-xs"
+                  className="absolute right-1.5 top-1.5 bottom-1.5 px-3 rounded-lg bg-[#FF5A36] hover:bg-[#621422] text-white text-xs font-bold transition-all duration-150 flex items-center gap-1 shadow-xs"
                 >
                   {subscribed ? <Check className="w-3.5 h-3.5 text-[#FAF8F5]" /> : <ArrowRight className="w-3.5 h-3.5" />}
                 </button>
@@ -188,7 +188,7 @@ export const Footer = ({ onViewChange }) => {
               Active Hubs:
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E1A17] border border-[#2E2823] text-xs font-semibold text-[#FAF8F5]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#7C1D2F]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36]" />
               Pune (Core)
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E1A17] border border-[#2E2823] text-xs font-medium text-[#8F8A84]">

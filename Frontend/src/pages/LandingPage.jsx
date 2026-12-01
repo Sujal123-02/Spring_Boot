@@ -49,7 +49,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
           <div className="hidden xl:block absolute left-3 2xl:left-10 top-16 z-20 select-none hero-float-left">
             <div
               onClick={() => onSelectExperience(experiences[0])}
-              className="w-60 p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E6E0D4] shadow-[0_12px_32px_rgba(26,25,23,0.08)] hover:shadow-[0_24px_48px_rgba(28,25,23,0.18)] hover:border-[#7C1D2F]/50 transition-all duration-300 ease-out cursor-pointer hover:scale-105 hover:-translate-y-2 group"
+              className="w-60 p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E6E0D4] shadow-[0_12px_32px_rgba(26,25,23,0.08)] hover:shadow-[0_24px_48px_rgba(28,25,23,0.18)] hover:border-[#FF5A36]/50 transition-all duration-300 ease-out cursor-pointer hover:scale-105 hover:-translate-y-2 group"
             >
               <div className="relative aspect-[16/10] rounded-xl overflow-hidden mb-2 bg-[#F3F1EC]">
                 <img
@@ -62,10 +62,10 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                 </span>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#706D65] block group-hover:text-[#7C1D2F] transition-colors">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#706D65] block group-hover:text-[#FF5A36] transition-colors">
                   {experiences[0].categoryLabel}
                 </span>
-                <h4 className="font-bold text-xs text-[#1A1917] line-clamp-1 leading-snug group-hover:text-[#7C1D2F] transition-colors">
+                <h4 className="font-bold text-xs text-[#1A1917] line-clamp-1 leading-snug group-hover:text-[#FF5A36] transition-colors">
                   {experiences[0].title}
                 </h4>
                 <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#F3F1EC] text-[#827E74]">
@@ -82,7 +82,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
           <div className="hidden xl:block absolute right-3 2xl:right-10 top-24 z-20 select-none hero-float-right">
             <div
               onClick={() => onSelectExperience(experiences[2])}
-              className="w-60 p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E6E0D4] shadow-[0_12px_32px_rgba(26,25,23,0.08)] hover:shadow-[0_24px_48px_rgba(28,25,23,0.18)] hover:border-[#7C1D2F]/50 transition-all duration-300 ease-out cursor-pointer hover:scale-105 hover:-translate-y-2 group"
+              className="w-60 p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E6E0D4] shadow-[0_12px_32px_rgba(26,25,23,0.08)] hover:shadow-[0_24px_48px_rgba(28,25,23,0.18)] hover:border-[#FF5A36]/50 transition-all duration-300 ease-out cursor-pointer hover:scale-105 hover:-translate-y-2 group"
             >
               <div className="relative aspect-[16/10] rounded-xl overflow-hidden mb-2 bg-[#F3F1EC]">
                 <img
@@ -96,10 +96,10 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                 </span>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C1D2F] block group-hover:text-[#5C1321] transition-colors">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF5A36] block group-hover:text-[#5C1321] transition-colors">
                   {experiences[2].categoryLabel}
                 </span>
-                <h4 className="font-bold text-xs text-[#1A1917] line-clamp-1 leading-snug group-hover:text-[#7C1D2F] transition-colors">
+                <h4 className="font-bold text-xs text-[#1A1917] line-clamp-1 leading-snug group-hover:text-[#FF5A36] transition-colors">
                   {experiences[2].title}
                 </h4>
                 <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#F3F1EC] text-[#827E74]">
@@ -139,7 +139,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                     className="w-4 h-4 rounded-full border border-white object-cover"
                   />
                 </div>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#7C1D2F] animate-pulse"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36] animate-pulse"></span>
                 <span>Active this weekend in Pune & Mumbai</span>
                 <span className="text-[#827E74] font-normal">• 6 cohorts this Saturday</span>
               </div>
@@ -153,7 +153,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
               className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#1A1917] tracking-[-0.03em] leading-[1.12]"
             >
               Break the routine.<br />
-              <span className="text-[#7C1D2F]">Your weekend starts here.</span>
+              <span className="text-[#FF5A36]">Your weekend starts here.</span>
             </motion.h1>
 
             {/* Description */}
@@ -188,7 +188,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                 <span className="font-bold text-[#1A1917]"><CountUp to={100} suffix="%" /></span> Vetted Local Hosts
               </span>
               <span className="flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#7C1D2F]" />
+                <Users className="w-4 h-4 text-[#FF5A36]" />
                 Capped Groups (Max <span className="font-bold text-[#1A1917]"><CountUp to={12} /></span> Guests)
               </span>
               <span className="flex items-center gap-1.5">
@@ -268,7 +268,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
               <button
                 type="button"
                 onClick={() => setSelectedCategory('all')}
-                className="text-xs font-bold text-[#7C1D2F] hover:underline"
+                className="text-xs font-bold text-[#FF5A36] hover:underline"
               >
                 View all activities
               </button>
@@ -290,7 +290,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
             {/* Left Column: Rich Editorial Storytelling */}
             <div className="lg:col-span-7 space-y-5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7C1D2F] text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FF5A36] text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
                   <Sparkles className="w-3 h-3 text-[#F8E7EA]" />
                   Weekend Spotlight
                 </span>
@@ -311,7 +311,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
               {/* Curated Inclusions - Professional Vector Badges (No raw emojis) */}
               <div className="flex flex-wrap gap-2 text-xs">
                 <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E6E0D4] font-semibold text-[#1C1917] shadow-2xs">
-                  <Compass className="w-3.5 h-3.5 text-[#7C1D2F]" />
+                  <Compass className="w-3.5 h-3.5 text-[#FF5A36]" />
                   Shoes & Crash Pads Included
                 </span>
                 <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E6E0D4] font-semibold text-[#1C1917] shadow-2xs">
@@ -420,7 +420,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
             <motion.div
               key={exp.host.id}
               variants={staggerItem}
-              className="bg-white p-6 rounded-2xl border border-[#E6E0D4] shadow-xs hover:border-[#7C1D2F]/30 hover:shadow-md transition-all duration-300 space-y-4"
+              className="bg-white p-6 rounded-2xl border border-[#E6E0D4] shadow-xs hover:border-[#FF5A36]/30 hover:shadow-md transition-all duration-300 space-y-4"
             >
               <div className="flex items-center gap-3">
                 <img

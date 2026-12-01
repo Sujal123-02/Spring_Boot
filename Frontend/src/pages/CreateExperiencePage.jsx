@@ -122,8 +122,8 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
     onExperienceCreated(newExp);
   };
 
-  const selectClass = "w-full px-4 py-2.5 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#7C1D2F] focus:ring-1 focus:ring-[#7C1D2F] focus:outline-none text-sm text-[#1A1917] font-medium transition-all duration-150 appearance-none";
-  const inputClass = "w-full px-4 py-2.5 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#7C1D2F] focus:ring-1 focus:ring-[#7C1D2F] focus:outline-none text-sm text-[#1A1917] font-medium transition-all duration-150";
+  const selectClass = "w-full px-4 py-2.5 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#FF5A36] focus:ring-1 focus:ring-[#FF5A36] focus:outline-none text-sm text-[#1A1917] font-medium transition-all duration-150 appearance-none";
+  const inputClass = "w-full px-4 py-2.5 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#FF5A36] focus:ring-1 focus:ring-[#FF5A36] focus:outline-none text-sm text-[#1A1917] font-medium transition-all duration-150";
   const labelClass = "block text-xs font-bold uppercase tracking-wider text-[#45433E] mb-1.5";
 
   // Calculate readiness score
@@ -168,7 +168,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               percent={readinessPercent}
               label="Experience Setup Readiness"
               valueLabel={`${readinessPercent}% Complete`}
-              color="#7C1D2F"
+              color="#FF5A36"
             />
           </div>
         </div>
@@ -185,7 +185,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
           {/* Section Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Eye className="w-4 h-4 text-[#7C1D2F]" />
+              <Eye className="w-4 h-4 text-[#FF5A36]" />
               <span className="text-xs font-bold uppercase tracking-wider text-[#1A1917]">
                 Live Weekend Preview
               </span>
@@ -199,7 +199,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
           {/* REALISTIC EXPERIENCE CARD PREVIEW */}
           <div className="bg-white rounded-2xl border border-[#E6E0D4] overflow-hidden shadow-[0_8px_24px_-4px_rgba(28,25,23,0.08)] transition-all duration-300">
             {/* Cover Image with Category Tag */}
-            <div className="relative aspect-[16/10] overflow-hidden bg-[#F7F5F0]">
+            <div className="relative aspect-[16/10] overflow-hidden bg-[#FAFAF9]">
               <img
                 src={coverImage || 'https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=1200&q=80'}
                 alt={title || 'Weekend Experience'}
@@ -209,7 +209,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               
               {/* Category & Difficulty Badges on Image */}
               <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E6E0D4] text-[10px] font-bold text-[#7C1D2F] shadow-xs uppercase tracking-wider">
+                <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E6E0D4] text-[10px] font-bold text-[#FF5A36] shadow-xs uppercase tracking-wider">
                   {currentCategory}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[10px] font-medium text-white shadow-xs">
@@ -246,12 +246,12 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               {/* Duration & Cohort Info */}
               <div className="flex items-center gap-3 text-xs text-[#78716C] pt-1">
                 <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-[#7C1D2F]" />
+                  <Clock className="w-3.5 h-3.5 text-[#FF5A36]" />
                   {duration}
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
-                  <Users className="w-3.5 h-3.5 text-[#7C1D2F]" />
+                  <Users className="w-3.5 h-3.5 text-[#FF5A36]" />
                   Intimate Cohort (8-12)
                 </span>
               </div>
@@ -276,7 +276,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
 
                 <div className="text-right">
                   <span className="text-[10px] text-[#827E74] uppercase tracking-wider block leading-none">Pass Price</span>
-                  <span className="text-base font-extrabold text-[#7C1D2F]">
+                  <span className="text-base font-extrabold text-[#FF5A36]">
                     ₹{price || 0}
                   </span>
                 </div>
@@ -288,7 +288,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
           <div className="bg-white p-5 rounded-2xl border border-[#E5E2DA] space-y-3.5 shadow-xs">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1A1917]">
-                <ImageIcon className="w-4 h-4 text-[#7C1D2F]" />
+                <ImageIcon className="w-4 h-4 text-[#FF5A36]" />
                 Curated Weekend Photography
               </div>
               <span className="text-[11px] text-[#827E74]">Click to apply</span>
@@ -310,7 +310,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                       setCategoryId(preset.id);
                     }}
                     className={`group relative rounded-xl overflow-hidden aspect-[4/3] border-2 text-left transition-all ${
-                      isSelected ? 'border-[#7C1D2F] ring-2 ring-[#7C1D2F]/20' : 'border-[#E5E2DA] hover:border-[#1A1917]'
+                      isSelected ? 'border-[#FF5A36] ring-2 ring-[#FF5A36]/20' : 'border-[#E5E2DA] hover:border-[#1A1917]'
                     }`}
                   >
                     <img
@@ -324,7 +324,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                       </span>
                     </div>
                     {isSelected && (
-                      <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#7C1D2F] text-white flex items-center justify-center">
+                      <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#FF5A36] text-white flex items-center justify-center">
                         <CheckCircle2 className="w-3 h-3" />
                       </div>
                     )}
@@ -352,7 +352,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               </div>
               <div className="pt-2 border-t border-[#E5E2DA] flex justify-between text-sm font-extrabold text-[#1A1917]">
                 <span>Estimated Take-Home / Cohort:</span>
-                <span className="text-[#7C1D2F]">₹{cohortPayout}</span>
+                <span className="text-[#FF5A36]">₹{cohortPayout}</span>
               </div>
             </div>
             <p className="text-[11px] text-[#827E74] leading-relaxed pt-1">
@@ -547,7 +547,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                       min="0"
                       value={price}
                       onChange={(e) => setPrice(e.target.value)}
-                      className={`${inputClass} pl-8 font-bold text-[#7C1D2F]`}
+                      className={`${inputClass} pl-8 font-bold text-[#FF5A36]`}
                     />
                   </div>
                 </div>

@@ -102,7 +102,7 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
                 {/* Selected Session Card with Guest Count Stepper */}
                 <div className="p-4 rounded-2xl bg-white border border-[#E5E2DA] space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C1D2F]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF5A36]">
                       {experience.categoryLabel}
                     </span>
                     {/* Watermelon Rolling Digit Stepper */}
@@ -145,7 +145,7 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
                           type="checkbox"
                           checked={isSelfAttending}
                           onChange={(e) => setIsSelfAttending(e.target.checked)}
-                          className="rounded border-[#CCC8BD] text-[#7C1D2F] focus:ring-[#7C1D2F]"
+                          className="rounded border-[#CCC8BD] text-[#FF5A36] focus:ring-[#FF5A36]"
                         />
                         <span>I am attending</span>
                       </label>
@@ -240,9 +240,9 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 0.1 }}
-              className="w-14 h-14 rounded-full bg-white text-[#7C1D2F] flex items-center justify-center mx-auto shadow-md border-2 border-[#7C1D2F]/20"
+              className="w-14 h-14 rounded-full bg-white text-[#FF5A36] flex items-center justify-center mx-auto shadow-md border-2 border-[#FF5A36]/20"
             >
-              <Check className="w-7 h-7 text-[#7C1D2F]" strokeWidth={2.5} />
+              <Check className="w-7 h-7 text-[#FF5A36]" strokeWidth={2.5} />
             </motion.div>
 
             <div>

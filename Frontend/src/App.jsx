@@ -177,7 +177,7 @@ export function App() {
             transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
             className="fixed top-20 right-4 sm:right-6 z-50 bg-[#1A1917] text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-white/10 text-xs sm:text-sm"
           >
-            <CheckCircle2 className="w-4 h-4 text-[#7C1D2F] shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#FF5A36] shrink-0" />
             <span>{toastMessage}</span>
           </motion.div>
         )}

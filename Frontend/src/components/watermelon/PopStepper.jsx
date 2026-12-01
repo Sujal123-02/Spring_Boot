@@ -20,7 +20,7 @@ export const PopStepper = ({ currentStep = 1, steps = ['Guest & Pass Details', '
             {idx > 0 && (
               <div className="w-6 sm:w-12 h-0.5 bg-[#E5E2DA] relative overflow-hidden rounded-full">
                 <motion.div
-                  className="absolute inset-0 bg-[#E0533C]"
+                  className="absolute inset-0 bg-[#FF5A36]"
                   initial={false}
                   animate={{ scaleX: isDone || isActive ? 1 : 0 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 25 }}
@@ -32,22 +32,20 @@ export const PopStepper = ({ currentStep = 1, steps = ['Guest & Pass Details', '
             <motion.div
               layout
               transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors duration-200 ${
-                isActive
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors duration-200 ${isActive
                   ? 'bg-[#1A1917] text-white border-[#1A1917] shadow-sm'
                   : isDone
-                  ? 'bg-[#ECF6F0] text-[#2D7A4F] border-[#CBE3D5]'
-                  : 'bg-white text-[#827E74] border-[#E5E2DA]'
-              }`}
+                    ? 'bg-white text-[#FF5A36] border-[#E6E0D4]'
+                    : 'bg-white text-[#827E74] border-[#E5E2DA]'
+                }`}
             >
               <span
-                className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
-                  isActive
+                className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${isActive
                     ? 'bg-white/20 text-white'
                     : isDone
-                    ? 'bg-[#2D7A4F] text-white'
-                    : 'bg-[#F3F1EC] text-[#827E74]'
-                }`}
+                      ? 'bg-[#FF5A36] text-white'
+                      : 'bg-[#F3F1EC] text-[#827E74]'
+                  }`}
               >
                 {isDone ? <Check className="w-3 h-3 stroke-[3]" /> : stepNum}
               </span>

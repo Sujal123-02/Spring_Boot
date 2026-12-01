@@ -82,7 +82,7 @@ export const PricingWidget = ({
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 450, damping: 25 }}
-              className="font-mono text-lg font-extrabold text-[#7C1D2F]"
+              className="font-mono text-lg font-extrabold text-[#FF5A36]"
             >
               ₹{total}.00
             </motion.span>

@@ -52,7 +52,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
       <div className="space-y-3 pb-2 border-b border-[#E6E0D4]">
         {/* Subtle Metadata Line */}
         <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#78716C]">
-          <span className="font-bold uppercase tracking-wider text-[#7C1D2F]">
+          <span className="font-bold uppercase tracking-wider text-[#FF5A36]">
             {experience.categoryLabel}
           </span>
           <span>•</span>
@@ -75,7 +75,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
         {/* Location & Tagline */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm text-[#78716C]">
           <p className="flex items-center gap-1.5 font-medium text-[#44403C]">
-            <MapPin className="w-4 h-4 text-[#7C1D2F] shrink-0" />
+            <MapPin className="w-4 h-4 text-[#FF5A36] shrink-0" />
             {experience.location.venueName}, {experience.location.city}
           </p>
           <span className="text-xs text-[#78716C]">
@@ -101,7 +101,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
                   alt={experience.host.name}
                   className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border border-[#E6E0D4] shadow-2xs"
                 />
-                <span className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-[#7C1D2F] text-white flex items-center justify-center border-2 border-white shadow-2xs">
+                <span className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-[#FF5A36] text-white flex items-center justify-center border-2 border-white shadow-2xs">
                   <Check className="w-2.5 h-2.5 stroke-[3]" />
                 </span>
               </div>
@@ -110,7 +110,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
                   <h3 className="font-bold text-base sm:text-lg text-[#1C1917]">
                     Hosted by {experience.host.name}
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full bg-[#FAF0F2] text-[#7C1D2F] border border-[#F0D5DA] text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#FAF0F2] text-[#FF5A36] border border-[#F0D5DA] text-[10px] font-bold">
                     Superhost
                   </span>
                 </div>
@@ -135,7 +135,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
 
             <div className="divide-y divide-[#F5F2EB]">
               <div className="py-3 flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-full bg-[#FAF8F5] border border-[#E6E0D4] flex items-center justify-center text-[#7C1D2F] shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-full bg-[#FAF8F5] border border-[#E6E0D4] flex items-center justify-center text-[#FF5A36] shrink-0 mt-0.5">
                   <Clock className="w-4 h-4" />
                 </div>
                 <div>
@@ -149,7 +149,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
               </div>
 
               <div className="py-3 flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-full bg-[#FAF8F5] border border-[#E6E0D4] flex items-center justify-center text-[#7C1D2F] shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-full bg-[#FAF8F5] border border-[#E6E0D4] flex items-center justify-center text-[#FF5A36] shrink-0 mt-0.5">
                   <Users className="w-4 h-4" />
                 </div>
                 <div>
@@ -163,7 +163,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
               </div>
 
               <div className="py-3 flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-full bg-[#FAF8F5] border border-[#E6E0D4] flex items-center justify-center text-[#7C1D2F] shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-full bg-[#FAF8F5] border border-[#E6E0D4] flex items-center justify-center text-[#FF5A36] shrink-0 mt-0.5">
                   <PackageCheck className="w-4 h-4" />
                 </div>
                 <div>
@@ -177,7 +177,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
               </div>
 
               <div className="py-3 flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-full bg-[#FAF8F5] border border-[#E6E0D4] flex items-center justify-center text-[#7C1D2F] shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-full bg-[#FAF8F5] border border-[#E6E0D4] flex items-center justify-center text-[#FF5A36] shrink-0 mt-0.5">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
@@ -211,7 +211,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
               <div className="bg-white p-6 rounded-3xl border border-[#E6E0D4] shadow-xs space-y-4">
                 {experience.itinerary.map((step, idx) => (
                   <div key={idx} className="flex items-start gap-4 text-xs sm:text-sm">
-                    <span className="font-mono font-bold text-[#7C1D2F] text-xs pt-0.5 w-16 shrink-0">
+                    <span className="font-mono font-bold text-[#FF5A36] text-xs pt-0.5 w-16 shrink-0">
                       {step.time}
                     </span>
                     <div className="space-y-0.5 border-l-2 border-[#F5F2EB] pl-3.5 pb-2">
@@ -229,13 +229,13 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
             {/* What's Included */}
             <div className="p-5 rounded-3xl bg-white border border-[#E6E0D4] shadow-xs space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-wider text-[#1C1917] flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#7C1D2F]" />
+                <CheckCircle2 className="w-4 h-4 text-[#FF5A36]" />
                 Included in your pass
               </h4>
               <ul className="space-y-2 text-xs text-[#44403C]">
                 {experience.location.amenities.map((item, i) => (
                   <li key={i} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#7C1D2F]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36]" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -245,13 +245,13 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
             {/* What to Know */}
             <div className="p-5 rounded-3xl bg-white border border-[#E6E0D4] shadow-xs space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-wider text-[#1C1917] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#7C1D2F]" />
+                <ShieldCheck className="w-4 h-4 text-[#FF5A36]" />
                 Good to know
               </h4>
               <ul className="space-y-2 text-xs text-[#44403C]">
                 {experience.requirements.map((req, i) => (
                   <li key={i} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#7C1D2F]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36]" />
                     <span>{req}</span>
                   </li>
                 ))}
@@ -262,7 +262,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
           {/* 6. Venue & Meeting Point */}
           <div className="p-6 rounded-3xl bg-white border border-[#E6E0D4] shadow-xs space-y-3">
             <div className="flex items-center gap-2 font-bold text-sm text-[#1C1917]">
-              <MapPin className="w-4 h-4 text-[#7C1D2F]" />
+              <MapPin className="w-4 h-4 text-[#FF5A36]" />
               <span>Meeting Point & Venue</span>
             </div>
             <div className="pl-6 space-y-1 text-xs">
@@ -308,7 +308,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-sm text-[#1C1917]">{rev.author}</span>
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF8F5] text-[#1C1917] border border-[#E6E0D4] text-[10px] font-semibold shadow-2xs">
-                            <Check className="w-2.5 h-2.5 stroke-[3] text-[#7C1D2F]" /> Verified guest
+                            <Check className="w-2.5 h-2.5 stroke-[3] text-[#FF5A36]" /> Verified guest
                           </span>
                         </div>
                         <span className="text-[11px] text-[#78716C]">
@@ -398,7 +398,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
                   min={1}
                   max={Math.min(maxSpots, 6)}
                   onChange={setGuestCount}
-                  label="Guests"
+                  label={guestCount === 1 ? 'Guest' : 'Guests'}
                 />
               </div>
             )}
@@ -416,7 +416,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
                 </div>
                 <div className="pt-2 border-t border-[#E6E0D4] flex justify-between items-baseline font-bold text-sm text-[#1C1917]">
                   <span>Total Due</span>
-                  <span className="font-mono text-base font-black text-[#7C1D2F]">₹{grandTotal}.00</span>
+                  <span className="font-mono text-base font-black text-[#FF5A36]">₹{grandTotal}.00</span>
                 </div>
               </div>
             )}
@@ -434,7 +434,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
             {/* Reassurance Micro-Copy */}
             <div className="space-y-1.5 text-center text-[11px] text-[#78716C] pt-1">
               <p className="flex items-center justify-center gap-1.5 font-medium">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#7C1D2F]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#FF5A36]" />
                 Instant confirmation • Free cancellation up to 24h prior
               </p>
               <p className="text-[10px]">Safe payments powered by closed-loop verification</p>

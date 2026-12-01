@@ -166,7 +166,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#FAF8F5] selection:bg-[#7C1D2F] selection:text-white">
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#FAF8F5] selection:bg-[#FF5A36] selection:text-white">
 
       {/* ========================================================= */}
       {/* LEFT COLUMN: Editorial Brand Showcase (Desktop)           */}
@@ -191,7 +191,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
           </div>
 
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-[#FAF8F5]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#7C1D2F]"></span>
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36]"></span>
             Pune & Mumbai
           </span>
         </div>
@@ -366,7 +366,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
                         }}
                         className={`w-full h-11 px-3.5 rounded-xl bg-white border text-xs sm:text-sm font-medium transition-all outline-none ${errors.name
                           ? 'border-[#C53030] bg-[#FFF5F5]'
-                          : 'border-[#E6E0D4] focus:border-[#7C1D2F] focus:ring-1 focus:ring-[#7C1D2F]'
+                          : 'border-[#E6E0D4] focus:border-[#FF5A36] focus:ring-1 focus:ring-[#FF5A36]'
                           }`}
                       />
                       {errors.name && (
@@ -391,7 +391,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
                         }}
                         className={`w-full h-11 px-3.5 rounded-xl bg-white border text-xs sm:text-sm font-medium transition-all outline-none ${errors.email
                           ? 'border-[#C53030] bg-[#FFF5F5]'
-                          : 'border-[#E6E0D4] focus:border-[#7C1D2F] focus:ring-1 focus:ring-[#7C1D2F]'
+                          : 'border-[#E6E0D4] focus:border-[#FF5A36] focus:ring-1 focus:ring-[#FF5A36]'
                           }`}
                       />
                       {errors.email && (
@@ -408,7 +408,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-[#1C1917] mb-1">
                     Mobile Number
                   </label>
-                  <div className="relative flex h-11 rounded-xl border border-[#E6E0D4] bg-white overflow-hidden focus-within:ring-1 focus-within:ring-[#7C1D2F] focus-within:border-[#7C1D2F] transition-all">
+                  <div className="relative flex h-11 rounded-xl border border-[#E6E0D4] bg-white overflow-hidden focus-within:ring-1 focus-within:ring-[#FF5A36] focus-within:border-[#FF5A36] transition-all">
                     <span className="px-3.5 bg-[#FAF8F5] border-r border-[#E6E0D4] text-xs sm:text-sm font-bold text-[#1C1917] flex items-center">
                       +91
                     </span>
@@ -439,7 +439,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
                 {/* Submit Button */}
                 <button
                   type="submit"
-                  className="w-full h-11 rounded-xl bg-[#7C1D2F] hover:bg-[#621422] text-white font-bold text-xs sm:text-sm transition-all duration-150 shadow-xs flex items-center justify-center gap-2"
+                  className="w-full h-11 rounded-xl bg-[#FF5A36] hover:bg-[#621422] text-white font-bold text-xs sm:text-sm transition-all duration-150 shadow-xs flex items-center justify-center gap-2"
                 >
                   <span>Send 6-Digit Verification Code</span>
                   <ArrowRight className="w-4 h-4" />
@@ -450,7 +450,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
               <div className="space-y-4 text-center">
                 <div className="p-3 rounded-xl bg-white border border-[#E6E0D4] text-xs text-[#1C1917] font-semibold flex items-center justify-between shadow-2xs">
                   <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#7C1D2F]" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#FF5A36]" />
                     OTP sent to +91 {phone}
                   </span>
                   <button
@@ -460,7 +460,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
                       setOtp('');
                       setErrors({});
                     }}
-                    className="underline hover:text-[#7C1D2F] font-bold"
+                    className="underline hover:text-[#FF5A36] font-bold"
                   >
                     Change
                   </button>
@@ -480,7 +480,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
                       setOtp(val);
                       if (errors.otp) setErrors({ ...errors, otp: null });
                     }}
-                    className="w-full text-center tracking-[0.5em] text-xl font-bold py-2.5 rounded-xl bg-white border border-[#E6E0D4] focus:border-[#7C1D2F] focus:ring-1 focus:ring-[#7C1D2F] outline-none"
+                    className="w-full text-center tracking-[0.5em] text-xl font-bold py-2.5 rounded-xl bg-white border border-[#E6E0D4] focus:border-[#FF5A36] focus:ring-1 focus:ring-[#FF5A36] outline-none"
                   />
                   {errors.otp && (
                     <p className="text-[11px] text-[#C53030] mt-1.5 font-semibold">
@@ -494,7 +494,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
                     <button
                       type="button"
                       onClick={handleResendOtp}
-                      className="text-[#7C1D2F] font-bold hover:underline flex items-center gap-1 mx-auto"
+                      className="text-[#FF5A36] font-bold hover:underline flex items-center gap-1 mx-auto"
                     >
                       <RefreshCw className="w-3 h-3" /> Resend Code
                     </button>
@@ -505,7 +505,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
 
                 <button
                   type="submit"
-                  className="w-full h-11 rounded-xl bg-[#7C1D2F] hover:bg-[#621422] text-white font-bold text-xs sm:text-sm transition-all duration-150 shadow-xs"
+                  className="w-full h-11 rounded-xl bg-[#FF5A36] hover:bg-[#621422] text-white font-bold text-xs sm:text-sm transition-all duration-150 shadow-xs"
                 >
                   Verify & Continue as {role === 'HOST' ? 'Superhost' : 'Member'} →
                 </button>
@@ -524,7 +524,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
                 onClick={quickFillSeeker}
                 className="h-10 rounded-xl border border-[#E6E0D4] bg-white hover:bg-[#FAF8F5] text-xs font-bold text-[#1C1917] transition-all flex items-center justify-center gap-2 shadow-2xs"
               >
-                <User className="w-3.5 h-3.5 text-[#7C1D2F]" />
+                <User className="w-3.5 h-3.5 text-[#FF5A36]" />
                 <span>Seeker (Parth)</span>
               </button>
               <button
@@ -532,7 +532,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
                 onClick={quickFillHost}
                 className="h-10 rounded-xl border border-[#E6E0D4] bg-white hover:bg-[#FAF8F5] text-xs font-bold text-[#1C1917] transition-all flex items-center justify-center gap-2 shadow-2xs"
               >
-                <Compass className="w-3.5 h-3.5 text-[#7C1D2F]" />
+                <Compass className="w-3.5 h-3.5 text-[#FF5A36]" />
                 <span>Host (Anand)</span>
               </button>
             </div>

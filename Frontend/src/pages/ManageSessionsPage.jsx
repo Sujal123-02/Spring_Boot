@@ -56,7 +56,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
     }));
   };
 
-  const inputClass = "w-full px-3 py-2 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#7C1D2F] focus:ring-1 focus:ring-[#7C1D2F] focus:outline-none text-xs text-[#1A1917] font-medium transition-all duration-150";
+  const inputClass = "w-full px-3 py-2 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#FF5A36] focus:ring-1 focus:ring-[#FF5A36] focus:outline-none text-xs text-[#1A1917] font-medium transition-all duration-150";
   const labelClass = "block text-[11px] font-bold uppercase tracking-wider text-[#45433E] mb-1";
 
   const filteredSessions = sessions.filter((s) => {
@@ -114,7 +114,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
           <div className="bg-white rounded-2xl border border-[#E5E2DA] overflow-hidden shadow-xs">
             {/* Editorial Photo */}
-            <div className="relative aspect-[16/10] overflow-hidden bg-[#F7F5F0]">
+            <div className="relative aspect-[16/10] overflow-hidden bg-[#FAFAF9]">
               <img
                 src={currentExp.images?.[0] || 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=1200&q=80'}
                 alt="Weekend Experience Gathering"
@@ -124,7 +124,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
               
               {/* Badges on image */}
               <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[10px] font-bold text-[#7C1D2F] uppercase tracking-wider shadow-xs">
+                <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[10px] font-bold text-[#FF5A36] uppercase tracking-wider shadow-xs">
                   Weekend Experiences
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-black/60 text-[10px] font-medium text-white shadow-xs">
@@ -134,7 +134,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
 
               {/* Title overlay */}
               <div className="absolute bottom-3 left-3 right-3 text-white">
-                <span className="text-[10px] uppercase font-bold text-[#F7F5F0]/80 tracking-wider block">
+                <span className="text-[10px] uppercase font-bold text-[#FAFAF9]/80 tracking-wider block">
                   Featured Weekend Gathering
                 </span>
                 <h3 className="text-sm sm:text-base font-bold leading-snug drop-shadow-xs line-clamp-2">
@@ -165,7 +165,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
                   <span><strong>100% Vetted Guides:</strong> Verified local safety protocols.</span>
                 </div>
                 <div className="flex items-start gap-2 text-[#45433E]">
-                  <Sparkles className="w-4 h-4 text-[#7C1D2F] shrink-0 mt-0.5" />
+                  <Sparkles className="w-4 h-4 text-[#FF5A36] shrink-0 mt-0.5" />
                   <span><strong>Zero-Awkwardness Rituals:</strong> Guided community socials.</span>
                 </div>
               </div>
@@ -277,7 +277,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
                   type="checkbox"
                   checked={waitlistEnabled}
                   onChange={(e) => setWaitlistEnabled(e.target.checked)}
-                  className="rounded border-[#CCC8BD] text-[#7C1D2F] focus:ring-[#7C1D2F]"
+                  className="rounded border-[#CCC8BD] text-[#FF5A36] focus:ring-[#FF5A36]"
                 />
                 <span className="font-medium">Enable Waitlist when cohort fills up</span>
               </label>
@@ -362,7 +362,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
                             percent={Math.round((sess.registeredCount / sess.totalCapacity) * 100)}
                             label="Cohort Seat Capacity"
                             valueLabel={`${sess.registeredCount} of ${sess.totalCapacity} seats (${sess.availableSpots} available)`}
-                            color={sess.registeredCount >= sess.totalCapacity ? '#C53030' : '#7C1D2F'}
+                            color={sess.registeredCount >= sess.totalCapacity ? '#C53030' : '#FF5A36'}
                           />
                         </div>
 

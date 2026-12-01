@@ -20,7 +20,7 @@ export const ViewOnMap = ({
       {/* Map Header Status */}
       <div className="flex items-center justify-between z-10">
         <div className="px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#E5E2DA] text-xs font-bold text-[#1A1917] shadow-xs flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[#7C1D2F] animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-[#FF5A36] animate-pulse" />
           <span>Pune Live Geographic Feed</span>
         </div>
 
@@ -82,7 +82,7 @@ export const ViewOnMap = ({
                 <div
                   className={`px-3 py-1.5 rounded-full font-bold text-xs shadow-md flex items-center gap-1.5 transition-all duration-200 ${
                     isActive
-                      ? 'bg-[#7C1D2F] text-white ring-4 ring-[#7C1D2F]/25 scale-110'
+                      ? 'bg-[#FF5A36] text-white ring-4 ring-[#FF5A36]/25 scale-110'
                       : 'bg-[#1A1917] text-white hover:bg-[#2E2C28]'
                   }`}
                 >
@@ -113,7 +113,7 @@ export const ViewOnMap = ({
                 className="w-12 h-12 rounded-xl object-cover shrink-0 border border-[#E5E2DA]"
               />
               <div className="text-left">
-                <span className="text-[10px] font-bold text-[#7C1D2F] uppercase block">
+                <span className="text-[10px] font-bold text-[#FF5A36] uppercase block">
                   {activePin.location.venueName}
                 </span>
                 <h4 className="font-bold text-xs text-[#1A1917] line-clamp-1 max-w-[180px] sm:max-w-[220px]">

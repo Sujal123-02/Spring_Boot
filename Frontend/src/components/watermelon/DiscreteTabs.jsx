@@ -49,7 +49,7 @@ export const DiscreteTabs = ({
             {/* Optional Vector Icon */}
             {Icon && (
               <span className="relative z-10">
-                <Icon className={`w-3.5 h-3.5 transition-colors duration-150 ${isActive ? 'text-[#7C1D2F]' : 'text-[#827E74]'}`} />
+                <Icon className={`w-3.5 h-3.5 transition-colors duration-150 ${isActive ? 'text-[#FF5A36]' : 'text-[#827E74]'}`} />
               </span>
             )}
 
@@ -59,7 +59,7 @@ export const DiscreteTabs = ({
             {tab.badge && (
               <span
                 className={`relative z-10 text-[10px] font-extrabold px-2 py-0.5 rounded-full transition-colors ${
-                  tab.badgeColor || (isActive ? 'bg-[#F2EDE4] text-[#7C1D2F]' : 'bg-[#E5E0D5] text-[#57544C]')
+                  tab.badgeColor || (isActive ? 'bg-[#F2EDE4] text-[#FF5A36]' : 'bg-[#E5E0D5] text-[#57544C]')
                 }`}
               >
                 {tab.badge}

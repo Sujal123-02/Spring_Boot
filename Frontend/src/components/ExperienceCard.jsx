@@ -24,10 +24,10 @@ export const ExperienceCard = ({ experience, onSelect }) => {
   return (
     <div
       onClick={() => onSelect && onSelect(experience)}
-      className="group relative bg-white rounded-2xl border border-[#E6E0D4] overflow-hidden hover:border-[#7C1D2F]/30 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_16px_32px_-8px_rgba(28,25,23,0.1)] cursor-pointer flex flex-col h-full transform-gpu"
+      className="group relative bg-white rounded-2xl border border-[#E6E0D4] overflow-hidden hover:border-[#FF5A36]/30 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_16px_32px_-8px_rgba(28,25,23,0.1)] cursor-pointer flex flex-col h-full transform-gpu"
     >
       {/* Cover Image Container — Clean, Unobstructed & Cinematic */}
-      <div className="relative aspect-[16/10] overflow-hidden bg-[#F7F5F0]">
+      <div className="relative aspect-[16/10] overflow-hidden bg-[#FAFAF9]">
         <img
           src={images[0]}
           alt={title}
@@ -54,7 +54,7 @@ export const ExperienceCard = ({ experience, onSelect }) => {
           {/* Metadata Row: Category • Rating • City */}
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C1D2F]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF5A36]">
                 {categoryLabel}
               </span>
               <span className="text-[#D5D1C6]">•</span>
@@ -72,7 +72,7 @@ export const ExperienceCard = ({ experience, onSelect }) => {
           </div>
 
           {/* Title */}
-          <h3 className="font-bold text-sm sm:text-base text-[#1C1917] leading-snug line-clamp-2 min-h-[2.5rem] sm:min-h-[2.75rem] group-hover:text-[#7C1D2F] transition-colors duration-200">
+          <h3 className="font-bold text-sm sm:text-base text-[#1C1917] leading-snug line-clamp-2 min-h-[2.5rem] sm:min-h-[2.75rem] group-hover:text-[#FF5A36] transition-colors duration-200">
             {title}
           </h3>
 
@@ -80,7 +80,7 @@ export const ExperienceCard = ({ experience, onSelect }) => {
           {nextSession && (
             <div className="flex items-center justify-between text-xs text-[#78716C] pt-0.5">
               <div className="flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#7C1D2F] shrink-0" />
+                <Calendar className="w-3.5 h-3.5 text-[#FF5A36] shrink-0" />
                 <span className="font-medium text-[#44403C]">
                   {nextSession.date.split(',')[0]}
                 </span>
@@ -89,7 +89,7 @@ export const ExperienceCard = ({ experience, onSelect }) => {
               </div>
               <span className="text-[11px] font-medium text-[#78716C]">
                 {nextSession.availableSpots <= 2 ? (
-                  <span className="text-[#7C1D2F] font-semibold">{nextSession.availableSpots} passes open</span>
+                  <span className="text-[#FF5A36] font-semibold">{nextSession.availableSpots} passes open</span>
                 ) : (
                   <span>Max {nextSession.totalCapacity}</span>
                 )}

@@ -17,7 +17,7 @@ export const BrandLogo = ({ variant = 'default', size = 'md', className = '' }) 
   return (
     <div className={`flex items-center gap-2.5 group cursor-pointer select-none ${className}`}>
       {/* Custom Vector Emblem: Twin Sunlit Peaks + Rising Sun (Maroon Heritage Edition) */}
-      <div className={`relative ${icon} rounded-2xl bg-gradient-to-br from-[#9E2A3F] via-[#7C1D2F] to-[#5C1321] p-1.5 shadow-[0_2px_10px_rgba(124,29,47,0.30)] group-hover:shadow-[0_4px_16px_rgba(124,29,47,0.40)] group-hover:scale-105 transition-all duration-200 flex items-center justify-center shrink-0`}>
+      <div className={`relative ${icon} rounded-2xl bg-gradient-to-br from-[#9E2A3F] via-[#FF5A36] to-[#5C1321] p-1.5 shadow-[0_2px_10px_rgba(255, 90, 54,0.30)] group-hover:shadow-[0_4px_16px_rgba(255, 90, 54,0.40)] group-hover:scale-105 transition-all duration-200 flex items-center justify-center shrink-0`}>
         <svg
           viewBox="0 0 32 32"
           fill="none"
@@ -47,7 +47,7 @@ export const BrandLogo = ({ variant = 'default', size = 'md', className = '' }) 
             weekend
           </span>
           {/* Velvet Maroon dot accent */}
-          <span className="w-1.5 h-1.5 rounded-full bg-[#7C1D2F] ml-0.5 mb-0.5 inline-block"></span>
+          <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36] ml-0.5 mb-0.5 inline-block"></span>
         </div>
         <span className={`${sub} font-semibold ${variant === 'light' ? 'text-[#A8A29E]' : 'text-[#827E74]'} tracking-[0.12em] uppercase leading-none mt-1`}>
           experiences

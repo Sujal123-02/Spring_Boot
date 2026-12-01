@@ -20,7 +20,7 @@ export const Button = ({
   };
 
   const variantStyles = {
-    primary: 'bg-[#7C1D2F] text-white hover:bg-[#621422] shadow-sm hover:shadow-[0_4px_16px_rgba(124,29,47,0.25)] border border-transparent',
+    primary: 'bg-[#FF5A36] text-white hover:bg-[#E54826] shadow-sm hover:shadow-[0_4px_16px_rgba(255,90,54,0.3)] border border-transparent',
     secondary: 'bg-white text-[#1A1917] border border-[#E5E2DA] hover:bg-[#F3F1EC] hover:border-[#CCC8BD] shadow-xs',
     alpine: 'bg-[#2A5C43] text-white hover:bg-[#204734] shadow-sm border border-transparent',
     ghost: 'bg-transparent text-[#666257] hover:text-[#1A1917] hover:bg-[#F3F1EC] border border-transparent',

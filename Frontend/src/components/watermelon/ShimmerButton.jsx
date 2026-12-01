@@ -17,7 +17,7 @@ export const ShimmerButton = ({
   ...props
 }) => {
   const variantStyles = {
-    primary: 'bg-[#7C1D2F] hover:bg-[#621422] text-white shadow-[0_2px_12px_rgba(124,29,47,0.3)]',
+    primary: 'bg-[#FF5A36] hover:bg-[#621422] text-white shadow-[0_2px_12px_rgba(255, 90, 54,0.3)]',
     dark: 'bg-[#1A1917] hover:bg-[#2E2C28] text-white shadow-xs',
     alpine: 'bg-[#2A5C43] hover:bg-[#1E4330] text-white shadow-[0_2px_10px_rgba(42,92,67,0.3)]'
   };
