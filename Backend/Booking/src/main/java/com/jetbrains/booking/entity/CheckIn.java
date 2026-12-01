@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -32,6 +33,7 @@ public class CheckIn {
     @Column(name = "check_in_id")
     private UUID checkInId;
 
+    @NotNull(message = "Booking reference is mandatory")
     @OneToOne
     @JoinColumn(name = "booking_id")
     private Booking booking;
@@ -39,6 +41,7 @@ public class CheckIn {
     @Column(name = "check_in_time")
     private Instant checkInTime;
 
+    @NotNull(message = "Attendance status is required")
     @Enumerated(EnumType.STRING)
     @Column(name = "attendance_status")
     private AttendanceStatus attendanceStatus = AttendanceStatus.ABSENT;

@@ -7,6 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,18 +31,23 @@ public class Venue {
     @Column(name = "venue_id")
     private UUID venueId;
 
+    @NotBlank(message = "Venue name cannot be blank")
     @Column(name = "name")
     private String name;
 
+    @NotBlank(message = "Address cannot be blank")
     @Column(name = "address")
     private String address;
 
+    @NotBlank(message = "City cannot be blank")
     @Column(name = "city")
     private String city;
 
+    @NotNull(message = "Latitude is required")
     @Column(name = "latitude")
     private Double latitude;
 
+    @NotNull(message = "Longitude is required")
     @Column(name = "longitude")
     private Double longitude;
 
