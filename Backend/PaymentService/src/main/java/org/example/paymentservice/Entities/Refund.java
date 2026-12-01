@@ -2,22 +2,21 @@ package org.example.paymentservice.Entities;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
 @Table(name = "refunds")
-@RequiredArgsConstructor
+@AllArgsConstructor
+@NoArgsConstructor
 @Setter
 @Getter
 public class Refund {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "refund_id", nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false)
     private UUID refundId;
 
 
@@ -34,19 +33,19 @@ public class Refund {
     @NotNull(message = "Refund amount is required")
     @Positive(message = "Refund amount must be greater than zero")
     @Digits(integer = 8, fraction = 2, message = "Refund amount must have maximum 8 integer digits and 2 decimal places")
-    @Column(name = "amount", nullable = false, precision = 10, scale = 2)
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
 
     @NotNull(message = "Refund status is required")
     @Enumerated(EnumType.STRING)
-    @Column(name = "refund_status", nullable = false, length = 30)
+    @Column(nullable = false, length = 30)
     private RefundStatus refundStatus;
 
 
     @NotBlank(message = "Refund reason is required")
     @Size(max = 255, message = "Refund reason cannot exceed 255 characters")
-    @Column(name = "reason", nullable = false, length = 255)
+    @Column(nullable = false, length = 255)
     private String reason;
 
     @PrePersist

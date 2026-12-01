@@ -4,9 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -14,25 +12,26 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "ledgars")
-@RequiredArgsConstructor
+@AllArgsConstructor
+@NoArgsConstructor
 @Setter
 @Getter
 public class Ledger {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "ledger_id", nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false)
     private UUID ledgerId;
 
 
     @NotNull(message = "Payment is required")
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "payment_id", nullable = false)
+    @JoinColumn(nullable = false)
     private Payment payment;
 
 
     @NotNull(message = "Entry type is required")
     @Enumerated(EnumType.STRING)
-    @Column(name = "entry_type", nullable = false, length = 20)
+    @Column(nullable = false, length = 20)
     private EntryType entryType;
 
 
@@ -44,7 +43,7 @@ public class Ledger {
             fraction = 2,
             message = "Debit must have maximum 8 integer digits and 2 decimal places"
     )
-    @Column(name = "debit", nullable = false, precision = 10, scale = 2)
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal debit = BigDecimal.ZERO;
 
 
@@ -56,7 +55,7 @@ public class Ledger {
             fraction = 2,
             message = "Credit must have maximum 8 integer digits and 2 decimal places"
     )
-    @Column(name = "credit", nullable = false, precision = 10, scale = 2)
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal credit = BigDecimal.ZERO;
 
 
@@ -68,12 +67,12 @@ public class Ledger {
             fraction = 2,
             message = "Balance must have maximum 8 integer digits and 2 decimal places"
     )
-    @Column(name = "balance", nullable = false, precision = 10, scale = 2)
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal balance = BigDecimal.ZERO;
 
 
     @NotNull
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
 
