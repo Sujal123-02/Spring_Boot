@@ -54,7 +54,7 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
   const inputClass = "w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#1A1917] focus:ring-1 focus:ring-[#1A1917] focus:outline-none text-xs sm:text-sm text-[#1A1917] font-medium transition-all duration-150";
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-8 lg:px-10 py-8 space-y-6">
       {/* Top Navigation & Watermelon Pop Stepper */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {step === 1 ? (

@@ -351,7 +351,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                 <span className="font-semibold text-[#2A5C43]">₹0 (Founder Free)</span>
               </div>
               <div className="pt-2 border-t border-[#E5E2DA] flex justify-between text-sm font-extrabold text-[#1A1917]">
-                <span>Estimated Takehome / Cohort:</span>
+                <span>Estimated Take-Home / Cohort:</span>
                 <span className="text-[#7C1D2F]">₹{cohortPayout}</span>
               </div>
             </div>

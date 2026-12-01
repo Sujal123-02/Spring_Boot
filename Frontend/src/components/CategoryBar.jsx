@@ -38,7 +38,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
 
   return (
     <div className="w-full bg-[#F7F5F0]/92 border-b border-[#E6E0D4] sticky top-16 z-20 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 relative">
         <LayoutGroup id="watermelon-category-strip">
           <div className="relative flex items-center">
             {/* Left Scroll Arrow (Desktop) */}

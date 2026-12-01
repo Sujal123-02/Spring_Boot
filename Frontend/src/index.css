@@ -22,8 +22,16 @@
     background-color: #F7F5F0;
     color: #1C1917;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, sans-serif;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.012em;
     overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: -0.025em;
   }
 
   .tabular-nums {
