@@ -56,16 +56,14 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-8 lg:px-10 py-8 space-y-6">
       {/* Top Navigation & Watermelon Pop Stepper */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {step === 1 ? (
+      <div className={`flex flex-col sm:flex-row sm:items-center gap-4 ${step === 1 ? 'justify-between' : 'justify-center'}`}>
+        {step === 1 && (
           <button
             onClick={onBack}
             className="inline-flex items-center gap-2 text-xs font-semibold text-[#827E74] hover:text-[#1A1917] transition-colors duration-150"
           >
             <ArrowLeft className="w-4 h-4" /> Back to experience
           </button>
-        ) : (
-          <div />
         )}
 
         <PopStepper currentStep={step} steps={['Reservation & Passes', 'Digital Pass Confirmed']} />
