@@ -15,6 +15,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -40,13 +42,16 @@ public class Experience {
     @Column(name = "experience_id")
     private UUID experienceId;
 
+    @NotNull(message = "Organizer ID is mandatory")
     @Column(name = "organizer_id")
     private UUID organizerId;
 
+    @NotNull(message = "Category is mandatory")
     @ManyToOne
     @JoinColumn(name = "category_id")
     private Category category;
 
+    @NotBlank(message = "Title cannot be blank")
     @Column(name = "title")
     private String title;
 
@@ -56,14 +61,17 @@ public class Experience {
     @Column(name = "cover_img")
     private String coverImage;
 
+    @NotNull(message = "Visibility is required")
     @Enumerated(EnumType.STRING)
     @Column(name = "visibility")
     private Visibility visibility = Visibility.PUBLIC;
 
+    @NotNull(message = "Approval status is required")
     @Enumerated(EnumType.STRING)
     @Column(name = "approval_status")
     private ApprovalStatus approvalStatus = ApprovalStatus.PENDING;
 
+    @NotNull(message = "Experience status is required")
     @Enumerated(EnumType.STRING)
     @Column(name = "status")
     private ExperienceStatus status = ExperienceStatus.DRAFT;

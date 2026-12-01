@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,12 +29,15 @@ public class Waitlist {
     @Column(name = "waitlist_id")
     private UUID waitlistId;
 
+    @NotNull(message = "Session ID is mandatory")
     @Column(name = "session_id")
     private UUID sessionId;
 
+    @NotNull(message = "User ID is mandatory")
     @Column(name = "user_id")
     private UUID userId;
 
+    @NotNull(message = "Position is required")
     @Column(name = "position")
     private Integer position;
 

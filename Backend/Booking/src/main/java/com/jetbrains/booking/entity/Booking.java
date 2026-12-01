@@ -11,6 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -34,15 +35,18 @@ public class Booking {
     @Column(name = "booking_id")
     private UUID bookingId;
 
+    @NotNull(message = "Session ID is mandatory")
     @Column(name = "session_id")
     private UUID sessionId;
 
+    @NotNull(message = "User ID is mandatory")
     @Column(name = "user_id")
     private UUID userId;
 
     @Column(name = "payment_id")
     private UUID paymentId;
 
+    @NotNull(message = "Booking status is required")
     @Enumerated(EnumType.STRING)
     @Column(name = "booking_status")
     private BookingStatus bookingStatus = BookingStatus.PENDING;
