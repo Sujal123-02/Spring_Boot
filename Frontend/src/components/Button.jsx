@@ -11,7 +11,7 @@ export const Button = ({
   onClick,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center justify-center font-semibold disabled:opacity-50 disabled:pointer-events-none rounded-xl transition-colors duration-150';
+  const baseStyles = 'inline-flex items-center justify-center font-semibold disabled:opacity-50 disabled:pointer-events-none rounded-lg transition-colors duration-150';
 
   const sizeStyles = {
     sm: 'text-xs px-3 py-1.5 gap-1.5 h-8',

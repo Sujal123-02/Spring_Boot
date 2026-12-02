@@ -17,9 +17,9 @@ export const ShimmerButton = ({
   ...props
 }) => {
   const variantStyles = {
-    primary: 'bg-[#06B6D4] hover:bg-[#621422] text-white shadow-[0_2px_12px_rgba(6, 182, 212,0.3)]',
-    dark: 'bg-[#0F172A] hover:bg-[#2E2C28] text-white shadow-xs',
-    alpine: 'bg-[#10B981] hover:bg-[#1E4330] text-white shadow-[0_2px_10px_rgba(42,92,67,0.3)]'
+    primary: 'bg-[#06B6D4] hover:bg-[#0891B2] text-white shadow-[0_2px_12px_rgba(6,182,212,0.3)]',
+    dark: 'bg-[#1E293B] hover:bg-[#0F172A] text-white shadow-xs',
+    alpine: 'bg-[#10B981] hover:bg-[#059669] text-white shadow-[0_2px_10px_rgba(16,185,129,0.3)]'
   };
 
   const sizeStyles = {
@@ -34,7 +34,7 @@ export const ShimmerButton = ({
       disabled={disabled}
       onClick={onClick}
       className={`
-        relative overflow-hidden rounded-xl font-bold transition-all duration-300
+        relative overflow-hidden rounded-lg font-bold transition-all duration-300
         active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none group
         inline-flex items-center justify-center gap-2
         ${variantStyles[variant] || variantStyles.primary}

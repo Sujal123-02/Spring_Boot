@@ -35,9 +35,9 @@ export const ExperienceCard = ({ experience, onSelect }) => {
           loading="lazy"
         />
 
-        {/* Top-Left: Refined Editorial Craft Tag (No aggressive blinking animations) */}
+        {/* Top-Left: Warm Playful Popular / Urgency Tag */}
         {urgencyBadge && (
-          <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E2E8F0] text-[10px] font-bold text-[#0F172A] shadow-2xs tracking-wide">
+          <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-[#FFF7ED]/95 backdrop-blur-md border border-[#FDBA74] text-[10px] font-bold text-[#EA580C] shadow-2xs tracking-wide">
             {urgencyBadge}
           </div>
         )}
@@ -89,7 +89,7 @@ export const ExperienceCard = ({ experience, onSelect }) => {
               </div>
               <span className="text-[11px] font-medium text-[#64748B]">
                 {nextSession.availableSpots <= 2 ? (
-                  <span className="text-[#06B6D4] font-semibold">{nextSession.availableSpots} passes open</span>
+                  <span className="text-[#F97316] font-semibold">{nextSession.availableSpots} passes open</span>
                 ) : (
                   <span>Max {nextSession.totalCapacity}</span>
                 )}

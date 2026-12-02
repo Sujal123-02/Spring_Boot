@@ -96,7 +96,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                 </span>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#06B6D4] block group-hover:text-[#5C1321] transition-colors">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#F97316] block block group-hover:text-[#EA580C] transition-colors">
                   {experiences[2].categoryLabel}
                 </span>
                 <h4 className="font-bold text-xs text-[#0F172A] line-clamp-1 leading-snug group-hover:text-[#06B6D4] transition-colors">
@@ -139,9 +139,9 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                     className="w-4 h-4 rounded-full border border-white object-cover"
                   />
                 </div>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4] animate-pulse"></span>
-                <span>Active this weekend in Pune & Mumbai</span>
-                <span className="text-[#64748B] font-normal">• 6 cohorts this Saturday</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F97316] animate-pulse"></span>
+                <span>6 weekend hangouts live in Pune & Mumbai</span>
+                <span className="text-[#64748B] font-normal">• Come solo, leave with friends</span>
               </div>
             </motion.div>
 
@@ -150,10 +150,10 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
               initial={{ opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.15, ease: EASE_OUT_EXPO }}
-              className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#0F172A] tracking-[-0.03em] leading-[1.12]"
+              className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#1E293B] tracking-[-0.03em] leading-[1.12]"
             >
               Break the routine.<br />
-              <span className="text-[#06B6D4]">Your weekend starts here.</span>
+              <span className="text-[#06B6D4]">Make real weekend memories.</span>
             </motion.h1>
 
             {/* Description */}
@@ -161,9 +161,9 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.25, ease: EASE_OUT_EXPO }}
-              className="text-sm sm:text-lg text-[#666257] max-w-2xl mx-auto leading-relaxed"
+              className="text-sm sm:text-lg text-[#475569] max-w-2xl mx-auto leading-relaxed"
             >
-              Step away from crowded malls and passive screens. Discover intimate sunrise treks, artisan coffee labs, wheel pottery, and sport socials led by passionate locals.
+              Skip crowded malls and endless scrolling. Join warm, small-group board game nights, sunrise treks, pour-over coffee labs, and pottery socials led by friendly locals.
             </motion.p>
 
             {/* Universal Search Bar */}
@@ -218,10 +218,10 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
           className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-8 gap-4"
         >
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B] block mb-1">
-              Limited Availability
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF7ED] border border-[#FED7AA] text-[11px] font-bold uppercase tracking-wider text-[#EA580C] mb-2">
+              <Sparkles className="w-3 h-3" /> Popular This Weekend
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1E293B] tracking-tight">
               Trending for this Saturday & Sunday
             </h2>
             <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
@@ -290,9 +290,9 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
             {/* Left Column: Rich Editorial Storytelling */}
             <div className="lg:col-span-7 space-y-5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#06B6D4] text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
-                  <Sparkles className="w-3 h-3 text-[#F8E7EA]" />
-                  Weekend Spotlight
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F97316] text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
+                  <Sparkles className="w-3 h-3 text-white" />
+                  Featured Hangout
                 </span>
                 <span className="text-xs font-bold text-[#64748B]">
                   Outdoor Adventure • ★ 4.96 (42 verified reviews)
@@ -349,11 +349,11 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                 </ShimmerButton>
 
                 {/* Verified Cohort Capacity Pill */}
-                <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] shadow-2xs">
-                  <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
-                  <span className="font-bold text-[#0F172A]">8 of 10 Confirmed</span>
-                  <span className="text-[#D5D1C6]">•</span>
-                  <span className="text-[#64748B] text-[11px] font-medium">2 passes open</span>
+                <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-white border border-[#FED7AA] text-xs font-semibold text-[#1E293B] shadow-2xs">
+                  <span className="w-2 h-2 rounded-full bg-[#F97316] animate-pulse"></span>
+                  <span className="font-bold text-[#1E293B]">8 of 10 Going</span>
+                  <span className="text-[#CBD5E1]">•</span>
+                  <span className="text-[#EA580C] text-[11px] font-bold">Only 2 spots left!</span>
                 </div>
               </div>
             </div>
