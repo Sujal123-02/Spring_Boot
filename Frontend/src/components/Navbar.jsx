@@ -17,14 +17,14 @@ export const Navbar = ({ currentView, onViewChange, currentUser }) => {
       : '';
 
   return (
-    <header className="sticky top-0 z-30 bg-gradient-to-r from-[#1E293B]/95 via-[#1E293B]/92 to-[#172554]/90 backdrop-blur-md border-b border-white/10 transition-colors duration-200">
+    <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-[#E2E8F0] transition-colors duration-200">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 h-16 flex items-center justify-between">
-        {/* Left: Brand Logo (White + Aqua accent) */}
+        {/* Left: Brand Logo (Deep Navy + Aqua) */}
         <div onClick={() => onViewChange('landing')} className="cursor-pointer">
-          <BrandLogo variant="light" size="md" />
+          <BrandLogo variant="default" size="md" />
         </div>
 
-        {/* Center: Clean Editorial Links (No SaaS pill box) */}
+        {/* Center: Clean Editorial Links */}
         <nav className="hidden md:flex items-center gap-7">
           {navLinks.map((link) => {
             const isActive = normalizedActive === link.id;
@@ -34,7 +34,7 @@ export const Navbar = ({ currentView, onViewChange, currentUser }) => {
                 type="button"
                 onClick={() => onViewChange(link.id)}
                 className={`relative py-1.5 text-sm font-semibold transition-colors duration-150 ${
-                  isActive ? 'text-white' : 'text-slate-300 hover:text-white'
+                  isActive ? 'text-[#0F172A]' : 'text-[#475569] hover:text-[#0F172A]'
                 }`}
               >
                 {link.label}
@@ -50,12 +50,12 @@ export const Navbar = ({ currentView, onViewChange, currentUser }) => {
           })}
         </nav>
 
-        {/* Right: Actions (Slightly rounded rectangles) */}
+        {/* Right: Actions */}
         <div className="flex items-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => onViewChange('create-experience')}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#06B6D4]/60 transition-colors duration-150"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-[#1E293B] bg-[#F8FAFC] hover:bg-[#ECFEFF] border border-[#E2E8F0] hover:border-[#06B6D4] transition-colors duration-150"
           >
             <PlusCircle className="w-4 h-4 text-[#06B6D4]" />
             Host an Experience
@@ -64,17 +64,17 @@ export const Navbar = ({ currentView, onViewChange, currentUser }) => {
           {/* User Profile / Auth Switcher */}
           <div
             onClick={() => onViewChange('auth')}
-            className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-lg bg-white/10 border border-white/15 hover:border-[#06B6D4]/70 cursor-pointer transition-colors duration-150"
+            className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:border-[#06B6D4] cursor-pointer transition-colors duration-150 shadow-2xs"
             title="Account & Role Switcher"
           >
-            <div className="w-7 h-7 rounded-md bg-[#06B6D4] text-[#0F172A] font-extrabold text-[11px] flex items-center justify-center tracking-tight">
+            <div className="w-7 h-7 rounded-md bg-[#06B6D4] text-white font-extrabold text-[11px] flex items-center justify-center tracking-tight">
               {currentUser?.avatarInitials || 'PD'}
             </div>
             <div className="flex flex-col text-left hidden sm:flex">
-              <span className="text-xs font-bold text-white leading-none">
+              <span className="text-xs font-bold text-[#0F172A] leading-none">
                 {currentUser?.name || 'Parth D.'}
               </span>
-              <span className="text-[10px] text-slate-300 leading-none mt-0.5">
+              <span className="text-[10px] text-[#64748B] leading-none mt-0.5">
                 {currentUser?.role === 'HOST' ? 'Superhost' : 'Member'}
               </span>
             </div>
