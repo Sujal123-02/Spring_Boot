@@ -1,13 +1,13 @@
 import React from 'react';
 import { PlusCircle } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { BrandLogo } from './BrandLogo';
+import { ContinuousTabs } from './watermelon/ContinuousTabs';
 
 export const Navbar = ({ currentView, onViewChange, currentUser }) => {
-  const navLinks = [
+  const navTabs = [
     { id: 'landing', label: 'Home' },
     { id: 'discover', label: 'Discover' },
-    { id: 'dashboard', label: 'Host Hub' }
+    { id: 'dashboard', label: 'Organizer Hub' }
   ];
 
   const normalizedActive = ['dashboard', 'create-experience', 'manage-sessions'].includes(currentView)
@@ -24,31 +24,15 @@ export const Navbar = ({ currentView, onViewChange, currentUser }) => {
           <BrandLogo variant="default" size="md" />
         </div>
 
-        {/* Center: Clean Editorial Links */}
-        <nav className="hidden md:flex items-center gap-7">
-          {navLinks.map((link) => {
-            const isActive = normalizedActive === link.id;
-            return (
-              <button
-                key={link.id}
-                type="button"
-                onClick={() => onViewChange(link.id)}
-                className={`relative py-1.5 text-sm font-semibold transition-colors duration-150 ${
-                  isActive ? 'text-[#0F172A]' : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                {link.label}
-                {isActive && (
-                  <motion.span
-                    layoutId="navbar-active-underline"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute left-0 right-0 -bottom-0.5 h-0.5 rounded-full bg-[#06B6D4]"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </nav>
+        {/* Center: Original Watermelon UI Continuous Smooth Spring Tabs */}
+        <div className="hidden md:block">
+          <ContinuousTabs
+            tabs={navTabs}
+            activeId={normalizedActive}
+            onChange={(id) => onViewChange(id)}
+            layoutId="navbar-nav-pill"
+          />
+        </div>
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2.5 sm:gap-3">
