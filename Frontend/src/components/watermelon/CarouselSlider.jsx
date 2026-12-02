@@ -21,7 +21,7 @@ export const CarouselSlider = ({ images = [], title = 'Experience' }) => {
   if (!images || images.length === 0) return null;
 
   return (
-    <div className="relative rounded-3xl overflow-hidden bg-[#1A1917] aspect-[16/10] sm:aspect-[21/9] max-h-[500px] shadow-sm group select-none">
+    <div className="relative rounded-3xl overflow-hidden bg-[#0F172A] aspect-[16/10] sm:aspect-[21/9] max-h-[500px] shadow-sm group select-none">
       {/* Active Main Slide */}
       <AnimatePresence mode="wait">
         <motion.div

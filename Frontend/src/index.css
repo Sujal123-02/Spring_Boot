@@ -19,8 +19,8 @@
   }
 
   body {
-    background-color: #FAFAF9;
-    color: #1C1917;
+    background-color: #F8FAFC;
+    color: #0F172A;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, sans-serif;
     letter-spacing: -0.012em;
     overflow-x: hidden;
@@ -40,14 +40,14 @@
 
   /* Focus-visible ring — refined maroon accent */
   *:focus-visible {
-    outline: 2px solid #FF5A36;
+    outline: 2px solid #06B6D4;
     outline-offset: 2px;
     border-radius: 8px;
   }
 
   /* Selection color — rich velvet maroon */
   ::selection {
-    background-color: #FF5A36;
+    background-color: #06B6D4;
     color: #FFFFFF;
   }
 }
@@ -136,7 +136,7 @@
 .skeleton {
   position: relative;
   overflow: hidden;
-  background: #F3F1EC;
+  background: #F1F5F9;
   border-radius: 12px;
 }
 
@@ -159,7 +159,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #E5E2DA;
+  background: #E2E8F0;
   border-radius: 9999px;
 }
 

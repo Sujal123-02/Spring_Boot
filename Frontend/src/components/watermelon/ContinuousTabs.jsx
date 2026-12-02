@@ -12,8 +12,8 @@ export const ContinuousTabs = ({
   onChange,
   className = '',
   pillColor = 'bg-white',
-  activeTextColor = 'text-[#1A1917]',
-  inactiveTextColor = 'text-[#706D65]',
+  activeTextColor = 'text-[#0F172A]',
+  inactiveTextColor = 'text-[#64748B]',
   layoutId = 'watermelon-active-pill'
 }) => {
   const [internalActive, setInternalActive] = useState(tabs[0]?.id || '');
@@ -65,7 +65,7 @@ export const ContinuousTabs = ({
 
               {/* Icon if provided */}
               {tab.icon && (
-                <span className={`relative z-10 text-sm ${isActive ? 'text-[#FF5A36]' : 'opacity-70'}`}>
+                <span className={`relative z-10 text-sm ${isActive ? 'text-[#06B6D4]' : 'opacity-70'}`}>
                   {tab.icon}
                 </span>
               )}
@@ -73,7 +73,7 @@ export const ContinuousTabs = ({
               {/* Label */}
               <span
                 className={`relative z-10 transition-colors duration-200 ${
-                  isActive ? activeTextColor : `${inactiveTextColor} hover:text-[#1A1917]`
+                  isActive ? activeTextColor : `${inactiveTextColor} hover:text-[#0F172A]`
                 }`}
               >
                 {tab.label}
@@ -84,7 +84,7 @@ export const ContinuousTabs = ({
                 <span
                   className={`
                     relative z-10 px-1.5 py-0.2 rounded-md text-[10px] font-bold tabular-nums transition-colors
-                    ${isActive ? 'bg-[#FAF9F7] text-[#1A1917] border border-[#DDD9D0]' : 'bg-black/[0.05] text-[#8A867C]'}
+                    ${isActive ? 'bg-[#F8FAFC] text-[#0F172A] border border-[#DDD9D0]' : 'bg-black/[0.05] text-[#8A867C]'}
                   `}
                 >
                   {tab.count}

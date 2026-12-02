@@ -1,6 +1,5 @@
 import React from 'react';
-import { Compass, Calendar, PlusCircle, Bell, User } from 'lucide-react';
-import { Button } from './Button';
+import { PlusCircle } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { ContinuousTabs } from './watermelon/ContinuousTabs';
 
@@ -18,11 +17,11 @@ export const Navbar = ({ currentView, onViewChange, currentUser }) => {
       : '';
 
   return (
-    <header className="sticky top-0 z-30 bg-[#FAFAF9]/90 backdrop-blur-md border-b border-[#E6E0D4] transition-[border-color] duration-200">
+    <header className="sticky top-0 z-30 bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-800 transition-[border-color] duration-200">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 h-16 flex items-center justify-between">
-        {/* Left: Brand Logo */}
+        {/* Left: Brand Logo (White + Aqua) */}
         <div onClick={() => onViewChange('landing')} className="cursor-pointer">
-          <BrandLogo size="md" />
+          <BrandLogo variant="light" size="md" />
         </div>
 
         {/* Center: Watermelon UI Continuous Smooth Spring Tabs */}
@@ -32,35 +31,38 @@ export const Navbar = ({ currentView, onViewChange, currentUser }) => {
             activeId={normalizedActive}
             onChange={(id) => onViewChange(id)}
             layoutId="navbar-nav-pill"
+            className="!bg-slate-800/90 !border-slate-700"
+            pillColor="bg-[#06B6D4]"
+            activeTextColor="text-[#0F172A] font-bold"
+            inactiveTextColor="text-slate-300 hover:!text-white"
           />
         </div>
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2.5 sm:gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
             onClick={() => onViewChange('create-experience')}
-            className="hidden sm:inline-flex"
-            icon={PlusCircle}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-800 border border-slate-700/80 hover:border-[#06B6D4]/60 transition-colors duration-150"
           >
+            <PlusCircle className="w-4 h-4 text-[#06B6D4]" />
             Host an Experience
-          </Button>
+          </button>
 
           {/* User Profile / Auth Toggle */}
           <div
             onClick={() => onViewChange('auth')}
-            className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-xl bg-white border border-[#E5E2DA] hover:border-[#CCC8BD] cursor-pointer transition-colors duration-150 shadow-xs"
+            className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-xl bg-slate-800/90 border border-slate-700 hover:border-[#06B6D4] cursor-pointer transition-colors duration-150 shadow-xs"
             title="Account & Role Switcher"
           >
-            <div className="w-7 h-7 rounded-lg bg-[#1A1917] text-white font-bold text-[11px] flex items-center justify-center tracking-tight">
+            <div className="w-7 h-7 rounded-lg bg-[#06B6D4] text-[#0F172A] font-extrabold text-[11px] flex items-center justify-center tracking-tight">
               {currentUser?.avatarInitials || 'PD'}
             </div>
             <div className="flex flex-col text-left hidden sm:flex">
-              <span className="text-xs font-bold text-[#1A1917] leading-none">
+              <span className="text-xs font-bold text-white leading-none">
                 {currentUser?.name || 'Parth D.'}
               </span>
-              <span className="text-[10px] text-[#827E74] leading-none mt-0.5">
+              <span className="text-[10px] text-slate-400 leading-none mt-0.5">
                 {currentUser?.role === 'HOST' ? 'Superhost' : 'Member'}
               </span>
             </div>

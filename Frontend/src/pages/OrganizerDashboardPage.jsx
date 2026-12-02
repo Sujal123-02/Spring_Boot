@@ -63,29 +63,29 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
       label: "This Month's Revenue",
       value: '₹38,400',
       icon: TrendingUp,
-      iconBg: 'bg-white text-[#FF5A36] border-[#E6E0D4]',
+      iconBg: 'bg-white text-[#06B6D4] border-[#E2E8F0]',
       sub: '+24% vs last month',
-      subColor: 'text-[#1A1917]',
+      subColor: 'text-[#0F172A]',
       badge: 'Payout Nov 24',
-      badgeColor: 'bg-[#FAF9F7] text-[#57544C] border-[#E5E2DA]'
+      badgeColor: 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]'
     },
     {
       label: 'Confirmed Bookings',
       value: `${MOCK_ORGANIZER_DATA.metrics.totalBookings} Guests`,
       icon: Users,
-      iconBg: 'bg-[#FAF9F7] text-[#1A1917] border-[#E5E2DA]',
+      iconBg: 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]',
       sub: 'Across 4 upcoming slots',
       subColor: 'text-[#666257]',
       badge: 'Avg 12 / session',
-      badgeColor: 'bg-[#FAF9F7] text-[#57544C] border-[#E5E2DA]'
+      badgeColor: 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]'
     },
     {
       label: 'Avg. Occupancy Rate',
       value: `${MOCK_ORGANIZER_DATA.metrics.occupancyRate}%`,
       icon: ShieldCheck,
-      iconBg: 'bg-[#FAF9F7] text-[#1A1917] border-[#E5E2DA]',
+      iconBg: 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]',
       sub: 'Top 5% among Pune hosts',
-      subColor: 'text-[#2A5C43]',
+      subColor: 'text-[#10B981]',
       hasProgress: true,
       progressValue: 92
     },
@@ -93,11 +93,11 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
       label: 'Next Session Countdown',
       value: 'In 2 Days',
       icon: Clock,
-      iconBg: 'bg-[#FAF9F7] text-[#1A1917] border-[#E5E2DA]',
+      iconBg: 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]',
       sub: 'Saturday • 06:30 AM',
-      subColor: 'text-[#1A1917] font-bold',
+      subColor: 'text-[#0F172A] font-bold',
       badge: 'Cohort Full (10/12)',
-      badgeColor: 'bg-white text-[#1A1917] border-[#E5E2DA]'
+      badgeColor: 'bg-white text-[#0F172A] border-[#E2E8F0]'
     }
   ];
 
@@ -112,47 +112,47 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
       label: 'Scheduled Sessions',
       icon: CalendarDays,
       badge: `${MOCK_ORGANIZER_DATA.activeSessions.length}`,
-      badgeColor: 'bg-[#EAE5DA] text-[#44403C]'
+      badgeColor: 'bg-[#EAE5DA] text-[#475569]'
     },
     {
       id: 'attendees',
       label: 'On-Site Check-In Gate',
       icon: QrCode,
       badge: `${checkedCount}/${attendees.length}`,
-      badgeColor: 'bg-white text-[#1C1917] border border-[#E6E0D4] shadow-2xs'
+      badgeColor: 'bg-white text-[#0F172A] border border-[#E2E8F0] shadow-2xs'
     }
   ];
 
   return (
     <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 py-8 space-y-8">
       {/* Top Header - Executive Host Cockpit */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-white/90 backdrop-blur-md border border-[#E5E2DA] shadow-[0_4px_24px_rgba(26,25,23,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="p-6 sm:p-8 rounded-3xl bg-white/90 backdrop-blur-md border border-[#E2E8F0] shadow-[0_4px_24px_rgba(26,25,23,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-start sm:items-center gap-4 sm:gap-5">
           <div className="relative shrink-0">
-            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-gradient-to-br from-[#9E2A3F] via-[#FF5A36] to-[#5C1321] text-white flex items-center justify-center font-black text-xl shadow-md border-2 border-white">
+            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-gradient-to-br from-[#9E2A3F] via-[#06B6D4] to-[#5C1321] text-white flex items-center justify-center font-black text-xl shadow-md border-2 border-white">
               AK
             </div>
-            <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#FF5A36] border-2 border-white flex items-center justify-center text-white shadow-2xs">
+            <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#06B6D4] border-2 border-white flex items-center justify-center text-white shadow-2xs">
               <Check className="w-3 h-3 stroke-[3]" />
             </span>
           </div>
 
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF5A36]">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#06B6D4]">
                 Host Command Center
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#E6E0D4] text-[10px] font-bold text-[#1C1917] shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36]"></span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[10px] font-bold text-[#0F172A] shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4]"></span>
                 Superhost Verified
               </span>
-              <span className="text-xs font-semibold text-[#827E74] hidden sm:inline">•</span>
-              <span className="text-xs font-semibold text-[#57544C] hidden sm:inline">ARAI Outdoor Guild</span>
+              <span className="text-xs font-semibold text-[#64748B] hidden sm:inline">•</span>
+              <span className="text-xs font-semibold text-[#475569] hidden sm:inline">ARAI Outdoor Guild</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#1A1917] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
               Welcome back, {MOCK_ORGANIZER_DATA.hostName}
             </h1>
-            <p className="text-xs sm:text-sm text-[#706D65] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">
               Manage your upcoming weekend cohorts, real-time on-site guest check-ins, and earnings.
             </p>
           </div>
@@ -207,10 +207,10 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                   key={i}
                   whileHover={{ y: -3 }}
                   transition={{ duration: 0.15 }}
-                  className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-md border border-[#E5E2DA] shadow-[0_4px_16px_rgba(26,25,23,0.03)] hover:border-[#CCC8BD] hover:shadow-[0_8px_24px_rgba(26,25,23,0.06)] transition-all space-y-3.5 flex flex-col justify-between"
+                  className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-[0_4px_16px_rgba(26,25,23,0.03)] hover:border-[#CCC8BD] hover:shadow-[0_8px_24px_rgba(26,25,23,0.06)] transition-all space-y-3.5 flex flex-col justify-between"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#827E74]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                       {card.label}
                     </span>
                     <div className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${card.iconBg}`}>
@@ -219,29 +219,29 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                   </div>
 
                   <div className="space-y-1">
-                    <div className="text-2xl sm:text-3xl font-black text-[#1A1917] tracking-tight tabular-nums">
+                    <div className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight tabular-nums">
                       {card.value}
                     </div>
-                    <div className="text-xs font-semibold flex items-center gap-1.5 text-[#57544C]">
+                    <div className="text-xs font-semibold flex items-center gap-1.5 text-[#475569]">
                       {card.sub}
                     </div>
                   </div>
 
                   {card.hasProgress ? (
-                    <div className="pt-2 border-t border-[#F3F1EC]">
-                      <div className="w-full bg-[#F3F1EC] h-2 rounded-full overflow-hidden">
+                    <div className="pt-2 border-t border-[#F1F5F9]">
+                      <div className="w-full bg-[#F1F5F9] h-2 rounded-full overflow-hidden">
                         <div
-                          className="bg-[#2A5C43] h-full rounded-full transition-all duration-500"
+                          className="bg-[#10B981] h-full rounded-full transition-all duration-500"
                           style={{ width: `${card.progressValue}%` }}
                         />
                       </div>
                     </div>
                   ) : (
-                    <div className="pt-2 border-t border-[#F3F1EC] flex items-center justify-between text-[11px]">
+                    <div className="pt-2 border-t border-[#F1F5F9] flex items-center justify-between text-[11px]">
                       <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${card.badgeColor}`}>
                         {card.badge}
                       </span>
-                      <span className="text-[10px] font-semibold text-[#827E74]">Real-time</span>
+                      <span className="text-[10px] font-semibold text-[#64748B]">Real-time</span>
                     </div>
                   )}
                 </motion.div>
@@ -252,13 +252,13 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
           {/* Quick Cohort Snapshot */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left: Active Session Card */}
-            <div className="lg:col-span-8 p-6 rounded-3xl bg-white border border-[#E5E2DA] shadow-xs space-y-5">
-              <div className="flex items-center justify-between pb-4 border-b border-[#E5E2DA]">
+            <div className="lg:col-span-8 p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-xs space-y-5">
+              <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#706D65] block">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] block">
                     Next Active Cohort
                   </span>
-                  <h3 className="text-lg font-black text-[#1A1917] mt-0.5">
+                  <h3 className="text-lg font-black text-[#0F172A] mt-0.5">
                     Sunrise Bouldering & Chemex Lab
                   </h3>
                 </div>
@@ -268,30 +268,30 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6E0D4] space-y-1.5 shadow-2xs">
-                  <span className="text-[#827E74] flex items-center gap-1.5 font-bold text-[10px] uppercase tracking-wider">
-                    <MapPin className="w-3.5 h-3.5 text-[#FF5A36]" /> Venue
+                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5 shadow-2xs">
+                  <span className="text-[#64748B] flex items-center gap-1.5 font-bold text-[10px] uppercase tracking-wider">
+                    <MapPin className="w-3.5 h-3.5 text-[#06B6D4]" /> Venue
                   </span>
-                  <span className="font-extrabold text-sm text-[#1C1917] block">ARAI Hills Trailhead Gate</span>
+                  <span className="font-extrabold text-sm text-[#0F172A] block">ARAI Hills Trailhead Gate</span>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6E0D4] space-y-1.5 shadow-2xs">
-                  <span className="text-[#827E74] flex items-center gap-1.5 font-bold text-[10px] uppercase tracking-wider">
-                    <Users className="w-3.5 h-3.5 text-[#2A5C43]" /> Cohort Roster
+                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5 shadow-2xs">
+                  <span className="text-[#64748B] flex items-center gap-1.5 font-bold text-[10px] uppercase tracking-wider">
+                    <Users className="w-3.5 h-3.5 text-[#10B981]" /> Cohort Roster
                   </span>
-                  <span className="font-extrabold text-sm text-[#1C1917] block">10 of 12 Registered</span>
+                  <span className="font-extrabold text-sm text-[#0F172A] block">10 of 12 Registered</span>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6E0D4] space-y-1.5 shadow-2xs">
-                  <span className="text-[#827E74] flex items-center gap-1.5 font-bold text-[10px] uppercase tracking-wider">
+                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5 shadow-2xs">
+                  <span className="text-[#64748B] flex items-center gap-1.5 font-bold text-[10px] uppercase tracking-wider">
                     <DollarSign className="w-3.5 h-3.5 text-[#D97706]" /> Gross Pass Revenue
                   </span>
-                  <span className="font-extrabold text-sm text-[#1C1917] block">₹7,990.00</span>
+                  <span className="font-extrabold text-sm text-[#0F172A] block">₹7,990.00</span>
                 </div>
               </div>
 
               <div className="flex items-center justify-between pt-2">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FF5A36] animate-pulse"></span>
-                  <span className="text-xs font-semibold text-[#57544C]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#06B6D4] animate-pulse"></span>
+                  <span className="text-xs font-semibold text-[#475569]">
                     Check-in terminal ready for Saturday morning
                   </span>
                 </div>
@@ -307,7 +307,7 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
 
             {/* Right: Host Trust & Tips */}
             <div className="lg:col-span-4 p-6 rounded-3xl bg-[#151311] border border-[#292420] text-[#D6D3D1] space-y-4 shadow-sm flex flex-col justify-between relative overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#FF5A36]/70 to-transparent" />
+              <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#06B6D4]/70 to-transparent" />
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#E8A5AF]">
                   <Sparkles className="w-4 h-4 text-[#E8A5AF]" />
@@ -323,7 +323,7 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
 
               <div className="pt-4 border-t border-[#292420] flex items-center justify-between text-xs text-[#A8A29E]">
                 <span>Superhost Perks Active</span>
-                <span className="text-[#FAF8F5] font-bold bg-white/10 border border-white/20 px-2.5 py-0.5 rounded-full text-[10px]">
+                <span className="text-[#F8FAFC] font-bold bg-white/10 border border-white/20 px-2.5 py-0.5 rounded-full text-[10px]">
                   0% Commission
                 </span>
               </div>
@@ -342,8 +342,8 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
         >
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-black text-[#1A1917]">Scheduled Cohorts</h3>
-              <p className="text-xs text-[#827E74]">Manage roster capacities, pricing, and timing for upcoming sessions</p>
+              <h3 className="text-lg font-black text-[#0F172A]">Scheduled Cohorts</h3>
+              <p className="text-xs text-[#64748B]">Manage roster capacities, pricing, and timing for upcoming sessions</p>
             </div>
             <Button
               variant="secondary"
@@ -363,43 +363,43 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                 <motion.div
                   key={sess.id}
                   whileHover={{ y: -3 }}
-                  className="p-5 sm:p-6 rounded-3xl bg-white border border-[#E5E2DA] space-y-4 shadow-xs hover:border-[#CCC8BD] hover:shadow-[0_8px_24px_rgba(26,25,23,0.06)] transition-all"
+                  className="p-5 sm:p-6 rounded-3xl bg-white border border-[#E2E8F0] space-y-4 shadow-xs hover:border-[#CCC8BD] hover:shadow-[0_8px_24px_rgba(26,25,23,0.06)] transition-all"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#827E74]">{sess.date}</span>
+                    <span className="text-xs font-bold text-[#64748B]">{sess.date}</span>
                     <Badge variant={isFull ? 'default' : 'terra'} size="sm">
                       {isFull ? 'SOLD OUT' : `${sess.capacity - sess.registeredCount} passes open`}
                     </Badge>
                   </div>
 
-                  <h4 className="font-bold text-base text-[#1A1917] leading-snug">
+                  <h4 className="font-bold text-base text-[#0F172A] leading-snug">
                     {sess.title}
                   </h4>
 
                   <div className="text-xs text-[#666257] space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-[#FF5A36] shrink-0" />
+                      <Clock className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
                       <span>{sess.time}</span>
                     </div>
                     <div className="flex items-center gap-2 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-[#827E74] shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
                       <span className="truncate">{sess.venue}</span>
                     </div>
                   </div>
 
                   {/* Labeled Progress Indicator */}
-                  <div className="pt-2 border-t border-[#F3F1EC]">
+                  <div className="pt-2 border-t border-[#F1F5F9]">
                     <LabeledProgressIndicator
                       percent={fillPct}
                       label="Cohort Capacity"
                       valueLabel={`${sess.registeredCount}/${sess.capacity} filled`}
-                      color={isFull ? '#1A1917' : '#FF5A36'}
+                      color={isFull ? '#0F172A' : '#06B6D4'}
                     />
                   </div>
 
-                  <div className="pt-3 border-t border-[#F3F1EC] flex items-center justify-between">
-                    <span className="font-black text-base text-[#1A1917] tabular-nums">
-                      ₹{sess.price} <span className="font-normal text-xs text-[#827E74]">/ pass</span>
+                  <div className="pt-3 border-t border-[#F1F5F9] flex items-center justify-between">
+                    <span className="font-black text-base text-[#0F172A] tabular-nums">
+                      ₹{sess.price} <span className="font-normal text-xs text-[#64748B]">/ pass</span>
                     </span>
                     <Button
                       variant="ghost"
@@ -426,36 +426,36 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
           className="space-y-6"
         >
           {/* Live Check-In Banner */}
-          <div className="p-6 rounded-3xl bg-white border border-[#E5E2DA] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECF6F0] border border-[#CBE3D5] text-[10px] font-bold text-[#2D7A4F]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#2D7A4F] animate-ping"></span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECF6F0] border border-[#CBE3D5] text-[10px] font-bold text-[#10B981]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-ping"></span>
                   Live Terminal Active
                 </span>
-                <span className="text-xs text-[#827E74]">Saturday 06:30 AM Cohort</span>
+                <span className="text-xs text-[#64748B]">Saturday 06:30 AM Cohort</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#1A1917]">
+              <h2 className="text-xl sm:text-2xl font-black text-[#0F172A]">
                 Saturday Morning Check-In (ARAI Hills Trailhead Gate)
               </h2>
-              <p className="text-xs text-[#706D65]">
+              <p className="text-xs text-[#64748B]">
                 Tap "Check In" as guests arrive. Status updates in real-time.
               </p>
             </div>
 
             {/* Live Progress Metric */}
-            <div className="min-w-[200px] sm:min-w-[240px] space-y-1.5 p-4 rounded-2xl bg-[#FAF9F7] border border-[#E5E2DA]">
+            <div className="min-w-[200px] sm:min-w-[240px] space-y-1.5 p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
               <div className="flex justify-between text-xs font-bold">
-                <span className="text-[#1A1917]">Checked In</span>
-                <span className="text-[#2D7A4F]">{checkedCount} of {attendees.length} ({checkInPercentage}%)</span>
+                <span className="text-[#0F172A]">Checked In</span>
+                <span className="text-[#10B981]">{checkedCount} of {attendees.length} ({checkInPercentage}%)</span>
               </div>
-              <div className="w-full bg-[#E5E2DA] h-2 rounded-full overflow-hidden">
+              <div className="w-full bg-[#E2E8F0] h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#2A5C43] h-full rounded-full transition-all duration-300"
+                  className="bg-[#10B981] h-full rounded-full transition-all duration-300"
                   style={{ width: `${checkInPercentage}%` }}
                 />
               </div>
-              <span className="text-[10px] text-[#827E74] block">
+              <span className="text-[10px] text-[#64748B] block">
                 {awaitingCount} {awaitingCount === 1 ? 'guest' : 'guests'} yet to arrive
               </span>
             </div>
@@ -464,13 +464,13 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
           {/* Filter & Search Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {/* Filter Pills */}
-            <div className="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-[#E5E2DA] shadow-2xs">
+            <div className="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-[#E2E8F0] shadow-2xs">
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${statusFilter === 'all'
-                  ? 'bg-[#1A1917] text-white shadow-xs'
-                  : 'text-[#666257] hover:text-[#1A1917]'
+                  ? 'bg-[#0F172A] text-white shadow-xs'
+                  : 'text-[#666257] hover:text-[#0F172A]'
                   }`}
               >
                 All ({attendees.length})
@@ -479,8 +479,8 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                 type="button"
                 onClick={() => setStatusFilter('checked_in')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${statusFilter === 'checked_in'
-                  ? 'bg-[#2A5C43] text-white shadow-xs'
-                  : 'text-[#666257] hover:text-[#2A5C43]'
+                  ? 'bg-[#10B981] text-white shadow-xs'
+                  : 'text-[#666257] hover:text-[#10B981]'
                   }`}
               >
                 Checked In ({checkedCount})
@@ -499,22 +499,22 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
 
             {/* Quick Search Input */}
             <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#827E74]" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
               <input
                 type="text"
                 placeholder="Search attendee, booking ref, or phone..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2 rounded-2xl bg-white border border-[#E5E2DA] focus:border-[#FF5A36] focus:ring-2 focus:ring-[#FF5A36]/20 focus:outline-none text-xs text-[#1A1917] shadow-2xs transition-all"
+                className="w-full pl-9 pr-3.5 py-2 rounded-2xl bg-white border border-[#E2E8F0] focus:border-[#06B6D4] focus:ring-2 focus:ring-[#06B6D4]/20 focus:outline-none text-xs text-[#0F172A] shadow-2xs transition-all"
               />
             </div>
           </div>
 
           {/* Elevated Attendee Roster Table */}
-          <div className="bg-white rounded-3xl border border-[#E5E2DA] overflow-hidden shadow-[0_4px_20px_rgba(26,25,23,0.04)]">
+          <div className="bg-white rounded-3xl border border-[#E2E8F0] overflow-hidden shadow-[0_4px_20px_rgba(26,25,23,0.04)]">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#FAF9F7] border-b border-[#E5E2DA] text-[#827E74] uppercase text-[10px] font-bold tracking-wider">
+                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[10px] font-bold tracking-wider">
                   <tr>
                     <th className="py-3.5 px-5">Seat</th>
                     <th className="py-3.5 px-5">Attendee Details</th>
@@ -524,7 +524,7 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                     <th className="py-3.5 px-5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F3F1EC]">
+                <tbody className="divide-y divide-[#F1F5F9]">
                   {filteredAttendees.map((att) => {
                     const initials = att.name
                       .split(' ')
@@ -535,12 +535,12 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                     return (
                       <tr
                         key={att.id}
-                        className={`transition-colors duration-150 ${att.checkedIn ? 'bg-[#FCFDFB] hover:bg-[#F6FAF7]' : 'hover:bg-[#FAF9F7]'
+                        className={`transition-colors duration-150 ${att.checkedIn ? 'bg-[#FCFDFB] hover:bg-[#F6FAF7]' : 'hover:bg-[#F8FAFC]'
                           }`}
                       >
                         {/* Seat Number */}
                         <td className="py-4 px-5">
-                          <span className="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-[#FAF9F7] border border-[#E5E2DA] font-black text-xs text-[#1A1917] tabular-nums">
+                          <span className="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] font-black text-xs text-[#0F172A] tabular-nums">
                             #{att.seatNumber}
                           </span>
                         </td>
@@ -548,13 +548,13 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                         {/* Attendee Info */}
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-[#1A1917] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                            <div className="w-9 h-9 rounded-full bg-[#0F172A] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
                               {initials}
                             </div>
                             <div>
-                              <div className="font-extrabold text-sm text-[#1A1917]">{att.name}</div>
-                              <div className="text-[11px] text-[#706D65] flex items-center gap-1">
-                                <Mail className="w-3 h-3 text-[#827E74]" />
+                              <div className="font-extrabold text-sm text-[#0F172A]">{att.name}</div>
+                              <div className="text-[11px] text-[#64748B] flex items-center gap-1">
+                                <Mail className="w-3 h-3 text-[#64748B]" />
                                 {att.email}
                               </div>
                             </div>
@@ -566,14 +566,14 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                           <button
                             type="button"
                             onClick={() => copyBookingId(att.bookingId)}
-                            className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#1A1917] bg-[#FAF9F7] px-2.5 py-1 rounded-lg border border-[#E5E2DA] hover:border-[#CCC8BD] transition-colors"
+                            className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] px-2.5 py-1 rounded-lg border border-[#E2E8F0] hover:border-[#CCC8BD] transition-colors"
                             title="Click to copy booking reference"
                           >
                             <span>{att.bookingId}</span>
                             {copiedId === att.bookingId ? (
-                              <Check className="w-3 h-3 text-[#2D7A4F]" />
+                              <Check className="w-3 h-3 text-[#10B981]" />
                             ) : (
-                              <Copy className="w-3 h-3 text-[#827E74]" />
+                              <Copy className="w-3 h-3 text-[#64748B]" />
                             )}
                           </button>
                         </td>
@@ -582,9 +582,9 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                         <td className="py-4 px-5">
                           <a
                             href={`tel:${att.phone}`}
-                            className="inline-flex items-center gap-1.5 text-xs text-[#57544C] hover:text-[#FF5A36] transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs text-[#475569] hover:text-[#06B6D4] transition-colors"
                           >
-                            <Phone className="w-3 h-3 text-[#827E74]" />
+                            <Phone className="w-3 h-3 text-[#64748B]" />
                             <span className="tabular-nums font-medium">{att.phone}</span>
                           </a>
                         </td>
@@ -593,11 +593,11 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                         <td className="py-4 px-5">
                           {att.checkedIn ? (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECF6F0] text-[#24543C] font-semibold text-xs border border-[#C6E2D2] shadow-2xs">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#2D7A4F]"></span>
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
                               Checked In ({att.checkInTime})
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-[#57544C] font-semibold text-xs border border-[#E5E2DA] shadow-2xs">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-[#475569] font-semibold text-xs border border-[#E2E8F0] shadow-2xs">
                               <span className="w-1.5 h-1.5 rounded-full bg-[#A8A49A]"></span>
                               Awaiting Arrival
                             </span>
@@ -611,8 +611,8 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                             size="sm"
                             onClick={() => toggleCheckIn(att.id)}
                             className={`font-bold transition-transform active:scale-95 ${att.checkedIn
-                              ? 'text-[#706D65] hover:text-[#1A1917]'
-                              : 'bg-[#2A5C43] hover:bg-[#234D37] text-white border-transparent'
+                              ? 'text-[#64748B] hover:text-[#0F172A]'
+                              : 'bg-[#10B981] hover:bg-[#234D37] text-white border-transparent'
                               }`}
                           >
                             {att.checkedIn ? 'Undo' : 'Check In ✓'}
@@ -627,17 +627,17 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
           </div>
 
           {/* Waitlist Queue Callout */}
-          <div className="p-5 rounded-3xl bg-[#FAF9F7] border border-[#E5E2DA] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+          <div className="p-5 rounded-3xl bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
             <div className="flex items-start sm:items-center gap-3.5">
-              <div className="w-10 h-10 rounded-2xl bg-white border border-[#E5E2DA] flex items-center justify-center text-[#1A1917] shrink-0 shadow-2xs">
-                <Users className="w-5 h-5 text-[#57544C]" />
+              <div className="w-10 h-10 rounded-2xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0 shadow-2xs">
+                <Users className="w-5 h-5 text-[#475569]" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-sm text-[#1A1917]">Waitlist Queue (2 Guests in line)</span>
+                  <span className="font-extrabold text-sm text-[#0F172A]">Waitlist Queue (2 Guests in line)</span>
                   <Badge variant="default" size="sm">Auto-Promote Active</Badge>
                 </div>
-                <span className="text-xs text-[#706D65]">
+                <span className="text-xs text-[#64748B]">
                   Sneha Joshi (#1) and Vikram Patil (#2) receive automated SMS notification the moment a spot is freed.
                 </span>
               </div>
@@ -645,7 +645,7 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
             <Button
               variant="ghost"
               size="sm"
-              className="text-xs font-bold text-[#1A1917]"
+              className="text-xs font-bold text-[#0F172A]"
             >
               Manage Waitlist →
             </Button>

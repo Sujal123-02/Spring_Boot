@@ -35,7 +35,7 @@ export const SaveButton = ({
         backdrop-blur-md shadow-xs
         ${
           saved
-            ? 'bg-[#FF5A36] text-white'
+            ? 'bg-[#06B6D4] text-white'
             : 'bg-black/40 hover:bg-black/60 text-white'
         }
         ${className}

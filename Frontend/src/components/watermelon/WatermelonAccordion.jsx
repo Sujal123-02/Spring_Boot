@@ -34,7 +34,7 @@ export const WatermelonAccordion = ({
             key={item.id || idx}
             className={`
               rounded-2xl border transition-all duration-200 overflow-hidden bg-white
-              ${isOpen ? 'border-[#DDD9D0] shadow-xs' : 'border-[#E5E2DA] hover:border-[#CCC8BD]'}
+              ${isOpen ? 'border-[#DDD9D0] shadow-xs' : 'border-[#E2E8F0] hover:border-[#CCC8BD]'}
             `}
           >
             <button
@@ -44,20 +44,20 @@ export const WatermelonAccordion = ({
             >
               <div className="flex items-center gap-3">
                 {item.icon && (
-                  <div className="w-8 h-8 rounded-xl bg-[#FAF9F7] border border-[#E5E2DA] flex items-center justify-center text-[#1A1917] shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0">
                     {typeof item.icon === 'function' || (typeof item.icon === 'object' && item.icon.$$typeof) ? (
-                      <item.icon className="w-4 h-4 text-[#1A1917]" strokeWidth={1.8} />
+                      <item.icon className="w-4 h-4 text-[#0F172A]" strokeWidth={1.8} />
                     ) : (
                       <span className="text-sm">{item.icon}</span>
                     )}
                   </div>
                 )}
                 <div>
-                  <h4 className="font-bold text-sm sm:text-base text-[#1A1917] tracking-tight">
+                  <h4 className="font-bold text-sm sm:text-base text-[#0F172A] tracking-tight">
                     {item.title}
                   </h4>
                   {item.subtitle && (
-                    <span className="text-xs text-[#827E74] block mt-0.5">
+                    <span className="text-xs text-[#64748B] block mt-0.5">
                       {item.subtitle}
                     </span>
                   )}
@@ -67,7 +67,7 @@ export const WatermelonAccordion = ({
               <motion.div
                 animate={{ rotate: isOpen ? 180 : 0 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                className="w-7 h-7 rounded-lg bg-[#FAF9F7] flex items-center justify-center text-[#666257] shrink-0"
+                className="w-7 h-7 rounded-lg bg-[#F8FAFC] flex items-center justify-center text-[#666257] shrink-0"
               >
                 <ChevronDown className="w-4 h-4" />
               </motion.div>
@@ -96,7 +96,7 @@ export const WatermelonAccordion = ({
                   }}
                   className="overflow-hidden"
                 >
-                  <div className="px-4 pb-5 sm:px-5 sm:pb-6 pt-1 text-xs sm:text-sm text-[#45433E] leading-relaxed border-t border-[#F2F0EB]">
+                  <div className="px-4 pb-5 sm:px-5 sm:pb-6 pt-1 text-xs sm:text-sm text-[#475569] leading-relaxed border-t border-[#F2F0EB]">
                     {item.content}
                   </div>
                 </motion.div>

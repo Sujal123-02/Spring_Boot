@@ -51,7 +51,7 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
   const gst = Math.round(subtotal * 0.18);
   const total = subtotal + platformFee + gst;
 
-  const inputClass = "w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#1A1917] focus:ring-1 focus:ring-[#1A1917] focus:outline-none text-xs sm:text-sm text-[#1A1917] font-medium transition-all duration-150";
+  const inputClass = "w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] focus:outline-none text-xs sm:text-sm text-[#0F172A] font-medium transition-all duration-150";
 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-8 lg:px-10 py-8 space-y-6">
@@ -60,7 +60,7 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
         {step === 1 && (
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[#827E74] hover:text-[#1A1917] transition-colors duration-150"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[#64748B] hover:text-[#0F172A] transition-colors duration-150"
           >
             <ArrowLeft className="w-4 h-4" /> Back to experience
           </button>
@@ -79,19 +79,19 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
             transition={{ duration: 0.2 }}
             className="space-y-6"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E5E2DA]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
               <div>
-                <h1 className="text-2xl font-extrabold text-[#1A1917] tracking-tight">
+                <h1 className="text-2xl font-extrabold text-[#0F172A] tracking-tight">
                   Review & Confirm Booking
                 </h1>
-                <p className="text-xs text-[#827E74]">
+                <p className="text-xs text-[#64748B]">
                   Complete your reservation in under 60 seconds
                 </p>
               </div>
 
               {/* Live Timer Pill */}
-              <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-mono font-bold self-start sm:self-auto transition-colors duration-300 ${secondsLeft < 120 ? 'bg-[#FDF2F2] border-[#FECACA] text-[#C53030]' : 'bg-white border-[#E5E2DA] text-[#1A1917] shadow-2xs'}`}>
-                <Clock className="w-3.5 h-3.5 text-[#57544C]" />
+              <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-mono font-bold self-start sm:self-auto transition-colors duration-300 ${secondsLeft < 120 ? 'bg-[#FDF2F2] border-[#FECACA] text-[#C53030]' : 'bg-white border-[#E2E8F0] text-[#0F172A] shadow-2xs'}`}>
+                <Clock className="w-3.5 h-3.5 text-[#475569]" />
                 <span>Pass reserved for {formatTimer(secondsLeft)}</span>
               </div>
             </div>
@@ -100,9 +100,9 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
               {/* Left Column: Form */}
               <div className="md:col-span-7 space-y-6">
                 {/* Selected Session Card with Guest Count Stepper */}
-                <div className="p-4 rounded-2xl bg-white border border-[#E5E2DA] space-y-3 shadow-xs">
+                <div className="p-4 rounded-2xl bg-white border border-[#E2E8F0] space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF5A36]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#06B6D4]">
                       {experience.categoryLabel}
                     </span>
                     {/* Watermelon Rolling Digit Stepper */}
@@ -115,19 +115,19 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
                     />
                   </div>
 
-                  <h3 className="font-bold text-sm text-[#1A1917]">{experience.title}</h3>
+                  <h3 className="font-bold text-sm text-[#0F172A]">{experience.title}</h3>
 
-                  <div className="text-xs text-[#57544C] space-y-1.5 pt-1.5 border-t border-[#F3F1EC]">
+                  <div className="text-xs text-[#475569] space-y-1.5 pt-1.5 border-t border-[#F1F5F9]">
                     <div className="flex items-center gap-2">
-                      <Calendar className="w-3.5 h-3.5 text-[#827E74] shrink-0" />
+                      <Calendar className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
                       <span>{session ? session.date : 'Saturday, 22 Nov 2026'}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-[#827E74] shrink-0" />
+                      <Clock className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
                       <span>{session ? `${session.startTime} – ${session.endTime}` : '06:30 AM – 10:00 AM'}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-[#827E74] shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
                       <span>{experience.location.venueName}, {experience.location.city}</span>
                     </div>
                   </div>
@@ -137,22 +137,22 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
                 <form onSubmit={handlePay} className="space-y-4">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold uppercase tracking-wider text-[#1A1917]">
+                      <label className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
                         Primary Attendee Information
                       </label>
-                      <label className="flex items-center gap-2 text-xs text-[#45433E] cursor-pointer">
+                      <label className="flex items-center gap-2 text-xs text-[#475569] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={isSelfAttending}
                           onChange={(e) => setIsSelfAttending(e.target.checked)}
-                          className="rounded border-[#CCC8BD] text-[#FF5A36] focus:ring-[#FF5A36]"
+                          className="rounded border-[#CCC8BD] text-[#06B6D4] focus:ring-[#06B6D4]"
                         />
                         <span>I am attending</span>
                       </label>
                     </div>
 
                     <div>
-                      <span className="block text-[11px] font-semibold text-[#827E74] mb-1.5">Full Name</span>
+                      <span className="block text-[11px] font-semibold text-[#64748B] mb-1.5">Full Name</span>
                       <input
                         type="text"
                         required
@@ -164,7 +164,7 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <span className="block text-[11px] font-semibold text-[#827E74] mb-1.5">Email Address</span>
+                        <span className="block text-[11px] font-semibold text-[#64748B] mb-1.5">Email Address</span>
                         <input
                           type="email"
                           required
@@ -174,7 +174,7 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
                         />
                       </div>
                       <div>
-                        <span className="block text-[11px] font-semibold text-[#827E74] mb-1.5">Mobile (WhatsApp ticket)</span>
+                        <span className="block text-[11px] font-semibold text-[#64748B] mb-1.5">Mobile (WhatsApp ticket)</span>
                         <input
                           type="tel"
                           required
@@ -187,8 +187,8 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
                   </div>
 
                   {/* Payment Options */}
-                  <div className="space-y-3 pt-3 border-t border-[#E5E2DA]">
-                    <label className="text-xs font-bold uppercase tracking-wider text-[#1A1917] block">
+                  <div className="space-y-3 pt-3 border-t border-[#E2E8F0]">
+                    <label className="text-xs font-bold uppercase tracking-wider text-[#0F172A] block">
                       Select Payment Method
                     </label>
                     <ContinuousTabs
@@ -240,20 +240,20 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 0.1 }}
-              className="w-14 h-14 rounded-full bg-white text-[#FF5A36] flex items-center justify-center mx-auto shadow-md border-2 border-[#FF5A36]/20"
+              className="w-14 h-14 rounded-full bg-white text-[#06B6D4] flex items-center justify-center mx-auto shadow-md border-2 border-[#06B6D4]/20"
             >
-              <Check className="w-7 h-7 text-[#FF5A36]" strokeWidth={2.5} />
+              <Check className="w-7 h-7 text-[#06B6D4]" strokeWidth={2.5} />
             </motion.div>
 
             <div>
               <Badge variant="success" size="sm" className="mb-2">
                 Payment Confirmed
               </Badge>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1A1917] tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
                 You're all set for the weekend!
               </h2>
-              <p className="text-xs text-[#827E74] mt-1">
-                A copy of your ticket and meeting instructions were sent to <span className="font-bold text-[#1A1917]">{attendeeEmail}</span>.
+              <p className="text-xs text-[#64748B] mt-1">
+                A copy of your ticket and meeting instructions were sent to <span className="font-bold text-[#0F172A]">{attendeeEmail}</span>.
               </p>
             </div>
 
@@ -264,8 +264,8 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
             />
 
             {/* THE DIGITAL ENTRY PASS */}
-            <div className="bg-white rounded-3xl border border-[#E5E2DA] overflow-hidden shadow-md text-left">
-              <div className="p-5 bg-gradient-to-r from-[#1A1917] to-[#3A281E] text-white space-y-1 relative">
+            <div className="bg-white rounded-3xl border border-[#E2E8F0] overflow-hidden shadow-md text-left">
+              <div className="p-5 bg-gradient-to-r from-[#0F172A] to-[#3A281E] text-white space-y-1 relative">
                 <span className="text-[10px] font-mono font-bold tracking-widest text-[#E5A8B2] uppercase">
                   Weekend Pass • {guestCount} {guestCount === 1 ? 'Spot' : 'Spots'} Confirmed
                 </span>
@@ -276,31 +276,31 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
               <div className="p-5 space-y-4">
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-[#827E74] block">Date</span>
-                    <span className="font-bold text-[#1A1917]">{session ? session.date.split(',')[0] : 'Saturday'}</span>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block">Date</span>
+                    <span className="font-bold text-[#0F172A]">{session ? session.date.split(',')[0] : 'Saturday'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-[#827E74] block">Time</span>
-                    <span className="font-bold text-[#1A1917]">{session ? session.startTime : '06:30 AM'}</span>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block">Time</span>
+                    <span className="font-bold text-[#0F172A]">{session ? session.startTime : '06:30 AM'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-[#827E74] block">Primary Attendee</span>
-                    <span className="font-bold text-[#1A1917]">{attendeeName}</span>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block">Primary Attendee</span>
+                    <span className="font-bold text-[#0F172A]">{attendeeName}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-[#827E74] block">Admission</span>
-                    <span className="font-bold text-[#1C1917]">Passes x{guestCount} (Verified)</span>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block">Admission</span>
+                    <span className="font-bold text-[#0F172A]">Passes x{guestCount} (Verified)</span>
                   </div>
                 </div>
 
                 {/* QR Code Placeholder */}
-                <div className="p-4 rounded-xl bg-[#FAF9F7] border border-[#E5E2DA] flex items-center justify-between">
+                <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-bold text-[#1A1917] block">Scan for Venue Check-In</span>
-                    <span className="text-[11px] text-[#827E74]">Present at host meeting point</span>
+                    <span className="text-xs font-bold text-[#0F172A] block">Scan for Venue Check-In</span>
+                    <span className="text-[11px] text-[#64748B]">Present at host meeting point</span>
                   </div>
-                  <div className="w-14 h-14 bg-white p-1 rounded-lg border border-[#E5E2DA] flex items-center justify-center">
-                    <QrCode className="w-10 h-10 text-[#1A1917]" />
+                  <div className="w-14 h-14 bg-white p-1 rounded-lg border border-[#E2E8F0] flex items-center justify-center">
+                    <QrCode className="w-10 h-10 text-[#0F172A]" />
                   </div>
                 </div>
               </div>

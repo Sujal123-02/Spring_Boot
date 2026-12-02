@@ -20,10 +20,10 @@ export const Button = ({
   };
 
   const variantStyles = {
-    primary: 'bg-[#FF5A36] text-white hover:bg-[#E54826] shadow-sm hover:shadow-[0_4px_16px_rgba(255,90,54,0.3)] border border-transparent',
-    secondary: 'bg-white text-[#1A1917] border border-[#E5E2DA] hover:bg-[#F3F1EC] hover:border-[#CCC8BD] shadow-xs',
-    alpine: 'bg-[#2A5C43] text-white hover:bg-[#204734] shadow-sm border border-transparent',
-    ghost: 'bg-transparent text-[#666257] hover:text-[#1A1917] hover:bg-[#F3F1EC] border border-transparent',
+    primary: 'bg-[#06B6D4] text-white hover:bg-[#0891B2] shadow-sm hover:shadow-[0_4px_16px_rgba(6,182,212,0.35)] border border-transparent',
+    secondary: 'bg-white text-[#0F172A] border border-[#06B6D4]/50 hover:bg-[#ECFEFF] hover:border-[#06B6D4] shadow-xs',
+    alpine: 'bg-[#10B981] text-white hover:bg-[#059669] shadow-sm border border-transparent',
+    ghost: 'bg-transparent text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] border border-transparent',
     destructive: 'bg-[#FDF2F2] text-[#C53030] border border-[#FECACA] hover:bg-[#C53030] hover:text-white',
   };
 

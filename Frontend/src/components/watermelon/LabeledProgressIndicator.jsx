@@ -16,8 +16,8 @@ export const LabeledProgressIndicator = ({
   return (
     <div className={`space-y-1.5 select-none ${className}`}>
       <div className="flex items-center justify-between text-xs">
-        <span className="font-semibold text-[#45433E]">{label}</span>
-        <span className="font-mono font-bold text-[#1A1917]">{valueLabel}</span>
+        <span className="font-semibold text-[#475569]">{label}</span>
+        <span className="font-mono font-bold text-[#0F172A]">{valueLabel}</span>
       </div>
 
       <div className="w-full h-2 rounded-full bg-[#EAE7DF] overflow-hidden relative">

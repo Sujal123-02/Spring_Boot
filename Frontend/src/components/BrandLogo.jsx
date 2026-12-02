@@ -16,16 +16,16 @@ export const BrandLogo = ({ variant = 'default', size = 'md', className = '' }) 
 
   return (
     <div className={`flex items-center gap-2.5 group cursor-pointer select-none ${className}`}>
-      {/* Custom Vector Emblem: Twin Sunlit Peaks + Rising Sun (Maroon Heritage Edition) */}
-      <div className={`relative ${icon} rounded-2xl bg-gradient-to-br from-[#9E2A3F] via-[#FF5A36] to-[#5C1321] p-1.5 shadow-[0_2px_10px_rgba(255, 90, 54,0.30)] group-hover:shadow-[0_4px_16px_rgba(255, 90, 54,0.40)] group-hover:scale-105 transition-all duration-200 flex items-center justify-center shrink-0`}>
+      {/* Custom Vector Emblem: Twin Sunlit Peaks + Rising Sun (Deep Navy & Aqua Edition) */}
+      <div className={`relative ${icon} rounded-2xl bg-gradient-to-br from-[#06B6D4] via-[#0891B2] to-[#0F172A] p-1.5 shadow-[0_2px_10px_rgba(6,182,212,0.35)] group-hover:shadow-[0_4px_16px_rgba(6,182,212,0.45)] group-hover:scale-105 transition-all duration-200 flex items-center justify-center shrink-0`}>
         <svg
           viewBox="0 0 32 32"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           className="w-full h-full text-white"
         >
-          {/* Golden Sun Rising in Horizon */}
-          <circle cx="16" cy="11" r="3.5" fill="#F8E7EA" />
+          {/* Horizon Sun */}
+          <circle cx="16" cy="11" r="3.5" fill="#E0F2FE" />
           
           {/* Continuous Fluid Twin Peaks / W Ribbon */}
           <path
@@ -36,20 +36,20 @@ export const BrandLogo = ({ variant = 'default', size = 'md', className = '' }) 
             strokeLinejoin="round"
           />
           {/* Subtle Trail Compass Spark */}
-          <circle cx="16" cy="23" r="1.5" fill="#F8E7EA" />
+          <circle cx="16" cy="23" r="1.5" fill="#E0F2FE" />
         </svg>
       </div>
 
       {/* Styled Wordmark */}
       <div className="flex flex-col">
         <div className="flex items-baseline">
-          <span className={`${text} font-black tracking-[-0.035em] ${variant === 'light' ? 'text-[#FAF8F5]' : 'text-[#1A1917]'} leading-none`}>
+          <span className={`${text} font-black tracking-[-0.035em] ${variant === 'light' ? 'text-[#F8FAFC]' : 'text-[#0F172A]'} leading-none`}>
             weekend
           </span>
           {/* Velvet Maroon dot accent */}
-          <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36] ml-0.5 mb-0.5 inline-block"></span>
+          <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4] ml-0.5 mb-0.5 inline-block"></span>
         </div>
-        <span className={`${sub} font-semibold ${variant === 'light' ? 'text-[#A8A29E]' : 'text-[#827E74]'} tracking-[0.12em] uppercase leading-none mt-1`}>
+        <span className={`${sub} font-semibold ${variant === 'light' ? 'text-[#A8A29E]' : 'text-[#64748B]'} tracking-[0.12em] uppercase leading-none mt-1`}>
           experiences
         </span>
       </div>

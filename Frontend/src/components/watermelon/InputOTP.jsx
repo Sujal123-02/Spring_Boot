@@ -87,8 +87,8 @@ export const InputOTP = ({
                 w-10 h-12 sm:w-11 sm:h-13 rounded-xl text-center font-mono text-base font-extrabold outline-none transition-all duration-150
                 ${
                   isFilled
-                    ? 'bg-white border-2 border-[#1A1917] text-[#1A1917] shadow-xs'
-                    : 'bg-[#FAF9F7] border border-[#E5E2DA] text-[#827E74] focus:border-[#E0533C] focus:bg-white focus:ring-2 focus:ring-[#E0533C]/20'
+                    ? 'bg-white border-2 border-[#0F172A] text-[#0F172A] shadow-xs'
+                    : 'bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] focus:border-[#E0533C] focus:bg-white focus:ring-2 focus:ring-[#E0533C]/20'
                 }
               `}
             />

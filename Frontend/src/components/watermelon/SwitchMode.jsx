@@ -19,7 +19,7 @@ export const SwitchMode = ({
 
   return (
     <div className="flex items-center justify-center gap-3 select-none">
-      <span className={`text-xs font-semibold transition-colors duration-150 ${!isHost ? 'text-[#1A1917] font-bold' : 'text-[#827E74]'}`}>
+      <span className={`text-xs font-semibold transition-colors duration-150 ${!isHost ? 'text-[#0F172A] font-bold' : 'text-[#64748B]'}`}>
         Weekend Seeker
       </span>
 
@@ -30,7 +30,7 @@ export const SwitchMode = ({
         onClick={toggle}
         className={`
           relative w-14 h-8 rounded-full p-1 transition-colors duration-300 focus:outline-none shadow-inner
-          ${isHost ? 'bg-[#FF5A36]' : 'bg-[#1A1917]'}
+          ${isHost ? 'bg-[#06B6D4]' : 'bg-[#0F172A]'}
         `}
       >
         <motion.div
@@ -40,14 +40,14 @@ export const SwitchMode = ({
           className="w-6 h-6 rounded-full bg-white shadow-md flex items-center justify-center"
         >
           {isHost ? (
-            <Sparkles className="w-3.5 h-3.5 text-[#FF5A36]" />
+            <Sparkles className="w-3.5 h-3.5 text-[#06B6D4]" />
           ) : (
-            <Compass className="w-3.5 h-3.5 text-[#1A1917]" />
+            <Compass className="w-3.5 h-3.5 text-[#0F172A]" />
           )}
         </motion.div>
       </button>
 
-      <span className={`text-xs font-semibold transition-colors duration-150 ${isHost ? 'text-[#FF5A36] font-bold' : 'text-[#827E74]'}`}>
+      <span className={`text-xs font-semibold transition-colors duration-150 ${isHost ? 'text-[#06B6D4] font-bold' : 'text-[#64748B]'}`}>
         Experience Host
       </span>
     </div>

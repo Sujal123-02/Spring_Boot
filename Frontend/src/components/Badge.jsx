@@ -17,17 +17,17 @@ export const Badge = ({
   };
 
   const variantStyles = {
-    default: 'bg-white text-[#44403C] border border-[#E6E0D4] font-medium shadow-2xs',
-    maroon: 'bg-[#FF5A36] text-white font-semibold shadow-xs',
-    terra: 'bg-white text-[#FF5A36] border border-[#E6E0D4] font-semibold shadow-2xs',
-    terraSolid: 'bg-[#FF5A36] text-white font-bold shadow-xs',
-    neutral: 'bg-[#FAF8F5] text-[#1C1917] border border-[#E6E0D4] font-medium',
-    alpine: 'bg-white text-[#1C1917] border border-[#E6E0D4] font-semibold shadow-2xs',
-    alpineSolid: 'bg-[#1C1917] text-white font-bold shadow-xs',
-    success: 'bg-white text-[#1C1917] border border-[#E6E0D4] font-semibold shadow-2xs',
-    warning: 'bg-white text-[#1C1917] border border-[#E6E0D4] font-semibold shadow-2xs',
-    darkGlass: 'bg-white/95 backdrop-blur-md text-[#1C1917] border border-[#E6E0D4] font-semibold shadow-xs',
-    accent: 'bg-white text-[#FF5A36] border border-[#E6E0D4] font-bold shadow-2xs',
+    default: 'bg-white text-[#475569] border border-[#E2E8F0] font-medium shadow-2xs',
+    maroon: 'bg-[#06B6D4] text-white font-semibold shadow-xs',
+    terra: 'bg-white text-[#06B6D4] border border-[#E2E8F0] font-semibold shadow-2xs',
+    terraSolid: 'bg-[#06B6D4] text-white font-bold shadow-xs',
+    neutral: 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] font-medium',
+    alpine: 'bg-white text-[#0F172A] border border-[#E2E8F0] font-semibold shadow-2xs',
+    alpineSolid: 'bg-[#0F172A] text-white font-bold shadow-xs',
+    success: 'bg-white text-[#0F172A] border border-[#E2E8F0] font-semibold shadow-2xs',
+    warning: 'bg-white text-[#0F172A] border border-[#E2E8F0] font-semibold shadow-2xs',
+    darkGlass: 'bg-white/95 backdrop-blur-md text-[#0F172A] border border-[#E2E8F0] font-semibold shadow-xs',
+    accent: 'bg-white text-[#06B6D4] border border-[#E2E8F0] font-bold shadow-2xs',
   };
 
   return (

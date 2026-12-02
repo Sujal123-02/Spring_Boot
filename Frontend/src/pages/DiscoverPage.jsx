@@ -27,13 +27,13 @@ export const DiscoverPage = ({ onSelectExperience, experiences = EXPERIENCES }) 
   return (
     <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 py-6 space-y-6">
       {/* Header & Meta Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#E5E2DA]">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1A1917] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
             Discover Weekend Activities
           </h1>
-          <p className="text-xs sm:text-sm text-[#827E74] mt-0.5">
-            Showing <span className="font-bold text-[#1A1917]">{filtered.length} experiences</span> in Pune this weekend
+          <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+            Showing <span className="font-bold text-[#0F172A]">{filtered.length} experiences</span> in Pune this weekend
           </p>
         </div>
 
@@ -59,7 +59,7 @@ export const DiscoverPage = ({ onSelectExperience, experiences = EXPERIENCES }) 
       {/* Secondary Fast Filters Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-semibold text-[#45433E]">Quick Filters:</span>
+          <span className="font-semibold text-[#475569]">Quick Filters:</span>
 
           {/* Watermelon UI Filter Disclosure */}
           <FilterDisclosure
@@ -96,13 +96,13 @@ export const DiscoverPage = ({ onSelectExperience, experiences = EXPERIENCES }) 
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className="bg-white rounded-2xl border border-[#E5E2DA] p-12 text-center space-y-4"
+              className="bg-white rounded-2xl border border-[#E2E8F0] p-12 text-center space-y-4"
             >
-              <div className="w-12 h-12 rounded-full bg-[#FAF9F7] border border-[#E5E2DA] text-[#827E74] flex items-center justify-center mx-auto">
-                <Search className="w-5 h-5 text-[#827E74]" />
+              <div className="w-12 h-12 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] flex items-center justify-center mx-auto">
+                <Search className="w-5 h-5 text-[#64748B]" />
               </div>
-              <h3 className="text-base font-bold text-[#1A1917]">No activities match your filters</h3>
-              <p className="text-xs text-[#827E74] max-w-sm mx-auto">
+              <h3 className="text-base font-bold text-[#0F172A]">No activities match your filters</h3>
+              <p className="text-xs text-[#64748B] max-w-sm mx-auto">
                 Try widening your price limit or selecting another category to see what's happening.
               </p>
               <Button

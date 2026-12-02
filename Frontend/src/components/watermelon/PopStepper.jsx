@@ -18,9 +18,9 @@ export const PopStepper = ({ currentStep = 1, steps = ['Guest & Pass Details', '
         return (
           <React.Fragment key={label}>
             {idx > 0 && (
-              <div className="w-6 sm:w-12 h-0.5 bg-[#E5E2DA] relative overflow-hidden rounded-full">
+              <div className="w-6 sm:w-12 h-0.5 bg-[#E2E8F0] relative overflow-hidden rounded-full">
                 <motion.div
-                  className="absolute inset-0 bg-[#FF5A36]"
+                  className="absolute inset-0 bg-[#06B6D4]"
                   initial={false}
                   animate={{ scaleX: isDone || isActive ? 1 : 0 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 25 }}
@@ -33,18 +33,18 @@ export const PopStepper = ({ currentStep = 1, steps = ['Guest & Pass Details', '
               layout
               transition={{ type: 'spring', stiffness: 380, damping: 26 }}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors duration-200 ${isActive
-                  ? 'bg-[#1A1917] text-white border-[#1A1917] shadow-sm'
+                  ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-sm'
                   : isDone
-                    ? 'bg-white text-[#FF5A36] border-[#E6E0D4]'
-                    : 'bg-white text-[#827E74] border-[#E5E2DA]'
+                    ? 'bg-white text-[#06B6D4] border-[#E2E8F0]'
+                    : 'bg-white text-[#64748B] border-[#E2E8F0]'
                 }`}
             >
               <span
                 className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${isActive
                     ? 'bg-white/20 text-white'
                     : isDone
-                      ? 'bg-[#FF5A36] text-white'
-                      : 'bg-[#F3F1EC] text-[#827E74]'
+                      ? 'bg-[#06B6D4] text-white'
+                      : 'bg-[#F1F5F9] text-[#64748B]'
                   }`}
               >
                 {isDone ? <Check className="w-3 h-3 stroke-[3]" /> : stepNum}

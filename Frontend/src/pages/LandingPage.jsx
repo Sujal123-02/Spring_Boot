@@ -49,9 +49,9 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
           <div className="hidden xl:block absolute left-3 2xl:left-10 top-16 z-20 select-none hero-float-left">
             <div
               onClick={() => onSelectExperience(experiences[0])}
-              className="w-60 p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E6E0D4] shadow-[0_12px_32px_rgba(26,25,23,0.08)] hover:shadow-[0_24px_48px_rgba(28,25,23,0.18)] hover:border-[#FF5A36]/50 transition-all duration-300 ease-out cursor-pointer hover:scale-105 hover:-translate-y-2 group"
+              className="w-60 p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-[0_12px_32px_rgba(26,25,23,0.08)] hover:shadow-[0_24px_48px_rgba(28,25,23,0.18)] hover:border-[#06B6D4]/50 transition-all duration-300 ease-out cursor-pointer hover:scale-105 hover:-translate-y-2 group"
             >
-              <div className="relative aspect-[16/10] rounded-xl overflow-hidden mb-2 bg-[#F3F1EC]">
+              <div className="relative aspect-[16/10] rounded-xl overflow-hidden mb-2 bg-[#F1F5F9]">
                 <img
                   src={experiences[0].images[0]}
                   alt={experiences[0].title}
@@ -62,15 +62,15 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                 </span>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#706D65] block group-hover:text-[#FF5A36] transition-colors">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block group-hover:text-[#06B6D4] transition-colors">
                   {experiences[0].categoryLabel}
                 </span>
-                <h4 className="font-bold text-xs text-[#1A1917] line-clamp-1 leading-snug group-hover:text-[#FF5A36] transition-colors">
+                <h4 className="font-bold text-xs text-[#0F172A] line-clamp-1 leading-snug group-hover:text-[#06B6D4] transition-colors">
                   {experiences[0].title}
                 </h4>
-                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#F3F1EC] text-[#827E74]">
+                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#F1F5F9] text-[#64748B]">
                   <span>Pune Local</span>
-                  <span className="font-bold text-[#1A1917]">₹{experiences[0].price}</span>
+                  <span className="font-bold text-[#0F172A]">₹{experiences[0].price}</span>
                 </div>
               </div>
             </div>
@@ -82,9 +82,9 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
           <div className="hidden xl:block absolute right-3 2xl:right-10 top-24 z-20 select-none hero-float-right">
             <div
               onClick={() => onSelectExperience(experiences[2])}
-              className="w-60 p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E6E0D4] shadow-[0_12px_32px_rgba(26,25,23,0.08)] hover:shadow-[0_24px_48px_rgba(28,25,23,0.18)] hover:border-[#FF5A36]/50 transition-all duration-300 ease-out cursor-pointer hover:scale-105 hover:-translate-y-2 group"
+              className="w-60 p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-[0_12px_32px_rgba(26,25,23,0.08)] hover:shadow-[0_24px_48px_rgba(28,25,23,0.18)] hover:border-[#06B6D4]/50 transition-all duration-300 ease-out cursor-pointer hover:scale-105 hover:-translate-y-2 group"
             >
-              <div className="relative aspect-[16/10] rounded-xl overflow-hidden mb-2 bg-[#F3F1EC]">
+              <div className="relative aspect-[16/10] rounded-xl overflow-hidden mb-2 bg-[#F1F5F9]">
                 <img
                   src={experiences[2].images[0]}
                   alt={experiences[2].title}
@@ -96,15 +96,15 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                 </span>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF5A36] block group-hover:text-[#5C1321] transition-colors">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#06B6D4] block group-hover:text-[#5C1321] transition-colors">
                   {experiences[2].categoryLabel}
                 </span>
-                <h4 className="font-bold text-xs text-[#1A1917] line-clamp-1 leading-snug group-hover:text-[#FF5A36] transition-colors">
+                <h4 className="font-bold text-xs text-[#0F172A] line-clamp-1 leading-snug group-hover:text-[#06B6D4] transition-colors">
                   {experiences[2].title}
                 </h4>
-                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#F3F1EC] text-[#827E74]">
+                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#F1F5F9] text-[#64748B]">
                   <span>Artisan Cohort</span>
-                  <span className="font-bold text-[#1A1917]">₹{experiences[2].price}</span>
+                  <span className="font-bold text-[#0F172A]">₹{experiences[2].price}</span>
                 </div>
               </div>
             </div>
@@ -121,7 +121,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
               transition={{ duration: 0.5, delay: 0.05, ease: EASE_OUT_EXPO }}
               className="flex justify-center"
             >
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#E5E2DA] shadow-xs text-xs font-semibold text-[#1A1917] hover:border-[#CCC8BD] transition-colors duration-150">
+              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-xs text-xs font-semibold text-[#0F172A] hover:border-[#CCC8BD] transition-colors duration-150">
                 <div className="flex -space-x-1.5 items-center">
                   <img
                     src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80"
@@ -139,9 +139,9 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                     className="w-4 h-4 rounded-full border border-white object-cover"
                   />
                 </div>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36] animate-pulse"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4] animate-pulse"></span>
                 <span>Active this weekend in Pune & Mumbai</span>
-                <span className="text-[#827E74] font-normal">• 6 cohorts this Saturday</span>
+                <span className="text-[#64748B] font-normal">• 6 cohorts this Saturday</span>
               </div>
             </motion.div>
 
@@ -150,10 +150,10 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
               initial={{ opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.15, ease: EASE_OUT_EXPO }}
-              className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#1A1917] tracking-[-0.03em] leading-[1.12]"
+              className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#0F172A] tracking-[-0.03em] leading-[1.12]"
             >
               Break the routine.<br />
-              <span className="text-[#FF5A36]">Your weekend starts here.</span>
+              <span className="text-[#06B6D4]">Your weekend starts here.</span>
             </motion.h1>
 
             {/* Description */}
@@ -181,19 +181,19 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.45, ease: EASE_OUT_EXPO }}
-              className="pt-4 sm:pt-6 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs text-[#827E74] font-medium"
+              className="pt-4 sm:pt-6 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs text-[#64748B] font-medium"
             >
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#2A5C43]" />
-                <span className="font-bold text-[#1A1917]"><CountUp to={100} suffix="%" /></span> Vetted Local Hosts
+                <ShieldCheck className="w-4 h-4 text-[#10B981]" />
+                <span className="font-bold text-[#0F172A]"><CountUp to={100} suffix="%" /></span> Vetted Local Hosts
               </span>
               <span className="flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#FF5A36]" />
-                Capped Groups (Max <span className="font-bold text-[#1A1917]"><CountUp to={12} /></span> Guests)
+                <Users className="w-4 h-4 text-[#06B6D4]" />
+                Capped Groups (Max <span className="font-bold text-[#0F172A]"><CountUp to={12} /></span> Guests)
               </span>
               <span className="flex items-center gap-1.5">
                 <Award className="w-4 h-4 text-[#D97706]" />
-                <span className="font-bold text-[#1A1917]"><CountUp to={4.95} decimals={2} /></span> Avg Guest Score
+                <span className="font-bold text-[#0F172A]"><CountUp to={4.95} decimals={2} /></span> Avg Guest Score
               </span>
             </motion.div>
           </div>
@@ -218,13 +218,13 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
           className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-8 gap-4"
         >
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#706D65] block mb-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B] block mb-1">
               Limited Availability
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1A1917] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
               Trending for this Saturday & Sunday
             </h2>
-            <p className="text-xs sm:text-sm text-[#827E74] mt-0.5">
+            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
               {selectedCategory === 'all'
                 ? 'Top-rated experiences with verified local hosts in Pune.'
                 : `Showing top ${filteredExperiences.length} curated sessions in this category.`}
@@ -234,7 +234,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
             variant="ghost"
             size="sm"
             onClick={() => onViewChange('discover')}
-            className="text-[#1A1917] hover:text-[#57544C] font-semibold"
+            className="text-[#0F172A] hover:text-[#475569] font-semibold"
           >
             Explore all 34 activities <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
@@ -263,12 +263,12 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
               </motion.div>
             ))
           ) : (
-            <div className="col-span-full text-center py-12 bg-white rounded-2xl border border-[#E5E2DA] space-y-3">
-              <p className="text-sm font-semibold text-[#1A1917]">No sessions scheduled for this category yet</p>
+            <div className="col-span-full text-center py-12 bg-white rounded-2xl border border-[#E2E8F0] space-y-3">
+              <p className="text-sm font-semibold text-[#0F172A]">No sessions scheduled for this category yet</p>
               <button
                 type="button"
                 onClick={() => setSelectedCategory('all')}
-                className="text-xs font-bold text-[#FF5A36] hover:underline"
+                className="text-xs font-bold text-[#06B6D4] hover:underline"
               >
                 View all activities
               </button>
@@ -284,42 +284,42 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
-          className="rounded-3xl bg-[#FAF8F5]/95 backdrop-blur-md border border-[#E6E0D4] shadow-[0_8px_32px_rgba(28,25,23,0.06)] p-6 sm:p-10 lg:p-12 overflow-hidden"
+          className="rounded-3xl bg-[#F8FAFC]/95 backdrop-blur-md border border-[#E2E8F0] shadow-[0_8px_32px_rgba(28,25,23,0.06)] p-6 sm:p-10 lg:p-12 overflow-hidden"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left Column: Rich Editorial Storytelling */}
             <div className="lg:col-span-7 space-y-5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FF5A36] text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#06B6D4] text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
                   <Sparkles className="w-3 h-3 text-[#F8E7EA]" />
                   Weekend Spotlight
                 </span>
-                <span className="text-xs font-bold text-[#827E74]">
+                <span className="text-xs font-bold text-[#64748B]">
                   Outdoor Adventure • ★ 4.96 (42 verified reviews)
                 </span>
               </div>
 
               <div className="space-y-2.5">
-                <h3 className="text-2xl sm:text-4xl font-black text-[#1A1917] tracking-tight leading-tight">
+                <h3 className="text-2xl sm:text-4xl font-black text-[#0F172A] tracking-tight leading-tight">
                   Sunrise Bouldering & Araku Chemex Pour-Over Lab
                 </h3>
-                <p className="text-xs sm:text-sm text-[#57544C] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
                   Scale the Sahyadri volcanic rock formations at dawn with expert spotters, then hand-grind single-estate Araku beans under a 100-year-old banyan tree. No climbing experience needed.
                 </p>
               </div>
 
               {/* Curated Inclusions - Professional Vector Badges (No raw emojis) */}
               <div className="flex flex-wrap gap-2 text-xs">
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E6E0D4] font-semibold text-[#1C1917] shadow-2xs">
-                  <Compass className="w-3.5 h-3.5 text-[#FF5A36]" />
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] font-semibold text-[#0F172A] shadow-2xs">
+                  <Compass className="w-3.5 h-3.5 text-[#06B6D4]" />
                   Shoes & Crash Pads Included
                 </span>
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E6E0D4] font-semibold text-[#1C1917] shadow-2xs">
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] font-semibold text-[#0F172A] shadow-2xs">
                   <Coffee className="w-3.5 h-3.5 text-[#B45309]" />
                   Chemex Brew Lab & Warm Poha
                 </span>
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E6E0D4] font-semibold text-[#1C1917] shadow-2xs">
-                  <Users className="w-3.5 h-3.5 text-[#2A5C43]" />
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] font-semibold text-[#0F172A] shadow-2xs">
+                  <Users className="w-3.5 h-3.5 text-[#10B981]" />
                   Small Cohort (Max 10)
                 </span>
               </div>
@@ -329,11 +329,11 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                 <img
                   src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80"
                   alt="Anand Kulkarni"
-                  className="w-10 h-10 rounded-full object-cover border border-[#E6E0D4] shadow-2xs"
+                  className="w-10 h-10 rounded-full object-cover border border-[#E2E8F0] shadow-2xs"
                 />
                 <div>
-                  <div className="text-xs font-bold text-[#1A1917]">Led by Anand Kulkarni</div>
-                  <div className="text-[11px] text-[#827E74]">Certified Mountaineer & Q-Grader • 88 Cohorts Hosted</div>
+                  <div className="text-xs font-bold text-[#0F172A]">Led by Anand Kulkarni</div>
+                  <div className="text-[11px] text-[#64748B]">Certified Mountaineer & Q-Grader • 88 Cohorts Hosted</div>
                 </div>
               </div>
 
@@ -349,18 +349,18 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                 </ShimmerButton>
 
                 {/* Verified Cohort Capacity Pill */}
-                <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-[#E6E0D4] text-xs font-semibold text-[#1A1917] shadow-2xs">
-                  <span className="w-2 h-2 rounded-full bg-[#2A5C43]"></span>
-                  <span className="font-bold text-[#1A1917]">8 of 10 Confirmed</span>
+                <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] shadow-2xs">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
+                  <span className="font-bold text-[#0F172A]">8 of 10 Confirmed</span>
                   <span className="text-[#D5D1C6]">•</span>
-                  <span className="text-[#78716C] text-[11px] font-medium">2 passes open</span>
+                  <span className="text-[#64748B] text-[11px] font-medium">2 passes open</span>
                 </div>
               </div>
             </div>
 
             {/* Right Column: Framed Photo Showcase — Perfectly Contained & Proportional */}
             <div className="lg:col-span-5 w-full min-w-0">
-              <div className="relative rounded-2xl overflow-hidden border border-[#E6E0D4] shadow-md group aspect-[16/11] w-full min-w-0 bg-[#1A1917]">
+              <div className="relative rounded-2xl overflow-hidden border border-[#E2E8F0] shadow-md group aspect-[16/11] w-full min-w-0 bg-[#0F172A]">
                 <img
                   src="https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=1000&q=80"
                   alt="Climber on rock at sunrise"
@@ -369,7 +369,7 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
 
                 {/* Floating Overlay Badge: Date & Time - Safely Inset */}
-                <div className="absolute top-3.5 left-3.5 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/40 shadow-sm text-[11px] font-bold text-[#1A1917]">
+                <div className="absolute top-3.5 left-3.5 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/40 shadow-sm text-[11px] font-bold text-[#0F172A]">
                   Saturday • 06:30 AM
                 </div>
 
@@ -398,13 +398,13 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
           transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
           className="text-center max-w-2xl mx-auto mb-12 space-y-2"
         >
-          <span className="text-xs font-bold uppercase tracking-wider text-[#2A5C43]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#10B981]">
             Verified Community
           </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1A1917] tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
             Led by passionate masters, not tour guides
           </h2>
-          <p className="text-xs sm:text-sm text-[#827E74]">
+          <p className="text-xs sm:text-sm text-[#64748B]">
             Every Weekend host is vetted for safety, deep craft passion, and hospitality.
           </p>
         </motion.div>
@@ -420,24 +420,24 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
             <motion.div
               key={exp.host.id}
               variants={staggerItem}
-              className="bg-white p-6 rounded-2xl border border-[#E6E0D4] shadow-xs hover:border-[#FF5A36]/30 hover:shadow-md transition-all duration-300 space-y-4"
+              className="bg-white p-6 rounded-2xl border border-[#E2E8F0] shadow-xs hover:border-[#06B6D4]/30 hover:shadow-md transition-all duration-300 space-y-4"
             >
               <div className="flex items-center gap-3">
                 <img
                   src={exp.host.avatar}
                   alt={exp.host.name}
-                  className="w-12 h-12 rounded-xl object-cover border border-[#E5E2DA]"
+                  className="w-12 h-12 rounded-xl object-cover border border-[#E2E8F0]"
                 />
                 <div>
-                  <h4 className="font-bold text-sm text-[#1A1917]">{exp.host.name}</h4>
-                  <p className="text-xs text-[#827E74]">{exp.host.title}</p>
+                  <h4 className="font-bold text-sm text-[#0F172A]">{exp.host.name}</h4>
+                  <p className="text-xs text-[#64748B]">{exp.host.title}</p>
                 </div>
               </div>
               <p className="text-xs text-[#666257] leading-relaxed italic">
                 "{exp.host.bio}"
               </p>
-              <div className="pt-3 border-t border-[#E5E2DA] flex items-center justify-between text-xs text-[#827E74]">
-                <span className="font-semibold text-[#1A1917]">{exp.host.experiencesHosted} Hosted</span>
+              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#64748B]">
+                <span className="font-semibold text-[#0F172A]">{exp.host.experiencesHosted} Hosted</span>
                 <span className="flex items-center gap-1 text-[#D97706] font-semibold">
                   <Star className="w-3 h-3 fill-[#D97706] text-[#D97706]" />
                   {exp.rating}

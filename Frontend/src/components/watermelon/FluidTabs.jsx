@@ -14,7 +14,7 @@ export const FluidTabs = ({
   className = ''
 }) => {
   return (
-    <div className={`relative flex items-center p-1 rounded-full bg-[#F3F1EC] border border-[#E5E2DA] select-none ${className}`}>
+    <div className={`relative flex items-center p-1 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] select-none ${className}`}>
       {tabs.map((tab) => {
         const isActive = activeId === tab.id;
         const Icon = tab.icon;
@@ -26,7 +26,7 @@ export const FluidTabs = ({
             onClick={() => onChange?.(tab.id)}
             className={`
               relative flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-full text-xs font-bold transition-colors duration-200 outline-none
-              ${isActive ? 'text-[#1A1917]' : 'text-[#827E74] hover:text-[#1A1917]'}
+              ${isActive ? 'text-[#0F172A]' : 'text-[#64748B] hover:text-[#0F172A]'}
             `}
           >
             {/* Active Floating Pill */}
@@ -39,7 +39,7 @@ export const FluidTabs = ({
                   damping: 30,
                   mass: 0.8
                 }}
-                className="absolute inset-0 rounded-full bg-white shadow-xs border border-[#E5E2DA]"
+                className="absolute inset-0 rounded-full bg-white shadow-xs border border-[#E2E8F0]"
               />
             )}
 
@@ -49,7 +49,7 @@ export const FluidTabs = ({
                 transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                 className="relative z-10"
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#FF5A36]' : 'text-[#827E74]'}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#06B6D4]' : 'text-[#64748B]'}`} />
               </motion.span>
             )}
 

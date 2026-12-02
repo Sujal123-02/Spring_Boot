@@ -43,7 +43,7 @@ export const AppBackground = () => {
         }}
         className="absolute top-[18%] -left-32 w-[460px] h-[460px] rounded-full blur-[110px]"
         style={{
-          background: 'radial-gradient(circle, rgba(255, 90, 54, 0.06) 0%, rgba(255, 90, 54, 0) 70%)',
+          background: 'radial-gradient(circle, rgba(6, 182, 212, 0.06) 0%, rgba(6, 182, 212, 0) 70%)',
         }}
       />
 
@@ -77,7 +77,7 @@ export const AppBackground = () => {
           repeat: Infinity,
           ease: 'easeInOut',
         }}
-        className="hidden xl:block absolute top-44 left-8 w-28 h-28 rounded-full border border-[#FF5A36]/10"
+        className="hidden xl:block absolute top-44 left-8 w-28 h-28 rounded-full border border-[#06B6D4]/10"
       />
       <motion.div
         animate={{

@@ -31,7 +31,7 @@ export const InlineToast = ({
     <motion.div
       layout="position"
       transition={{ type: 'spring', stiffness: 350, damping: 26 }}
-      className={`relative flex items-center justify-between overflow-hidden rounded-2xl border border-[#E5E2DA] bg-white px-4 py-3 shadow-xs ${className}`}
+      className={`relative flex items-center justify-between overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white px-4 py-3 shadow-xs ${className}`}
     >
       {/* Background progress fill when copied */}
       <AnimatePresence>
@@ -47,10 +47,10 @@ export const InlineToast = ({
       </AnimatePresence>
 
       <div className="relative z-10 flex flex-col text-left">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#827E74]">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
           {label}
         </span>
-        <span className="font-mono text-sm font-bold text-[#1A1917] tracking-tight">
+        <span className="font-mono text-sm font-bold text-[#0F172A] tracking-tight">
           {code}
         </span>
       </div>
@@ -60,8 +60,8 @@ export const InlineToast = ({
         onClick={handleCopy}
         className={`relative z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 active:scale-95 ${
           copied
-            ? 'bg-[#2D7A4F] text-white shadow-xs'
-            : 'bg-[#FAF9F7] text-[#1A1917] hover:bg-[#F3F1EC] border border-[#E5E2DA]'
+            ? 'bg-[#10B981] text-white shadow-xs'
+            : 'bg-[#F8FAFC] text-[#0F172A] hover:bg-[#F1F5F9] border border-[#E2E8F0]'
         }`}
       >
         {copied ? (
@@ -71,7 +71,7 @@ export const InlineToast = ({
           </>
         ) : (
           <>
-            <Copy className="w-3.5 h-3.5 text-[#827E74]" />
+            <Copy className="w-3.5 h-3.5 text-[#64748B]" />
             <span>Copy Code</span>
           </>
         )}

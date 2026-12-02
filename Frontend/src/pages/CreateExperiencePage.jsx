@@ -122,9 +122,9 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
     onExperienceCreated(newExp);
   };
 
-  const selectClass = "w-full px-4 py-2.5 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#FF5A36] focus:ring-1 focus:ring-[#FF5A36] focus:outline-none text-sm text-[#1A1917] font-medium transition-all duration-150 appearance-none";
-  const inputClass = "w-full px-4 py-2.5 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#FF5A36] focus:ring-1 focus:ring-[#FF5A36] focus:outline-none text-sm text-[#1A1917] font-medium transition-all duration-150";
-  const labelClass = "block text-xs font-bold uppercase tracking-wider text-[#45433E] mb-1.5";
+  const selectClass = "w-full px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] focus:border-[#06B6D4] focus:ring-1 focus:ring-[#06B6D4] focus:outline-none text-sm text-[#0F172A] font-medium transition-all duration-150 appearance-none";
+  const inputClass = "w-full px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] focus:border-[#06B6D4] focus:ring-1 focus:ring-[#06B6D4] focus:outline-none text-sm text-[#0F172A] font-medium transition-all duration-150";
+  const labelClass = "block text-xs font-bold uppercase tracking-wider text-[#475569] mb-1.5";
 
   // Calculate readiness score
   const readinessFields = [title, description, venueName, price, duration];
@@ -145,21 +145,21 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
       )}
 
       {/* Header Banner */}
-      <div className="border-b border-[#E5E2DA] pb-6 space-y-3">
+      <div className="border-b border-[#E2E8F0] pb-6 space-y-3">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#706D65]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
             Host Operations
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#E5E2DA] text-[10px] font-semibold text-[#1A1917] shadow-xs">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[10px] font-semibold text-[#0F172A] shadow-xs">
             Draft Auto-saved
           </span>
         </div>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1A1917] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
               Create a New Weekend Experience
             </h1>
-            <p className="text-xs sm:text-sm text-[#827E74] mt-1">
+            <p className="text-xs sm:text-sm text-[#64748B] mt-1">
               Define your experience concept, photo imagery, venue location, and pricing. Your preview updates live on the left as you write.
             </p>
           </div>
@@ -168,7 +168,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               percent={readinessPercent}
               label="Experience Setup Readiness"
               valueLabel={`${readinessPercent}% Complete`}
-              color="#FF5A36"
+              color="#06B6D4"
             />
           </div>
         </div>
@@ -185,21 +185,21 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
           {/* Section Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Eye className="w-4 h-4 text-[#FF5A36]" />
-              <span className="text-xs font-bold uppercase tracking-wider text-[#1A1917]">
+              <Eye className="w-4 h-4 text-[#06B6D4]" />
+              <span className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
                 Live Weekend Preview
               </span>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white border border-[#E5E2DA] text-[10px] font-semibold text-[#2A5C43]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2A5C43] animate-pulse"></span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[10px] font-semibold text-[#10B981]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse"></span>
               Live Sync
             </span>
           </div>
 
           {/* REALISTIC EXPERIENCE CARD PREVIEW */}
-          <div className="bg-white rounded-2xl border border-[#E6E0D4] overflow-hidden shadow-[0_8px_24px_-4px_rgba(28,25,23,0.08)] transition-all duration-300">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden shadow-[0_8px_24px_-4px_rgba(28,25,23,0.08)] transition-all duration-300">
             {/* Cover Image with Category Tag */}
-            <div className="relative aspect-[16/10] overflow-hidden bg-[#FAFAF9]">
+            <div className="relative aspect-[16/10] overflow-hidden bg-[#F8FAFC]">
               <img
                 src={coverImage || 'https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=1200&q=80'}
                 alt={title || 'Weekend Experience'}
@@ -209,7 +209,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               
               {/* Category & Difficulty Badges on Image */}
               <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E6E0D4] text-[10px] font-bold text-[#FF5A36] shadow-xs uppercase tracking-wider">
+                <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E2E8F0] text-[10px] font-bold text-[#06B6D4] shadow-xs uppercase tracking-wider">
                   {currentCategory}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[10px] font-medium text-white shadow-xs">
@@ -218,7 +218,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               </div>
 
               {/* Spots Pill */}
-              <div className="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E6E0D4] text-[10px] font-bold text-[#1C1917] shadow-xs">
+              <div className="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E2E8F0] text-[10px] font-bold text-[#0F172A] shadow-xs">
                 Max 12 Guests
               </div>
             </div>
@@ -227,56 +227,56 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
             <div className="p-5 space-y-3.5">
               {/* City & Rating Row */}
               <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1 text-[11px] text-[#827E74] font-medium">
+                <span className="flex items-center gap-1 text-[11px] text-[#64748B] font-medium">
                   <MapPin className="w-3.5 h-3.5 text-[#A8A29E] shrink-0" />
                   {venueName ? `${venueName}, ${city}` : `${city}, Maharashtra`}
                 </span>
-                <span className="flex items-center gap-1 font-bold text-[#1C1917]">
+                <span className="flex items-center gap-1 font-bold text-[#0F172A]">
                   <Star className="w-3.5 h-3.5 fill-[#D97706] text-[#D97706]" />
                   5.0
-                  <span className="text-[#827E74] font-normal">(New Cohort)</span>
+                  <span className="text-[#64748B] font-normal">(New Cohort)</span>
                 </span>
               </div>
 
               {/* Dynamic Title */}
-              <h3 className="font-bold text-base text-[#1C1917] leading-snug line-clamp-2 min-h-[2.5rem]">
+              <h3 className="font-bold text-base text-[#0F172A] leading-snug line-clamp-2 min-h-[2.5rem]">
                 {title || 'Untitled Weekend Experience (Type title on right to preview)'}
               </h3>
 
               {/* Duration & Cohort Info */}
-              <div className="flex items-center gap-3 text-xs text-[#78716C] pt-1">
+              <div className="flex items-center gap-3 text-xs text-[#64748B] pt-1">
                 <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-[#FF5A36]" />
+                  <Clock className="w-3.5 h-3.5 text-[#06B6D4]" />
                   {duration}
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
-                  <Users className="w-3.5 h-3.5 text-[#FF5A36]" />
+                  <Users className="w-3.5 h-3.5 text-[#06B6D4]" />
                   Intimate Cohort (8-12)
                 </span>
               </div>
 
               {/* Footer: Host Row & Price */}
-              <div className="pt-3 border-t border-[#E6E0D4] flex items-center justify-between">
+              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <img
                     src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"
                     alt="Anand Kulkarni"
-                    className="w-7 h-7 rounded-full object-cover border border-[#E6E0D4]"
+                    className="w-7 h-7 rounded-full object-cover border border-[#E2E8F0]"
                   />
                   <div>
-                    <span className="text-xs text-[#1C1917] font-semibold block leading-tight">
+                    <span className="text-xs text-[#0F172A] font-semibold block leading-tight">
                       Anand Kulkarni
                     </span>
-                    <span className="text-[10px] text-[#2A5C43] font-medium flex items-center gap-0.5">
-                      <ShieldCheck className="w-3 h-3 text-[#2A5C43]" /> Verified Host
+                    <span className="text-[10px] text-[#10B981] font-medium flex items-center gap-0.5">
+                      <ShieldCheck className="w-3 h-3 text-[#10B981]" /> Verified Host
                     </span>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[10px] text-[#827E74] uppercase tracking-wider block leading-none">Pass Price</span>
-                  <span className="text-base font-extrabold text-[#FF5A36]">
+                  <span className="text-[10px] text-[#64748B] uppercase tracking-wider block leading-none">Pass Price</span>
+                  <span className="text-base font-extrabold text-[#06B6D4]">
                     ₹{price || 0}
                   </span>
                 </div>
@@ -285,16 +285,16 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
           </div>
 
           {/* CURATED WEEKEND PHOTO PRESETS */}
-          <div className="bg-white p-5 rounded-2xl border border-[#E5E2DA] space-y-3.5 shadow-xs">
+          <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] space-y-3.5 shadow-xs">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1A1917]">
-                <ImageIcon className="w-4 h-4 text-[#FF5A36]" />
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0F172A]">
+                <ImageIcon className="w-4 h-4 text-[#06B6D4]" />
                 Curated Weekend Photography
               </div>
-              <span className="text-[11px] text-[#827E74]">Click to apply</span>
+              <span className="text-[11px] text-[#64748B]">Click to apply</span>
             </div>
 
-            <p className="text-xs text-[#706D65] leading-relaxed">
+            <p className="text-xs text-[#64748B] leading-relaxed">
               Choose from our editorial weekend presets or paste your custom image link below.
             </p>
 
@@ -310,7 +310,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                       setCategoryId(preset.id);
                     }}
                     className={`group relative rounded-xl overflow-hidden aspect-[4/3] border-2 text-left transition-all ${
-                      isSelected ? 'border-[#FF5A36] ring-2 ring-[#FF5A36]/20' : 'border-[#E5E2DA] hover:border-[#1A1917]'
+                      isSelected ? 'border-[#06B6D4] ring-2 ring-[#06B6D4]/20' : 'border-[#E2E8F0] hover:border-[#0F172A]'
                     }`}
                   >
                     <img
@@ -324,7 +324,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                       </span>
                     </div>
                     {isSelected && (
-                      <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#FF5A36] text-white flex items-center justify-center">
+                      <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#06B6D4] text-white flex items-center justify-center">
                         <CheckCircle2 className="w-3 h-3" />
                       </div>
                     )}
@@ -335,27 +335,27 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
           </div>
 
           {/* PROJECTED COHORT ECONOMICS CARD */}
-          <div className="bg-[#FAF8F5] p-5 rounded-2xl border border-[#E5E2DA] space-y-3">
-            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#1A1917]">
+          <div className="bg-[#F8FAFC] p-5 rounded-2xl border border-[#E2E8F0] space-y-3">
+            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#0F172A]">
               <span>Projected Cohort Economics</span>
-              <span className="text-[10px] text-[#2A5C43] font-bold">0% Commission Tier</span>
+              <span className="text-[10px] text-[#10B981] font-bold">0% Commission Tier</span>
             </div>
             
             <div className="space-y-2 text-xs">
-              <div className="flex justify-between text-[#706D65]">
+              <div className="flex justify-between text-[#64748B]">
                 <span>Pass Price × 12 Guests:</span>
-                <span className="font-semibold text-[#1A1917]">₹{priceNum} × 12 = ₹{cohortPayout}</span>
+                <span className="font-semibold text-[#0F172A]">₹{priceNum} × 12 = ₹{cohortPayout}</span>
               </div>
-              <div className="flex justify-between text-[#706D65]">
+              <div className="flex justify-between text-[#64748B]">
                 <span>Weekend Platform Fee:</span>
-                <span className="font-semibold text-[#2A5C43]">₹0 (Founder Free)</span>
+                <span className="font-semibold text-[#10B981]">₹0 (Founder Free)</span>
               </div>
-              <div className="pt-2 border-t border-[#E5E2DA] flex justify-between text-sm font-extrabold text-[#1A1917]">
+              <div className="pt-2 border-t border-[#E2E8F0] flex justify-between text-sm font-extrabold text-[#0F172A]">
                 <span>Estimated Take-Home / Cohort:</span>
-                <span className="text-[#FF5A36]">₹{cohortPayout}</span>
+                <span className="text-[#06B6D4]">₹{cohortPayout}</span>
               </div>
             </div>
-            <p className="text-[11px] text-[#827E74] leading-relaxed pt-1">
+            <p className="text-[11px] text-[#64748B] leading-relaxed pt-1">
               Direct payout processed every Monday via UPI/NEFT to your registered host account.
             </p>
           </div>
@@ -373,11 +373,11 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className="bg-white p-6 sm:p-7 rounded-2xl border border-[#E5E2DA] space-y-5 shadow-xs"
+              className="bg-white p-6 sm:p-7 rounded-2xl border border-[#E2E8F0] space-y-5 shadow-xs"
             >
-              <h2 className="text-sm font-bold text-[#1A1917] pb-2 border-b border-[#E5E2DA] uppercase tracking-wide flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#0F172A] pb-2 border-b border-[#E2E8F0] uppercase tracking-wide flex items-center justify-between">
                 <span>1. Experience Overview</span>
-                <span className="text-[11px] font-normal text-[#827E74] capitalize">Core concept & story</span>
+                <span className="text-[11px] font-normal text-[#64748B] capitalize">Core concept & story</span>
               </h2>
 
               <div className="space-y-4">
@@ -391,7 +391,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                     onChange={(e) => setTitle(e.target.value)}
                     className={inputClass}
                   />
-                  <span className="text-[11px] text-[#827E74] mt-1 block">
+                  <span className="text-[11px] text-[#64748B] mt-1 block">
                     Make it descriptive and active. Include what makes it special.
                   </span>
                 </div>
@@ -443,11 +443,11 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.05 }}
-              className="bg-white p-6 sm:p-7 rounded-2xl border border-[#E5E2DA] space-y-5 shadow-xs"
+              className="bg-white p-6 sm:p-7 rounded-2xl border border-[#E2E8F0] space-y-5 shadow-xs"
             >
-              <h2 className="text-sm font-bold text-[#1A1917] pb-2 border-b border-[#E5E2DA] uppercase tracking-wide flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#0F172A] pb-2 border-b border-[#E2E8F0] uppercase tracking-wide flex items-center justify-between">
                 <span>2. Venue & Meeting Point</span>
-                <span className="text-[11px] font-normal text-[#827E74] capitalize">Where guests gather</span>
+                <span className="text-[11px] font-normal text-[#64748B] capitalize">Where guests gather</span>
               </h2>
 
               <div className="space-y-4">
@@ -517,7 +517,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                     onChange={(e) => setAmenities(e.target.value)}
                     className={inputClass}
                   />
-                  <span className="text-[11px] text-[#827E74] mt-1 block">
+                  <span className="text-[11px] text-[#64748B] mt-1 block">
                     e.g. Free Trailside Parking, Restrooms, Drinking Water, Gear Rental
                   </span>
                 </div>
@@ -529,25 +529,25 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.1 }}
-              className="bg-white p-6 sm:p-7 rounded-2xl border border-[#E5E2DA] space-y-5 shadow-xs"
+              className="bg-white p-6 sm:p-7 rounded-2xl border border-[#E2E8F0] space-y-5 shadow-xs"
             >
-              <h2 className="text-sm font-bold text-[#1A1917] pb-2 border-b border-[#E5E2DA] uppercase tracking-wide flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#0F172A] pb-2 border-b border-[#E2E8F0] uppercase tracking-wide flex items-center justify-between">
                 <span>3. Pricing & Logistics</span>
-                <span className="text-[11px] font-normal text-[#827E74] capitalize">Pass economics & visibility</span>
+                <span className="text-[11px] font-normal text-[#64748B] capitalize">Pass economics & visibility</span>
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className={labelClass}>Price per Pass (₹) *</label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#827E74]">₹</span>
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#64748B]">₹</span>
                     <input
                       type="number"
                       required
                       min="0"
                       value={price}
                       onChange={(e) => setPrice(e.target.value)}
-                      className={`${inputClass} pl-8 font-bold text-[#FF5A36]`}
+                      className={`${inputClass} pl-8 font-bold text-[#06B6D4]`}
                     />
                   </div>
                 </div>
@@ -583,18 +583,18 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                   placeholder="https://images.unsplash.com/..."
                   value={coverImage}
                   onChange={(e) => setCoverImage(e.target.value)}
-                  className={`${inputClass} font-mono text-xs text-[#45433E]`}
+                  className={`${inputClass} font-mono text-xs text-[#475569]`}
                 />
-                <span className="text-[11px] text-[#827E74] mt-1 block">
+                <span className="text-[11px] text-[#64748B] mt-1 block">
                   Paste any Unsplash or high-res photography URL, or select from the presets on the left.
                 </span>
               </div>
             </motion.div>
 
             {/* BOTTOM ACTION BAR */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#E5E2DA]">
-              <div className="flex items-center gap-2 text-xs text-[#706D65]">
-                <ShieldCheck className="w-4 h-4 text-[#2A5C43]" />
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#E2E8F0]">
+              <div className="flex items-center gap-2 text-xs text-[#64748B]">
+                <ShieldCheck className="w-4 h-4 text-[#10B981]" />
                 <span>Auto-approved for verified Superhosts</span>
               </div>
 

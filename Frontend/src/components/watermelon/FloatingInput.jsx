@@ -28,11 +28,11 @@ export const FloatingInput = ({
       <div
         className={`
           relative flex items-center rounded-xl bg-white border transition-all duration-200
-          ${focused ? 'border-[#1A1917] ring-1 ring-[#1A1917] shadow-xs' : 'border-[#DDD9D0] hover:border-[#BBB7AC]'}
+          ${focused ? 'border-[#0F172A] ring-1 ring-[#0F172A] shadow-xs' : 'border-[#DDD9D0] hover:border-[#BBB7AC]'}
         `}
       >
         {prefix && (
-          <div className="pl-3.5 pr-2 py-3 text-xs font-semibold text-[#706D65] border-r border-[#E8E5DE] bg-[#FAF9F7] rounded-l-xl select-none">
+          <div className="pl-3.5 pr-2 py-3 text-xs font-semibold text-[#64748B] border-r border-[#E8E5DE] bg-[#F8FAFC] rounded-l-xl select-none">
             {prefix}
           </div>
         )}
@@ -47,7 +47,7 @@ export const FloatingInput = ({
             placeholder={placeholder}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            className="peer w-full px-3.5 pt-5 pb-2 text-sm font-medium text-[#1A1917] bg-transparent outline-none placeholder-transparent"
+            className="peer w-full px-3.5 pt-5 pb-2 text-sm font-medium text-[#0F172A] bg-transparent outline-none placeholder-transparent"
             {...props}
           />
 
@@ -60,7 +60,7 @@ export const FloatingInput = ({
                   ? 'top-1.5 text-[10px] font-semibold text-[#8A867C]'
                   : 'top-3.5 text-xs font-medium text-[#A8A49A]'
               }
-              ${focused ? 'text-[#1A1917]' : ''}
+              ${focused ? 'text-[#0F172A]' : ''}
             `}
           >
             {label} {required && <span className="text-[#E0533C]">*</span>}

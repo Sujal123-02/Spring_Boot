@@ -24,10 +24,10 @@ export const ExperienceCard = ({ experience, onSelect }) => {
   return (
     <div
       onClick={() => onSelect && onSelect(experience)}
-      className="group relative bg-white rounded-2xl border border-[#E6E0D4] overflow-hidden hover:border-[#FF5A36]/30 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_16px_32px_-8px_rgba(28,25,23,0.1)] cursor-pointer flex flex-col h-full transform-gpu"
+      className="group relative bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden hover:border-[#06B6D4]/30 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_16px_32px_-8px_rgba(28,25,23,0.1)] cursor-pointer flex flex-col h-full transform-gpu"
     >
       {/* Cover Image Container — Clean, Unobstructed & Cinematic */}
-      <div className="relative aspect-[16/10] overflow-hidden bg-[#FAFAF9]">
+      <div className="relative aspect-[16/10] overflow-hidden bg-[#F8FAFC]">
         <img
           src={images[0]}
           alt={title}
@@ -37,7 +37,7 @@ export const ExperienceCard = ({ experience, onSelect }) => {
 
         {/* Top-Left: Refined Editorial Craft Tag (No aggressive blinking animations) */}
         {urgencyBadge && (
-          <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E6E0D4] text-[10px] font-bold text-[#1C1917] shadow-2xs tracking-wide">
+          <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E2E8F0] text-[10px] font-bold text-[#0F172A] shadow-2xs tracking-wide">
             {urgencyBadge}
           </div>
         )}
@@ -54,42 +54,42 @@ export const ExperienceCard = ({ experience, onSelect }) => {
           {/* Metadata Row: Category • Rating • City */}
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF5A36]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#06B6D4]">
                 {categoryLabel}
               </span>
               <span className="text-[#D5D1C6]">•</span>
-              <span className="flex items-center gap-1 font-bold text-[#1C1917]">
+              <span className="flex items-center gap-1 font-bold text-[#0F172A]">
                 <Star className="w-3.5 h-3.5 fill-[#D97706] text-[#D97706]" />
                 {rating}
-                <span className="text-[#827E74] font-normal">({reviewCount})</span>
+                <span className="text-[#64748B] font-normal">({reviewCount})</span>
               </span>
             </div>
 
-            <span className="flex items-center gap-1 text-[11px] text-[#827E74] font-medium truncate max-w-[130px]">
+            <span className="flex items-center gap-1 text-[11px] text-[#64748B] font-medium truncate max-w-[130px]">
               <MapPin className="w-3 h-3 text-[#A8A29E] shrink-0" />
               {location.city}
             </span>
           </div>
 
           {/* Title */}
-          <h3 className="font-bold text-sm sm:text-base text-[#1C1917] leading-snug line-clamp-2 min-h-[2.5rem] sm:min-h-[2.75rem] group-hover:text-[#FF5A36] transition-colors duration-200">
+          <h3 className="font-bold text-sm sm:text-base text-[#0F172A] leading-snug line-clamp-2 min-h-[2.5rem] sm:min-h-[2.75rem] group-hover:text-[#06B6D4] transition-colors duration-200">
             {title}
           </h3>
 
           {/* Next Available Session Info (Natural cohort availability) */}
           {nextSession && (
-            <div className="flex items-center justify-between text-xs text-[#78716C] pt-0.5">
+            <div className="flex items-center justify-between text-xs text-[#64748B] pt-0.5">
               <div className="flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#FF5A36] shrink-0" />
-                <span className="font-medium text-[#44403C]">
+                <Calendar className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
+                <span className="font-medium text-[#475569]">
                   {nextSession.date.split(',')[0]}
                 </span>
                 <span>•</span>
                 <span>{nextSession.startTime}</span>
               </div>
-              <span className="text-[11px] font-medium text-[#78716C]">
+              <span className="text-[11px] font-medium text-[#64748B]">
                 {nextSession.availableSpots <= 2 ? (
-                  <span className="text-[#FF5A36] font-semibold">{nextSession.availableSpots} passes open</span>
+                  <span className="text-[#06B6D4] font-semibold">{nextSession.availableSpots} passes open</span>
                 ) : (
                   <span>Max {nextSession.totalCapacity}</span>
                 )}
@@ -99,21 +99,21 @@ export const ExperienceCard = ({ experience, onSelect }) => {
         </div>
 
         {/* Footer: Host & Pricing */}
-        <div className="pt-3 border-t border-[#E6E0D4] flex items-center justify-between">
+        <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <img
               src={host.avatar}
               alt={host.name}
-              className="w-6 h-6 rounded-full object-cover border border-[#E6E0D4]"
+              className="w-6 h-6 rounded-full object-cover border border-[#E2E8F0]"
             />
-            <span className="text-xs text-[#57544C] font-medium truncate max-w-[120px]">
+            <span className="text-xs text-[#475569] font-medium truncate max-w-[120px]">
               {host.name}
             </span>
           </div>
 
           <div className="text-right">
-            <span className="text-[10px] text-[#827E74] uppercase tracking-wider block leading-none">From</span>
-            <span className="text-sm sm:text-base font-extrabold text-[#1C1917]">
+            <span className="text-[10px] text-[#64748B] uppercase tracking-wider block leading-none">From</span>
+            <span className="text-sm sm:text-base font-extrabold text-[#0F172A]">
               ₹{price}
             </span>
           </div>

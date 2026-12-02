@@ -163,7 +163,7 @@ export function App() {
   const isAuthView = currentView === 'auth';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F4EE] text-[#1A1917] relative selection:bg-[#1A1917] selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[#F6F4EE] text-[#0F172A] relative selection:bg-[#0F172A] selection:text-white">
       {/* Global Dribbble Atmospheric Background Theme (Across Every Page) */}
       {!isAuthView && <AppBackground currentView={currentView} />}
 
@@ -175,9 +175,9 @@ export function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-            className="fixed top-20 right-4 sm:right-6 z-50 bg-[#1A1917] text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-white/10 text-xs sm:text-sm"
+            className="fixed top-20 right-4 sm:right-6 z-50 bg-[#0F172A] text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-white/10 text-xs sm:text-sm"
           >
-            <CheckCircle2 className="w-4 h-4 text-[#FF5A36] shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#06B6D4] shrink-0" />
             <span>{toastMessage}</span>
           </motion.div>
         )}

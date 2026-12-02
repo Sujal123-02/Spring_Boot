@@ -19,11 +19,11 @@ export const CalendarWidget = ({
   return (
     <div className="space-y-2 select-none">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-bold uppercase tracking-wider text-[#1A1917] flex items-center gap-1.5">
-          <CalendarIcon className="w-3.5 h-3.5 text-[#FF5A36]" />
+        <span className="font-bold uppercase tracking-wider text-[#0F172A] flex items-center gap-1.5">
+          <CalendarIcon className="w-3.5 h-3.5 text-[#06B6D4]" />
           Choose Date & Session:
         </span>
-        <span className="text-[11px] text-[#827E74]">Pune Local Time</span>
+        <span className="text-[11px] text-[#64748B]">Pune Local Time</span>
       </div>
 
       <div
@@ -42,23 +42,23 @@ export const CalendarWidget = ({
               className={`
                 relative flex-1 min-w-[130px] sm:min-w-[140px] p-3.5 rounded-2xl border text-left cursor-pointer transition-all duration-150 flex flex-col justify-between
                 ${isSoldOut
-                  ? 'opacity-40 bg-[#F3F1EC] border-[#E5E2DA] cursor-not-allowed'
+                  ? 'opacity-40 bg-[#F1F5F9] border-[#E2E8F0] cursor-not-allowed'
                   : isSelected
-                    ? 'bg-[#FAF8F5] text-[#1C1917] border-[#FF5A36] shadow-sm ring-2 ring-[#FF5A36]/20'
-                    : 'bg-white text-[#1C1917] border-[#E6E0D4] hover:border-[#CCC4B4] hover:bg-[#FAF8F5] shadow-xs'
+                    ? 'bg-[#F8FAFC] text-[#0F172A] border-[#06B6D4] shadow-sm ring-2 ring-[#06B6D4]/20'
+                    : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-[#CCC4B4] hover:bg-[#F8FAFC] shadow-xs'
                 }
               `}
             >
               <div>
                 <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
-                  <span className={isSelected ? 'text-[#FF5A36] font-bold' : 'text-[#78716C]'}>
+                  <span className={isSelected ? 'text-[#06B6D4] font-bold' : 'text-[#64748B]'}>
                     {sess.date.split(',')[0]}
                   </span>
                   {isSoldOut ? (
                     <span className="text-[#C53030] font-bold">SOLD OUT</span>
                   ) : (
                     <span
-                      className={`text-[10px] font-semibold ${isSelected ? 'text-[#FF5A36] font-bold' : 'text-[#78716C]'
+                      className={`text-[10px] font-semibold ${isSelected ? 'text-[#06B6D4] font-bold' : 'text-[#64748B]'
                         }`}
                     >
                       {sess.availableSpots <= 2 ? `${sess.availableSpots} left` : `${sess.availableSpots} open`}
@@ -72,7 +72,7 @@ export const CalendarWidget = ({
               </div>
 
               <div
-                className={`flex items-center gap-1.5 text-[11px] mt-2.5 pt-2 border-t ${isSelected ? 'border-[#E6E0D4] text-[#FF5A36] font-semibold' : 'border-[#F3F1EC] text-[#827E74]'
+                className={`flex items-center gap-1.5 text-[11px] mt-2.5 pt-2 border-t ${isSelected ? 'border-[#E2E8F0] text-[#06B6D4] font-semibold' : 'border-[#F1F5F9] text-[#64748B]'
                   }`}
               >
                 <Clock className="w-3 h-3 shrink-0" />

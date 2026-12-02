@@ -56,8 +56,8 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
     }));
   };
 
-  const inputClass = "w-full px-3 py-2 rounded-xl bg-white border border-[#E5E2DA] focus:border-[#FF5A36] focus:ring-1 focus:ring-[#FF5A36] focus:outline-none text-xs text-[#1A1917] font-medium transition-all duration-150";
-  const labelClass = "block text-[11px] font-bold uppercase tracking-wider text-[#45433E] mb-1";
+  const inputClass = "w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] focus:border-[#06B6D4] focus:ring-1 focus:ring-[#06B6D4] focus:outline-none text-xs text-[#0F172A] font-medium transition-all duration-150";
+  const labelClass = "block text-[11px] font-bold uppercase tracking-wider text-[#475569] mb-1";
 
   const filteredSessions = sessions.filter((s) => {
     if (sessionFilter === 'open') return s.status === 'OPEN';
@@ -80,28 +80,28 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E2DA]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#706D65]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
               Host Operations • Session Scheduling
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#E5E2DA] text-[10px] font-semibold text-[#1A1917] shadow-xs">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[10px] font-semibold text-[#0F172A] shadow-xs">
               <span className="w-1.5 h-1.5 rounded-full bg-[#24543C]"></span>
               Active
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1A1917] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight mt-1">
             Manage Sessions
           </h1>
-          <p className="text-xs sm:text-sm text-[#827E74]">
+          <p className="text-xs sm:text-sm text-[#64748B]">
             Bookings require an active session slot. Create recurring weekend time slots for attendees.
           </p>
         </div>
 
         <div className="text-left sm:text-right">
-          <span className="text-[10px] uppercase font-bold text-[#827E74] block">Managing Experience</span>
-          <span className="text-sm font-bold text-[#1A1917]">{currentExp.title}</span>
+          <span className="text-[10px] uppercase font-bold text-[#64748B] block">Managing Experience</span>
+          <span className="text-sm font-bold text-[#0F172A]">{currentExp.title}</span>
         </div>
       </div>
 
@@ -112,9 +112,9 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
         {/* LEFT COLUMN (5 cols): WEEKEND PHOTO & ADVERTISEMENT SHOWCASE   */}
         {/* ============================================================== */}
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
-          <div className="bg-white rounded-2xl border border-[#E5E2DA] overflow-hidden shadow-xs">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden shadow-xs">
             {/* Editorial Photo */}
-            <div className="relative aspect-[16/10] overflow-hidden bg-[#FAFAF9]">
+            <div className="relative aspect-[16/10] overflow-hidden bg-[#F8FAFC]">
               <img
                 src={currentExp.images?.[0] || 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=1200&q=80'}
                 alt="Weekend Experience Gathering"
@@ -124,7 +124,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
               
               {/* Badges on image */}
               <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[10px] font-bold text-[#FF5A36] uppercase tracking-wider shadow-xs">
+                <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[10px] font-bold text-[#06B6D4] uppercase tracking-wider shadow-xs">
                   Weekend Experiences
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-black/60 text-[10px] font-medium text-white shadow-xs">
@@ -134,7 +134,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
 
               {/* Title overlay */}
               <div className="absolute bottom-3 left-3 right-3 text-white">
-                <span className="text-[10px] uppercase font-bold text-[#FAFAF9]/80 tracking-wider block">
+                <span className="text-[10px] uppercase font-bold text-[#F8FAFC]/80 tracking-wider block">
                   Featured Weekend Gathering
                 </span>
                 <h3 className="text-sm sm:text-base font-bold leading-snug drop-shadow-xs line-clamp-2">
@@ -146,41 +146,41 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
             {/* Advertisement Body */}
             <div className="p-5 space-y-4">
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1917] mb-1">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] mb-1">
                   The Antidote to Passive Screen Time
                 </h4>
-                <p className="text-xs text-[#706D65] leading-relaxed">
+                <p className="text-xs text-[#64748B] leading-relaxed">
                   Weekend pairs passionate local organizers with intimate cohorts of 8 to 12 people for authentic offline hobbies and social circles.
                 </p>
               </div>
 
               {/* Value Pillars */}
-              <div className="space-y-2.5 pt-2 border-t border-[#E5E2DA] text-xs">
-                <div className="flex items-start gap-2 text-[#45433E]">
-                  <CheckCircle2 className="w-4 h-4 text-[#2A5C43] shrink-0 mt-0.5" />
+              <div className="space-y-2.5 pt-2 border-t border-[#E2E8F0] text-xs">
+                <div className="flex items-start gap-2 text-[#475569]">
+                  <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                   <span><strong>Strictly Capped Cohorts:</strong> 8–12 seats for authentic connection.</span>
                 </div>
-                <div className="flex items-start gap-2 text-[#45433E]">
-                  <ShieldCheck className="w-4 h-4 text-[#2A5C43] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2 text-[#475569]">
+                  <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                   <span><strong>100% Vetted Guides:</strong> Verified local safety protocols.</span>
                 </div>
-                <div className="flex items-start gap-2 text-[#45433E]">
-                  <Sparkles className="w-4 h-4 text-[#FF5A36] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2 text-[#475569]">
+                  <Sparkles className="w-4 h-4 text-[#06B6D4] shrink-0 mt-0.5" />
                   <span><strong>Zero-Awkwardness Rituals:</strong> Guided community socials.</span>
                 </div>
               </div>
 
               {/* Host & Location */}
-              <div className="pt-3 border-t border-[#E5E2DA] flex items-center justify-between text-xs">
+              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <img
                     src={currentExp.host?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
                     alt="Host"
-                    className="w-6 h-6 rounded-full object-cover border border-[#E5E2DA]"
+                    className="w-6 h-6 rounded-full object-cover border border-[#E2E8F0]"
                   />
-                  <span className="font-semibold text-[#1A1917]">{currentExp.host?.name || 'Verified Host'}</span>
+                  <span className="font-semibold text-[#0F172A]">{currentExp.host?.name || 'Verified Host'}</span>
                 </div>
-                <span className="text-[11px] text-[#827E74] flex items-center gap-1">
+                <span className="text-[11px] text-[#64748B] flex items-center gap-1">
                   <MapPin className="w-3 h-3 text-[#A8A29E]" /> {currentExp.location?.city || 'Pune'}
                 </span>
               </div>
@@ -194,10 +194,10 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
         <div className="lg:col-span-7 space-y-6">
           
           {/* FORM: SCHEDULE NEW SESSION */}
-          <div className="bg-white rounded-2xl border border-[#E5E2DA] p-5 space-y-4 shadow-xs">
-            <div className="flex items-center justify-between pb-2 border-b border-[#E5E2DA]">
-              <h2 className="text-sm font-bold text-[#1A1917]">Schedule New Session</h2>
-              <span className="text-[11px] font-medium text-[#827E74]">Open Slots</span>
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 space-y-4 shadow-xs">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
+              <h2 className="text-sm font-bold text-[#0F172A]">Schedule New Session</h2>
+              <span className="text-[11px] font-medium text-[#64748B]">Open Slots</span>
             </div>
 
             <form onSubmit={handleAddSession} className="space-y-3.5 text-xs">
@@ -244,7 +244,7 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
                   onChange={(e) => setRegDeadline(e.target.value)}
                   className={inputClass}
                 />
-                <span className="text-[10px] text-[#827E74] mt-0.5 block">
+                <span className="text-[10px] text-[#64748B] mt-0.5 block">
                   Must be before session start
                 </span>
               </div>
@@ -272,12 +272,12 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 pt-1 text-xs text-[#45433E] cursor-pointer">
+              <label className="flex items-center gap-2 pt-1 text-xs text-[#475569] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={waitlistEnabled}
                   onChange={(e) => setWaitlistEnabled(e.target.checked)}
-                  className="rounded border-[#CCC8BD] text-[#FF5A36] focus:ring-[#FF5A36]"
+                  className="rounded border-[#CCC8BD] text-[#06B6D4] focus:ring-[#06B6D4]"
                 />
                 <span className="font-medium">Enable Waitlist when cohort fills up</span>
               </label>
@@ -298,10 +298,10 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-[#1A1917]">
+                <h2 className="text-base font-bold text-[#0F172A]">
                   Current Scheduled Sessions ({sessions.length})
                 </h2>
-                <span className="text-xs text-[#827E74]">Real-time capacity tracking</span>
+                <span className="text-xs text-[#64748B]">Real-time capacity tracking</span>
               </div>
 
               <ContinuousTabs
@@ -321,10 +321,10 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="bg-white rounded-2xl border border-[#E5E2DA] p-10 text-center space-y-2"
+                  className="bg-white rounded-2xl border border-[#E2E8F0] p-10 text-center space-y-2"
                 >
                   <Calendar className="w-8 h-8 text-[#CCC8BD] mx-auto" />
-                  <p className="text-sm font-semibold text-[#827E74]">No sessions match this filter</p>
+                  <p className="text-sm font-semibold text-[#64748B]">No sessions match this filter</p>
                   <p className="text-xs text-[#CCC8BD]">Use the form above to add a new session slot.</p>
                 </motion.div>
               ) : (
@@ -338,12 +338,12 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -8 }}
                         transition={{ duration: 0.2 }}
-                        className="p-5 rounded-2xl bg-white border border-[#E5E2DA] shadow-xs space-y-3 hover:border-[#CCC8BD] transition-colors duration-150"
+                        className="p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-xs space-y-3 hover:border-[#CCC8BD] transition-colors duration-150"
                       >
                         <div className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-[#1A1917]">{sess.date}</span>
-                            <span className="text-[#827E74]">({sess.startTime} – {sess.endTime})</span>
+                            <span className="font-bold text-sm text-[#0F172A]">{sess.date}</span>
+                            <span className="text-[#64748B]">({sess.startTime} – {sess.endTime})</span>
                           </div>
 
                           <StatusPicker
@@ -362,12 +362,12 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
                             percent={Math.round((sess.registeredCount / sess.totalCapacity) * 100)}
                             label="Cohort Seat Capacity"
                             valueLabel={`${sess.registeredCount} of ${sess.totalCapacity} seats (${sess.availableSpots} available)`}
-                            color={sess.registeredCount >= sess.totalCapacity ? '#C53030' : '#FF5A36'}
+                            color={sess.registeredCount >= sess.totalCapacity ? '#C53030' : '#06B6D4'}
                           />
                         </div>
 
-                        <div className="pt-2 border-t border-[#E5E2DA] flex items-center justify-between text-xs">
-                          <span className="text-[11px] text-[#827E74]">
+                        <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
+                          <span className="text-[11px] text-[#64748B]">
                             Waitlist: {sess.waitlistEnabled ? 'Active (Auto-promote)' : 'Disabled'}
                           </span>
                           <Button

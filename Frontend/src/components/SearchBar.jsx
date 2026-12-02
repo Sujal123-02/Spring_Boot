@@ -15,36 +15,36 @@ export const SearchBar = ({ onSearch, initialQuery = '' }) => {
   return (
     <form
       onSubmit={handleSearch}
-      className="w-full max-w-2xl bg-white p-1.5 sm:p-2 rounded-full border border-[#E5E2DA] shadow-md hover:shadow-lg transition-shadow duration-200 flex items-center justify-between"
+      className="w-full max-w-2xl bg-white p-1.5 sm:p-2 rounded-full border border-[#E2E8F0] shadow-md hover:shadow-lg transition-shadow duration-200 flex items-center justify-between"
     >
-      <div className="flex-1 flex items-center divide-x divide-[#E5E2DA] text-xs sm:text-sm">
+      <div className="flex-1 flex items-center divide-x divide-[#E2E8F0] text-xs sm:text-sm">
         {/* Location selector */}
-        <div className="px-3 sm:px-4 py-1 flex items-center gap-2 text-[#1A1917] font-medium flex-1 cursor-pointer">
-          <MapPin className="w-4 h-4 text-[#57544C] shrink-0" />
+        <div className="px-3 sm:px-4 py-1 flex items-center gap-2 text-[#0F172A] font-medium flex-1 cursor-pointer">
+          <MapPin className="w-4 h-4 text-[#475569] shrink-0" />
           <div className="text-left">
-            <span className="block text-[10px] text-[#827E74] uppercase tracking-wider font-semibold">Where</span>
+            <span className="block text-[10px] text-[#64748B] uppercase tracking-wider font-semibold">Where</span>
             <span className="font-semibold text-xs sm:text-sm truncate block">{location}</span>
           </div>
         </div>
 
         {/* Date Selector */}
-        <div className="px-3 sm:px-4 py-1 flex items-center gap-2 text-[#1A1917] font-medium flex-1 cursor-pointer">
-          <Calendar className="w-4 h-4 text-[#57544C] shrink-0" />
+        <div className="px-3 sm:px-4 py-1 flex items-center gap-2 text-[#0F172A] font-medium flex-1 cursor-pointer">
+          <Calendar className="w-4 h-4 text-[#475569] shrink-0" />
           <div className="text-left">
-            <span className="block text-[10px] text-[#827E74] uppercase tracking-wider font-semibold">When</span>
+            <span className="block text-[10px] text-[#64748B] uppercase tracking-wider font-semibold">When</span>
             <span className="font-semibold text-xs sm:text-sm truncate block">{date}</span>
           </div>
         </div>
 
         {/* Keyword / Category */}
-        <div className="px-3 sm:px-4 py-1 hidden md:flex items-center gap-2 text-[#45433E] flex-1">
-          <Compass className="w-4 h-4 text-[#827E74] shrink-0" />
+        <div className="px-3 sm:px-4 py-1 hidden md:flex items-center gap-2 text-[#475569] flex-1">
+          <Compass className="w-4 h-4 text-[#64748B] shrink-0" />
           <input
             type="text"
             placeholder="Search activities..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-transparent focus:outline-none text-xs sm:text-sm text-[#1A1917] placeholder-[#827E74]"
+            className="w-full bg-transparent focus:outline-none text-xs sm:text-sm text-[#0F172A] placeholder-[#64748B]"
           />
         </div>
       </div>
@@ -54,7 +54,7 @@ export const SearchBar = ({ onSearch, initialQuery = '' }) => {
         type="submit"
         whileHover={{ scale: 1.03 }}
         whileTap={{ scale: 0.95 }}
-        className="relative overflow-hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1A1917] hover:bg-[#2B2925] text-white flex items-center justify-center shadow-sm transition-colors duration-150 shrink-0 ml-1 group"
+        className="relative overflow-hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#0F172A] hover:bg-[#2B2925] text-white flex items-center justify-center shadow-sm transition-colors duration-150 shrink-0 ml-1 group"
         aria-label="Search"
       >
         <Search className="w-4 h-4 sm:w-5 sm:h-5 relative z-10" />

@@ -52,18 +52,18 @@ export const Stepper = ({
   };
 
   return (
-    <div className="inline-flex items-center gap-3 bg-white px-2 py-1.5 rounded-2xl border border-[#E5E2DA] shadow-xs select-none">
+    <div className="inline-flex items-center gap-3 bg-white px-2 py-1.5 rounded-2xl border border-[#E2E8F0] shadow-xs select-none">
       <button
         type="button"
         onClick={handleDecrement}
         disabled={value <= min}
-        className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#FAF9F7] text-[#1A1917] hover:bg-[#F3F1EC] disabled:opacity-35 disabled:hover:bg-[#FAF9F7] transition-colors border border-[#E5E2DA] active:scale-95"
+        className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#F8FAFC] text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-35 disabled:hover:bg-[#F8FAFC] transition-colors border border-[#E2E8F0] active:scale-95"
         aria-label="Decrease guest count"
       >
         <Minus className="w-3.5 h-3.5" />
       </button>
 
-      <div className="flex items-center gap-1.5 min-w-[50px] justify-center text-xs font-bold text-[#1A1917]">
+      <div className="flex items-center gap-1.5 min-w-[50px] justify-center text-xs font-bold text-[#0F172A]">
         <div className="relative h-5 w-4 overflow-hidden flex items-center justify-center">
           <AnimatePresence mode="popLayout" custom={direction}>
             <motion.span
@@ -74,20 +74,20 @@ export const Stepper = ({
               animate="animate"
               exit="exit"
               transition={{ type: 'spring', stiffness: 450, damping: 28 }}
-              className="absolute font-mono text-sm font-bold text-[#1A1917]"
+              className="absolute font-mono text-sm font-bold text-[#0F172A]"
             >
               {value}
             </motion.span>
           </AnimatePresence>
         </div>
-        <span className="text-[11px] text-[#827E74] font-medium">{label}</span>
+        <span className="text-[11px] text-[#64748B] font-medium">{label}</span>
       </div>
 
       <button
         type="button"
         onClick={handleIncrement}
         disabled={value >= max}
-        className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#1A1917] text-white hover:bg-[#2E2C28] disabled:opacity-35 transition-colors active:scale-95 shadow-xs"
+        className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#0F172A] text-white hover:bg-[#2E2C28] disabled:opacity-35 transition-colors active:scale-95 shadow-xs"
         aria-label="Increase guest count"
       >
         <Plus className="w-3.5 h-3.5" />

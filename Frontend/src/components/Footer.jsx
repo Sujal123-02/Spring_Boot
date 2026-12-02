@@ -28,7 +28,7 @@ export const Footer = ({ onViewChange }) => {
   return (
     <footer className="relative bg-[#151311] text-[#A8A29E] mt-24 pt-16 pb-12 overflow-hidden border-t border-[#292420]">
       {/* Subtle Velvet Maroon Top Ambient Accent Hairline */}
-      <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#FF5A36]/70 to-transparent" />
+      <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#06B6D4]/70 to-transparent" />
 
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 relative z-10">
         {/* Main Grid: Brand + Navigation + Weekly Drop Invite */}
@@ -44,15 +44,15 @@ export const Footer = ({ onViewChange }) => {
             </p>
 
             {/* Quality & Safety Trust Chip */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#1F1A17] border border-[#302824] text-[11px] font-semibold text-[#FAF8F5]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36] animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#1F1A17] border border-[#302824] text-[11px] font-semibold text-[#F8FAFC]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4] animate-pulse" />
               <span>Closed-Loop Cohorts • 100% Vetted Local Hosts</span>
             </div>
           </div>
 
           {/* Column 2: Explore (2 cols) */}
           <div className="md:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#FAF8F5]">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
               Explore
             </h4>
             <ul className="space-y-2.5 text-xs text-[#8F8A84]">
@@ -106,7 +106,7 @@ export const Footer = ({ onViewChange }) => {
 
           {/* Column 3: Hosting (2 cols) */}
           <div className="md:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#FAF8F5]">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
               Host
             </h4>
             <ul className="space-y-2.5 text-xs text-[#8F8A84]">
@@ -147,7 +147,7 @@ export const Footer = ({ onViewChange }) => {
 
           {/* Column 4: Curated Thursday Drop Newsletter (3 cols) */}
           <div className="md:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#FAF8F5] flex items-center gap-1.5">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC] flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-[#E8A5AF]" />
               The Thursday Drop
             </h4>
@@ -162,18 +162,18 @@ export const Footer = ({ onViewChange }) => {
                   value={dropEmail}
                   onChange={(e) => setDropEmail(e.target.value)}
                   placeholder="your.email@work.com"
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#1E1A17] border border-[#332C26] text-xs text-[#FAF8F5] placeholder-[#665F58] focus:border-[#FF5A36] focus:outline-none focus:ring-1 focus:ring-[#FF5A36] transition-all duration-150"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#1E1A17] border border-[#332C26] text-xs text-[#F8FAFC] placeholder-[#665F58] focus:border-[#06B6D4] focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-all duration-150"
                 />
                 <button
                   type="submit"
                   disabled={subscribed}
-                  className="absolute right-1.5 top-1.5 bottom-1.5 px-3 rounded-lg bg-[#FF5A36] hover:bg-[#621422] text-white text-xs font-bold transition-all duration-150 flex items-center gap-1 shadow-xs"
+                  className="absolute right-1.5 top-1.5 bottom-1.5 px-3 rounded-lg bg-[#06B6D4] hover:bg-[#621422] text-white text-xs font-bold transition-all duration-150 flex items-center gap-1 shadow-xs"
                 >
-                  {subscribed ? <Check className="w-3.5 h-3.5 text-[#FAF8F5]" /> : <ArrowRight className="w-3.5 h-3.5" />}
+                  {subscribed ? <Check className="w-3.5 h-3.5 text-[#F8FAFC]" /> : <ArrowRight className="w-3.5 h-3.5" />}
                 </button>
               </div>
               {subscribed && (
-                <span className="text-[11px] font-semibold text-[#FAF8F5] block animate-fadeIn">
+                <span className="text-[11px] font-semibold text-[#F8FAFC] block animate-fadeIn">
                   You’re on this week’s drop list!
                 </span>
               )}
@@ -187,8 +187,8 @@ export const Footer = ({ onViewChange }) => {
             <span className="text-[#6B655F] text-[11px] font-semibold uppercase tracking-wider">
               Active Hubs:
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E1A17] border border-[#2E2823] text-xs font-semibold text-[#FAF8F5]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A36]" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E1A17] border border-[#2E2823] text-xs font-semibold text-[#F8FAFC]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4]" />
               Pune (Core)
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E1A17] border border-[#2E2823] text-xs font-medium text-[#8F8A84]">
@@ -203,7 +203,7 @@ export const Footer = ({ onViewChange }) => {
           <button
             type="button"
             onClick={scrollToTop}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1E1A17] hover:bg-[#28221E] border border-[#2E2823] hover:border-[#3D352F] text-xs font-semibold text-[#8F8A84] hover:text-[#FAF8F5] transition-all duration-150 shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1E1A17] hover:bg-[#28221E] border border-[#2E2823] hover:border-[#3D352F] text-xs font-semibold text-[#8F8A84] hover:text-[#F8FAFC] transition-all duration-150 shadow-2xs"
           >
             <span>Back to top</span>
             <ArrowUp className="w-3 h-3 text-[#E8A5AF]" />

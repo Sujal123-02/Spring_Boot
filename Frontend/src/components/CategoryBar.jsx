@@ -37,7 +37,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
   };
 
   return (
-    <div className="w-full bg-[#FAFAF9]/92 border-b border-[#E6E0D4] sticky top-16 z-20 backdrop-blur-md">
+    <div className="w-full bg-[#F8FAFC]/92 border-b border-[#E2E8F0] sticky top-16 z-20 backdrop-blur-md">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 relative">
         <LayoutGroup id="watermelon-category-strip">
           <div className="relative flex items-center">
@@ -46,7 +46,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
               <button
                 type="button"
                 onClick={() => scroll('left')}
-                className="hidden md:flex absolute -left-3 z-30 w-8 h-8 rounded-full bg-white border border-[#E6E0D4] shadow-md items-center justify-center text-[#FF5A36] hover:bg-[#FAF8F5] hover:scale-105 active:scale-95 transition-all duration-150"
+                className="hidden md:flex absolute -left-3 z-30 w-8 h-8 rounded-full bg-white border border-[#E2E8F0] shadow-md items-center justify-center text-[#06B6D4] hover:bg-[#F8FAFC] hover:scale-105 active:scale-95 transition-all duration-150"
                 aria-label="Scroll left"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -69,7 +69,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                     onClick={() => onSelectCategory(cat.id)}
                     className={`group relative px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs font-semibold whitespace-nowrap outline-none transition-all duration-150 shrink-0 flex items-center gap-2 sm:gap-2.5 select-none ${isActive
                       ? ''
-                      : 'bg-[#FAF8F5] hover:bg-white text-[#524E48] hover:text-[#FF5A36] border border-[#E6E0D4] hover:border-[#FF5A36]/40 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200'
+                      : 'bg-[#F8FAFC] hover:bg-white text-[#524E48] hover:text-[#06B6D4] border border-[#E2E8F0] hover:border-[#06B6D4]/40 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200'
                       }`}
                   >
                     {/* Watermelon Spring Active Pill — Velvet Maroon */}
@@ -82,7 +82,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                           damping: 32,
                           mass: 0.8
                         }}
-                        className="absolute inset-0 rounded-full bg-[#FF5A36] shadow-sm pointer-events-none"
+                        className="absolute inset-0 rounded-full bg-[#06B6D4] shadow-sm pointer-events-none"
                       />
                     )}
 
@@ -92,7 +92,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                         <div
                           className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full overflow-hidden border aspect-square shrink-0 transition-all duration-200 ${isActive
                             ? 'border-white/50 ring-1 ring-white/30'
-                            : 'border-[#E6E0D4] group-hover:border-[#C4BCAD]'
+                            : 'border-[#E2E8F0] group-hover:border-[#C4BCAD]'
                             }`}
                         >
                           <img
@@ -106,7 +106,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                         <div
                           className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center aspect-square shrink-0 transition-all duration-200 ${isActive
                             ? 'bg-white/20 text-white'
-                            : 'bg-[#EAE4D8] text-[#FF5A36]'
+                            : 'bg-[#EAE4D8] text-[#06B6D4]'
                             }`}
                         >
                           <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -118,7 +118,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                     <span
                       className={`relative z-10 font-medium transition-colors duration-200 ${isActive
                         ? 'text-white font-bold'
-                        : 'text-[#2B2925] group-hover:text-[#1C1917]'
+                        : 'text-[#2B2925] group-hover:text-[#0F172A]'
                         }`}
                     >
                       {cat.name}
@@ -129,7 +129,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                       <span
                         className={`relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider transition-colors duration-200 ${isActive
                           ? 'bg-white/20 text-white'
-                          : 'bg-[#FF5A36] text-white shadow-2xs'
+                          : 'bg-[#06B6D4] text-white shadow-2xs'
                           }`}
                       >
                         #1 Top Pick
@@ -145,7 +145,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
               <button
                 type="button"
                 onClick={() => scroll('right')}
-                className="hidden md:flex absolute -right-3 z-30 w-8 h-8 rounded-full bg-white border border-[#E6E0D4] shadow-md items-center justify-center text-[#FF5A36] hover:bg-[#FAF8F5] hover:scale-105 active:scale-95 transition-all duration-150"
+                className="hidden md:flex absolute -right-3 z-30 w-8 h-8 rounded-full bg-white border border-[#E2E8F0] shadow-md items-center justify-center text-[#06B6D4] hover:bg-[#F8FAFC] hover:scale-105 active:scale-95 transition-all duration-150"
                 aria-label="Scroll right"
               >
                 <ChevronRight className="w-4 h-4" />

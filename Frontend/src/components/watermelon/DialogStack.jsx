@@ -34,14 +34,14 @@ export const DialogStack = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 16 }}
             transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-            className={`relative w-full max-w-lg bg-white rounded-3xl border border-[#E5E2DA] shadow-2xl p-6 overflow-hidden z-10 space-y-4 ${className}`}
+            className={`relative w-full max-w-lg bg-white rounded-3xl border border-[#E2E8F0] shadow-2xl p-6 overflow-hidden z-10 space-y-4 ${className}`}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5E2DA]">
-              <h3 className="font-bold text-base text-[#1A1917] tracking-tight">{title}</h3>
+            <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+              <h3 className="font-bold text-base text-[#0F172A] tracking-tight">{title}</h3>
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[#827E74] hover:text-[#1A1917] hover:bg-[#FAF9F7] transition-colors"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
                 aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
