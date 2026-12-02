@@ -310,7 +310,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                       setCategoryId(preset.id);
                     }}
                     className={`group relative rounded-xl overflow-hidden aspect-[4/3] border-2 text-left transition-all ${
-                      isSelected ? 'border-[#06B6D4] ring-2 ring-[#06B6D4]/20' : 'border-[#E2E8F0] hover:border-[#0F172A]'
+                      isSelected ? 'border-[#0F172A] shadow-sm' : 'border-[#E2E8F0] hover:border-[#94A3B8]'
                     }`}
                   >
                     <img

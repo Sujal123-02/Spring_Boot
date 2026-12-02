@@ -17,7 +17,7 @@ export const BrandLogo = ({ variant = 'default', size = 'md', className = '' }) 
   return (
     <div className={`flex items-center gap-2.5 group cursor-pointer select-none ${className}`}>
       {/* Custom Vector Emblem: Bold Twin Peaks W + Horizon Sun (Deep Navy & Aqua) */}
-      <div className={`relative ${icon} rounded-2xl bg-gradient-to-br from-[#06B6D4] via-[#0891B2] to-[#0F172A] p-1 shadow-[0_2px_12px_rgba(6,182,212,0.35)] group-hover:shadow-[0_4px_18px_rgba(6,182,212,0.45)] group-hover:scale-105 transition-all duration-200 flex items-center justify-center shrink-0`}>
+      <div className={`relative ${icon} rounded-2xl bg-gradient-to-br from-[#06B6D4] via-[#0891B2] to-[#0F172A] p-1 shadow-sm group-hover:shadow-md group-hover:scale-105 transition-all duration-200 flex items-center justify-center shrink-0`}>
         <svg
           viewBox="0 0 32 32"
           fill="none"

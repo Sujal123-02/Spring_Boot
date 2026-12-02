@@ -332,7 +332,6 @@ export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, on
                       activeId={paymentMethod}
                       onChange={setPaymentMethod}
                       layoutId="checkout-payment-tabs"
-                      className="w-full justify-between"
                     />
 
                     {paymentMethod === 'upi' ? (

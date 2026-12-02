@@ -33,7 +33,7 @@ export const MorphingButton = ({
   };
 
   const bgStyles = {
-    primary: 'bg-[#06B6D4] hover:bg-[#0891B2] text-white shadow-[0_2px_12px_rgba(6,182,212,0.3)]',
+    primary: 'bg-[#06B6D4] hover:bg-[#0891B2] text-white shadow-sm hover:shadow-md',
     dark: 'bg-[#0F172A] hover:bg-[#1E293B] text-white',
   };
 
