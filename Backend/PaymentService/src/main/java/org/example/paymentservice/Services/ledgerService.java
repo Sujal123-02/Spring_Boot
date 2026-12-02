@@ -1,6 +1,9 @@
 package org.example.paymentservice.Services;
 
+import org.example.paymentservice.Dto.LedgerResponse;
 import org.example.paymentservice.Entities.Ledger;
+import org.example.paymentservice.Entities.Payment;
+import org.example.paymentservice.Entities.Refund;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -9,9 +12,12 @@ import java.util.UUID;
 public interface ledgerService {
 
 
-    Ledger createLedgerEntry(Ledger ledger);
-    Ledger getLedgerById(UUID ledgerId);
-    List<Ledger> getLedgerByPaymentId(UUID paymentId);
-    List<Ledger> getAllLedgerEntries();
-    BigDecimal calculateBalance(UUID paymentId);
+    LedgerResponse getLedgerById(UUID ledgerId);
+    List<LedgerResponse> getLedgerByPaymentId(UUID paymentId);
+    List<LedgerResponse> getAllLedgerEntries();
+
+    void createPaymentEntry(Payment payment);
+    void createRefundEntry(Refund refund);
+
+
 }

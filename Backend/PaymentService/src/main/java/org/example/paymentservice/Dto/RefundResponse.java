@@ -12,7 +12,7 @@ import java.util.UUID;
 @Data
 public class RefundResponse {
     private UUID refundId;
-    private Payment payment;
+    private UUID paymentId;
     private BigDecimal amount;
     private RefundStatus refundStatus;
     private String reason;

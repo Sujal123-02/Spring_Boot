@@ -21,6 +21,7 @@ import java.util.UUID;
 public class paymentServiceImp implements paymentService {
 
     private final PaymentDao paymentDao;
+    private final ledgerService ledgerService;
 
     private PaymentResponse convertToResponse(Payment payment){
 
@@ -90,6 +91,11 @@ public class paymentServiceImp implements paymentService {
 
         Payment updatePayment = this.paymentDao.save(p);
 
-        return convertToResponse(updatePayment);
+        if (request.getPaymentStatus() == PaymentStatus.SUCCESS) {
+            ledgerService.createPaymentEntry(p);
+        }
+
+        return convertToResponse(updatePayment) ;
+
     }
 }

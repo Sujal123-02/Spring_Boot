@@ -49,7 +49,7 @@ public class MyControllerPayment {
 
 
     @PutMapping("/{paymentId}/status")
-    public ResponseEntity<PaymentResponse> updateStatus(@PathVariable UUID paymentId , @RequestParam UpdatePaymentStatusRequest req){
+    public ResponseEntity<PaymentResponse> updateStatus(@PathVariable UUID paymentId , @RequestBody UpdatePaymentStatusRequest req){
         PaymentResponse p = paymentService.updatePaymentStatus(paymentId,req);
         return ResponseEntity.ok(p);
     }
