@@ -1,13 +1,14 @@
 package org.example.paymentservice.Services;
 
-import org.example.paymentservice.Entities.Refund;
-import org.example.paymentservice.Entities.RefundStatus;
+import org.example.paymentservice.Dto.RefundRequest;
+import org.example.paymentservice.Dto.RefundResponse;
+import org.example.paymentservice.Dto.UpdateRefundStatusRequest;
 
 import java.util.UUID;
 
 public interface refundService {
-    Refund requestRefund(UUID paymentId , Refund refund);
-    Refund getRefundById(UUID refundId);
-    Refund getRefundByPaymentId(UUID paymentId);
-    Refund updateStatus(UUID refundId , RefundStatus refundStatus);
+    RefundResponse requestRefund(UUID paymentId , RefundRequest requent);
+    RefundResponse getRefundById(UUID refundId);
+    RefundResponse getRefundByPaymentId(UUID paymentId);
+    RefundResponse updateStatus(UUID refundId , UpdateRefundStatusRequest statusRequest);
 }

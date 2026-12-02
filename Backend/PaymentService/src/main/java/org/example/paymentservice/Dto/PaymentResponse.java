@@ -1,9 +1,12 @@
 package org.example.paymentservice.Dto;
 
+import lombok.Data;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+@Data
 public class PaymentResponse {    private UUID paymentId;
     private UUID bookingId;
     private BigDecimal amount;

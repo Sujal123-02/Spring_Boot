@@ -3,8 +3,12 @@ package org.example.paymentservice.Services;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.example.paymentservice.Dao.PaymentDao;
+import org.example.paymentservice.Dto.CreatePaymentRequest;
+import org.example.paymentservice.Dto.PaymentResponse;
+import org.example.paymentservice.Dto.UpdatePaymentStatusRequest;
 import org.example.paymentservice.Entities.Payment;
 import org.example.paymentservice.Entities.PaymentStatus;
+import org.example.paymentservice.Exception.DuplicateResourceException;
 import org.example.paymentservice.Exception.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -16,46 +20,76 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class paymentServiceImp implements paymentService {
 
-    @Autowired
     private final PaymentDao paymentDao;
 
+    private PaymentResponse convertToResponse(Payment payment){
 
-    @Override
-    @Transactional
-    public Payment createPayment(Payment payment) {
-        if(paymentDao.existsByBookingId(payment.getBookingId())){
-            throw new RuntimeException("Payment exists for this booking");
-        }
-        return this.paymentDao.save(payment);
+        PaymentResponse response = new PaymentResponse();
+        response.setPaymentId(payment.getPaymentId());
+        response.setBookingId(payment.getBookingId());
+        response.setAmount(payment.getAmount());
+        response.setPaymentStatus(payment.getPaymentStatus().name());
+        response.setProvider(payment.getProvider());
+        response.setProviderReference(payment.getProviderReference());
+        response.setCreatedAt(payment.getCreatedAt());
+        response.setPaidAt(payment.getPaidAt());
+
+        return response;
     }
 
     @Override
-    public Payment getPaymentById(UUID paymentId) {
-        return this.paymentDao.findById(paymentId).orElseThrow(() ->
+    @Transactional
+    public PaymentResponse createPayment(CreatePaymentRequest request) {
+        if(paymentDao.existsByBookingId(request.getBookingId())){
+            throw new DuplicateResourceException("Payment exists for this booking");
+        }
+
+        Payment payment = new Payment();
+
+        payment.setBookingId(request.getBookingId());
+        payment.setAmount(request.getAmount());
+        payment.setProvider(request.getProvider());
+
+        payment.setPaymentStatus(PaymentStatus.CREATED);
+
+        Payment savedPayment = paymentDao.save(payment);
+
+        return convertToResponse(savedPayment);
+    }
+
+    @Override
+    public PaymentResponse getPaymentById(UUID paymentId) {
+        Payment p = this.paymentDao.findById(paymentId).orElseThrow(() ->
                 new NotFoundException("Payment not found")
         );
+
+        return convertToResponse(p);
     }
 
     @Override
-    public Payment getPaymentByBookingId(UUID bookingId) {
-        return this.paymentDao.findByBookingId(bookingId).orElseThrow(() ->
+    public PaymentResponse getPaymentByBookingId(UUID bookingId) {
+        Payment p = this.paymentDao.findByBookingId(bookingId).orElseThrow(() ->
                 new NotFoundException("Booking not found")
         );
+
+        return convertToResponse(p);
     }
 
     @Override
-    public List<Payment> getAllPayments() {
-        return this.paymentDao.findAll();
+    public List<PaymentResponse> getAllPayments() {
+        List<Payment> plist = this.paymentDao.findAll();
+        return plist.stream().map(this::convertToResponse).toList();
     }
 
     @Override
     @Transactional
-    public Payment updatePaymentStatus(UUID paymentId, PaymentStatus status) {
+    public PaymentResponse updatePaymentStatus(UUID paymentId,  UpdatePaymentStatusRequest request) {
         Payment p = this.paymentDao.findById(paymentId).orElseThrow(()-> new NotFoundException("Payment not Found"));
 
-        p.setPaymentStatus(status);
+        p.setPaymentStatus(request.getPaymentStatus());
 
+        Payment updatePayment = this.paymentDao.save(p);
 
-        return this.paymentDao.save(p);
+        return convertToResponse(updatePayment);
     }
 }
