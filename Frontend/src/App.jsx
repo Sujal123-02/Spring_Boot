@@ -22,6 +22,7 @@ export function App() {
   const [selectedSession, setSelectedSession] = useState(
     EXPERIENCES[0].sessions && EXPERIENCES[0].sessions.length > 0 ? EXPERIENCES[0].sessions[0] : null
   );
+  const [selectedGuestCount, setSelectedGuestCount] = useState(1);
   const [currentUser, setCurrentUser] = useState({
     id: 'user-101',
     name: 'Parth Deshmukh',
@@ -44,9 +45,10 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleBookSession = (exp, session) => {
+  const handleBookSession = (exp, session, count = 1) => {
     setSelectedExperience(exp);
     setSelectedSession(session);
+    setSelectedGuestCount(count);
     setCurrentView('booking');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -111,6 +113,7 @@ export function App() {
           <BookingFlowPage
             experience={selectedExperience}
             session={selectedSession}
+            initialGuestCount={selectedGuestCount}
             onBack={() => setCurrentView('detail')}
             onComplete={() => setCurrentView('landing')}
           />

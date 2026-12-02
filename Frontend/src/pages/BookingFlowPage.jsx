@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft, ShieldCheck, Check, Clock, QrCode, Calendar,
   MapPin, Download, Users, PhoneCall, AlertCircle, CheckCircle2,
-  CreditCard, Smartphone, Sparkles
+  CreditCard, Smartphone, Sparkles, Lock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '../components/Button';
@@ -12,11 +12,10 @@ import { PopStepper } from '../components/watermelon/PopStepper';
 import { PricingWidget } from '../components/watermelon/PricingWidget';
 import { MorphingButton } from '../components/watermelon/MorphingButton';
 import { InlineToast } from '../components/watermelon/InlineToast';
-import { Stepper } from '../components/watermelon/Stepper';
 
-export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => {
+export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, onBack, onComplete }) => {
   const [step, setStep] = useState(1);
-  const [guestCount, setGuestCount] = useState(1);
+  const guestCount = initialGuestCount;
 
   // Required Attendee Details
   const [attendeeName, setAttendeeName] = useState('Parth Deshmukh');
@@ -150,35 +149,51 @@ export const BookingFlowPage = ({ experience, session, onBack, onComplete }) => 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left Column: Complete Checkout Form */}
               <div className="lg:col-span-7 space-y-6">
-                {/* Selected Session Card with Pass Count Stepper */}
-                <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] space-y-3 shadow-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#06B6D4]">
-                      {experience.categoryLabel}
-                    </span>
-                    <Stepper
-                      value={guestCount}
-                      min={1}
-                      max={6}
-                      onChange={setGuestCount}
-                      label={guestCount === 1 ? 'Pass' : 'Passes'}
+                {/* Selected Activity Card with Thumbnail & Locked Pass Count */}
+                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-xs flex flex-col sm:flex-row gap-4">
+                  {/* Activity Cover Image */}
+                  <div className="w-full sm:w-32 h-36 sm:h-28 rounded-xl overflow-hidden bg-[#F1F5F9] shrink-0 border border-[#E2E8F0]">
+                    <img
+                      src={experience.images?.[0]}
+                      alt={experience.title}
+                      className="w-full h-full object-cover"
                     />
                   </div>
 
-                  <h3 className="font-bold text-base text-[#0F172A]">{experience.title}</h3>
+                  {/* Activity & Locked Pass Summary */}
+                  <div className="flex-1 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#06B6D4]">
+                        {experience.categoryLabel}
+                      </span>
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold text-[#0F172A]">
+                        <Lock className="w-3 h-3 text-[#06B6D4]" />
+                        <span>{guestCount} {guestCount === 1 ? 'Pass' : 'Passes'} Locked</span>
+                        <button
+                          type="button"
+                          onClick={onBack}
+                          className="ml-1 text-[10px] font-semibold text-[#06B6D4] hover:underline"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#475569] pt-2 border-t border-[#F1F5F9]">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
-                      <span>{session ? session.date : 'Saturday, 22 Nov 2026'}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
-                      <span>{session ? `${session.startTime} – ${session.endTime}` : '06:30 AM – 10:00 AM'}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
-                      <span className="truncate">{experience.location.venueName}, {experience.location.city}</span>
+                    <h3 className="font-bold text-base text-[#0F172A] leading-snug">{experience.title}</h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#475569] pt-2 border-t border-[#F1F5F9]">
+                      <div className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
+                        <span>{session ? session.date : 'Saturday, 22 Nov 2026'}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
+                        <span>{session ? `${session.startTime} – ${session.endTime}` : '06:30 AM – 10:00 AM'}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
+                        <span className="truncate">{experience.location.venueName}, {experience.location.city}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
