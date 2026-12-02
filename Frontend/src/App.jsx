@@ -81,6 +81,13 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setCurrentView('landing');
+    showToast('Signed out successfully');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const renderPage = () => {
     switch (currentView) {
       case 'landing':
@@ -166,7 +173,7 @@ export function App() {
   const isAuthView = currentView === 'auth';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F4EE] text-[#0F172A] relative selection:bg-[#0F172A] selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] relative selection:bg-[#06B6D4] selection:text-white">
       {/* Global Dribbble Atmospheric Background Theme (Across Every Page) */}
       {!isAuthView && <AppBackground currentView={currentView} />}
 
@@ -195,6 +202,7 @@ export function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           currentUser={currentUser}
+          onLogout={handleLogout}
         />
       )}
 
