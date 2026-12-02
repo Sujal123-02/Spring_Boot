@@ -187,7 +187,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
         {/* Top Header */}
         <div className="relative z-10 flex items-center justify-between">
           <div onClick={onBack} className="cursor-pointer">
-            <BrandLogo variant="light" size="md" />
+            <BrandLogo variant="light" size="lg" />
           </div>
 
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-[#F8FAFC]">

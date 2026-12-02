@@ -33,8 +33,8 @@ export const MorphingButton = ({
   };
 
   const bgStyles = {
-    primary: 'bg-[#E0533C] hover:bg-[#C4422D] text-white',
-    dark: 'bg-[#0F172A] hover:bg-[#2E2C28] text-white',
+    primary: 'bg-[#06B6D4] hover:bg-[#0891B2] text-white shadow-[0_2px_12px_rgba(6,182,212,0.3)]',
+    dark: 'bg-[#0F172A] hover:bg-[#1E293B] text-white',
   };
 
   return (
@@ -45,7 +45,7 @@ export const MorphingButton = ({
       disabled={disabled || state !== 'idle'}
       transition={{ type: 'spring', stiffness: 350, damping: 25 }}
       className={`
-        relative overflow-hidden font-bold rounded-xl text-xs sm:text-sm px-6 py-3.5
+        relative overflow-hidden font-bold rounded-lg text-xs sm:text-sm px-6 py-3.5
         inline-flex items-center justify-center transition-colors duration-200
         disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-[0.98]
         ${state === 'success' ? 'bg-[#10B981] text-white' : bgStyles[variant] || bgStyles.primary}
