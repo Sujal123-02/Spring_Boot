@@ -16,8 +16,8 @@ export const BrandLogo = ({ variant = 'default', size = 'md', className = '' }) 
 
   return (
     <div className={`flex items-center gap-2.5 group cursor-pointer select-none ${className}`}>
-      {/* Custom Vector Emblem: Twin Sunlit Peaks + Rising Sun (Deep Navy & Aqua Edition) */}
-      <div className={`relative ${icon} rounded-2xl bg-gradient-to-br from-[#06B6D4] via-[#0891B2] to-[#0F172A] p-1.5 shadow-[0_2px_10px_rgba(6,182,212,0.35)] group-hover:shadow-[0_4px_16px_rgba(6,182,212,0.45)] group-hover:scale-105 transition-all duration-200 flex items-center justify-center shrink-0`}>
+      {/* Custom Vector Emblem: Bold Twin Peaks W + Horizon Sun (Deep Navy & Aqua) */}
+      <div className={`relative ${icon} rounded-2xl bg-gradient-to-br from-[#06B6D4] via-[#0891B2] to-[#0F172A] p-1 shadow-sm group-hover:shadow-md group-hover:scale-105 transition-all duration-200 flex items-center justify-center shrink-0`}>
         <svg
           viewBox="0 0 32 32"
           fill="none"
@@ -25,18 +25,18 @@ export const BrandLogo = ({ variant = 'default', size = 'md', className = '' }) 
           className="w-full h-full text-white"
         >
           {/* Horizon Sun */}
-          <circle cx="16" cy="11" r="3.5" fill="#E0F2FE" />
+          <circle cx="16" cy="7.5" r="2.6" fill="#E0F2FE" />
           
-          {/* Continuous Fluid Twin Peaks / W Ribbon */}
+          {/* Bold Full-Width W Ribbon */}
           <path
-            d="M6 21L11.5 13.5L16 19.5L20.5 13.5L26 21"
+            d="M4.5 23.5L10.2 12.5L16 20.5L21.8 12.5L27.5 23.5"
             stroke="white"
-            strokeWidth="3.2"
+            strokeWidth="3.8"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          {/* Subtle Trail Compass Spark */}
-          <circle cx="16" cy="23" r="1.5" fill="#E0F2FE" />
+          {/* Trail Spark */}
+          <circle cx="16" cy="25.5" r="1.4" fill="#E0F2FE" />
         </svg>
       </div>
 

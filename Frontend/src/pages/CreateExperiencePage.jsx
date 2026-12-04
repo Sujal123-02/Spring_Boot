@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { 
-  ArrowLeft, Upload, MapPin, DollarSign, Clock, ShieldCheck, 
+import {
+  ArrowLeft, Upload, MapPin, DollarSign, Clock, ShieldCheck,
   CheckCircle2, Sparkles, Eye, Users, Award, Image as ImageIcon,
-  Compass, Star
+  Compass, Star, AlertCircle
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Button } from '../components/Button';
@@ -61,6 +61,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
   const [difficulty, setDifficulty] = useState('Moderate');
   const [visibility, setVisibility] = useState('PUBLIC');
   const [coverImage, setCoverImage] = useState('https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=1200&q=80');
+  const [formError, setFormError] = useState('');
 
   const hostNavTabs = [
     { id: 'dashboard', label: 'Command Center' },
@@ -73,10 +74,27 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
   const cohortPayout = priceNum * 12;
 
   const handleSubmit = (e, status = 'PUBLISHED') => {
-    e.preventDefault();
-    if (!title) {
-      alert('Please enter an experience title');
+    if (e && e.preventDefault) e.preventDefault();
+    setFormError('');
+
+    if (!title.trim() || title.trim().length < 3) {
+      setFormError('Please enter an experience title (at least 3 characters).');
+      if (status === 'PUBLISHED') throw new Error('Validation failed');
       return;
+    }
+    if (status === 'PUBLISHED') {
+      if (!description.trim() || description.trim().length < 10) {
+        setFormError('Please add a description (at least 10 characters) before publishing.');
+        throw new Error('Validation failed');
+      }
+      if (!venueName.trim() || !city.trim() || !address.trim()) {
+        setFormError('Please fill in the venue name, city, and meeting point address.');
+        throw new Error('Validation failed');
+      }
+      if (!price || parseInt(price) <= 0) {
+        setFormError('Please enter a valid pass price greater than ₹0.');
+        throw new Error('Validation failed');
+      }
     }
 
     const newExp = {
@@ -176,12 +194,12 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
 
       {/* SPLIT LAYOUT: LEFT SIDE PREVIEW & PHOTO / RIGHT SIDE CREATION FORM */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        
+
         {/* ============================================================== */}
         {/* LEFT COLUMN (lg:col-span-5): LIVE CARD PREVIEW & WEEKEND PHOTO */}
         {/* ============================================================== */}
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
-          
+
           {/* Section Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -206,7 +224,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                 className="w-full h-full object-cover transition-all duration-500"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
-              
+
               {/* Category & Difficulty Badges on Image */}
               <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
                 <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E2E8F0] text-[10px] font-bold text-[#06B6D4] shadow-xs uppercase tracking-wider">
@@ -309,9 +327,8 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                       setCoverImage(preset.url);
                       setCategoryId(preset.id);
                     }}
-                    className={`group relative rounded-xl overflow-hidden aspect-[4/3] border-2 text-left transition-all ${
-                      isSelected ? 'border-[#06B6D4] ring-2 ring-[#06B6D4]/20' : 'border-[#E2E8F0] hover:border-[#0F172A]'
-                    }`}
+                    className={`group relative rounded-xl overflow-hidden aspect-[4/3] border-2 text-left transition-all ${isSelected ? 'border-[#0F172A] shadow-sm' : 'border-[#E2E8F0] hover:border-[#94A3B8]'
+                      }`}
                   >
                     <img
                       src={preset.url}
@@ -340,7 +357,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               <span>Projected Cohort Economics</span>
               <span className="text-[10px] text-[#10B981] font-bold">0% Commission Tier</span>
             </div>
-            
+
             <div className="space-y-2 text-xs">
               <div className="flex justify-between text-[#64748B]">
                 <span>Pass Price × 12 Guests:</span>
@@ -367,7 +384,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
         {/* ============================================================== */}
         <div className="lg:col-span-7 space-y-6">
           <form onSubmit={(e) => handleSubmit(e, 'PUBLISHED')} className="space-y-6">
-            
+
             {/* SECTION 1: EXPERIENCE OVERVIEW */}
             <motion.div
               initial={{ opacity: 0, y: 8 }}
@@ -590,6 +607,13 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                 </span>
               </div>
             </motion.div>
+
+            {formError && (
+              <div className="p-3 rounded-lg bg-[#FFF7ED] border border-[#FDBA74] text-xs font-semibold text-[#EA580C] flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
 
             {/* BOTTOM ACTION BAR */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#E2E8F0]">

@@ -44,21 +44,21 @@ export const CalendarWidget = ({
                 ${isSoldOut
                   ? 'opacity-40 bg-[#F1F5F9] border-[#E2E8F0] cursor-not-allowed'
                   : isSelected
-                    ? 'bg-[#F8FAFC] text-[#0F172A] border-[#06B6D4] shadow-sm ring-2 ring-[#06B6D4]/20'
-                    : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-[#CCC4B4] hover:bg-[#F8FAFC] shadow-xs'
+                    ? 'bg-[#F8FAFC] text-[#0F172A] border-2 border-[#0F172A] shadow-sm'
+                    : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-[#94A3B8] hover:bg-[#F8FAFC]'
                 }
               `}
             >
               <div>
                 <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
-                  <span className={isSelected ? 'text-[#06B6D4] font-bold' : 'text-[#64748B]'}>
+                  <span className={isSelected ? 'text-[#0F172A] font-bold' : 'text-[#64748B]'}>
                     {sess.date.split(',')[0]}
                   </span>
                   {isSoldOut ? (
                     <span className="text-[#C53030] font-bold">SOLD OUT</span>
                   ) : (
                     <span
-                      className={`text-[10px] font-semibold ${isSelected ? 'text-[#06B6D4] font-bold' : 'text-[#64748B]'
+                      className={`text-[10px] font-semibold ${isSelected ? 'text-[#0891B2] font-bold' : 'text-[#64748B]'
                         }`}
                     >
                       {sess.availableSpots <= 2 ? `${sess.availableSpots} left` : `${sess.availableSpots} open`}
@@ -72,7 +72,7 @@ export const CalendarWidget = ({
               </div>
 
               <div
-                className={`flex items-center gap-1.5 text-[11px] mt-2.5 pt-2 border-t ${isSelected ? 'border-[#E2E8F0] text-[#06B6D4] font-semibold' : 'border-[#F1F5F9] text-[#64748B]'
+                className={`flex items-center gap-1.5 text-[11px] mt-2.5 pt-2 border-t ${isSelected ? 'border-[#E2E8F0] text-[#0F172A] font-semibold' : 'border-[#F1F5F9] text-[#64748B]'
                   }`}
               >
                 <Clock className="w-3 h-3 shrink-0" />

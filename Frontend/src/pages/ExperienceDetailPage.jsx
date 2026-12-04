@@ -425,7 +425,7 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
             <ShimmerButton
               variant="primary"
               size="lg"
-              onClick={() => onBookSession?.(experience, selectedSession)}
+              onClick={() => onBookSession?.(experience, selectedSession, guestCount)}
               className="w-full font-bold text-sm shadow-md"
             >
               Reserve Spot — ₹{grandTotal}

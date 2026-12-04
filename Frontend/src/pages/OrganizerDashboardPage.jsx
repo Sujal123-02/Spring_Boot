@@ -505,7 +505,7 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                 placeholder="Search attendee, booking ref, or phone..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2 rounded-2xl bg-white border border-[#E2E8F0] focus:border-[#06B6D4] focus:ring-2 focus:ring-[#06B6D4]/20 focus:outline-none text-xs text-[#0F172A] shadow-2xs transition-all"
+                className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white border border-[#E2E8F0] focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] focus:outline-none text-xs text-[#0F172A] shadow-2xs transition-all"
               />
             </div>
           </div>

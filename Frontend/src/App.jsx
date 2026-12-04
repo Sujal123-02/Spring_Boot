@@ -22,6 +22,7 @@ export function App() {
   const [selectedSession, setSelectedSession] = useState(
     EXPERIENCES[0].sessions && EXPERIENCES[0].sessions.length > 0 ? EXPERIENCES[0].sessions[0] : null
   );
+  const [selectedGuestCount, setSelectedGuestCount] = useState(1);
   const [currentUser, setCurrentUser] = useState({
     id: 'user-101',
     name: 'Parth Deshmukh',
@@ -44,9 +45,10 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleBookSession = (exp, session) => {
+  const handleBookSession = (exp, session, count = 1) => {
     setSelectedExperience(exp);
     setSelectedSession(session);
+    setSelectedGuestCount(count);
     setCurrentView('booking');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -76,6 +78,13 @@ export function App() {
     } else {
       setCurrentView('discover');
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setCurrentView('landing');
+    showToast('Signed out successfully');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -111,6 +120,7 @@ export function App() {
           <BookingFlowPage
             experience={selectedExperience}
             session={selectedSession}
+            initialGuestCount={selectedGuestCount}
             onBack={() => setCurrentView('detail')}
             onComplete={() => setCurrentView('landing')}
           />
@@ -163,7 +173,7 @@ export function App() {
   const isAuthView = currentView === 'auth';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F4EE] text-[#0F172A] relative selection:bg-[#0F172A] selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] relative selection:bg-[#06B6D4] selection:text-white">
       {/* Global Dribbble Atmospheric Background Theme (Across Every Page) */}
       {!isAuthView && <AppBackground currentView={currentView} />}
 
@@ -192,6 +202,7 @@ export function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           currentUser={currentUser}
+          onLogout={handleLogout}
         />
       )}
 

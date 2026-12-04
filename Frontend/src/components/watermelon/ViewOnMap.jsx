@@ -82,7 +82,7 @@ export const ViewOnMap = ({
                 <div
                   className={`px-3 py-1.5 rounded-full font-bold text-xs shadow-md flex items-center gap-1.5 transition-all duration-200 ${
                     isActive
-                      ? 'bg-[#06B6D4] text-white ring-4 ring-[#06B6D4]/25 scale-110'
+                      ? 'bg-[#0F172A] text-white shadow-md scale-105'
                       : 'bg-[#0F172A] text-white hover:bg-[#2E2C28]'
                   }`}
                 >
