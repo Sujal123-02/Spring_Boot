@@ -30,9 +30,25 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
   const [minAttendees, setMinAttendees] = useState(4);
   const [maxAttendees, setMaxAttendees] = useState(12);
   const [waitlistEnabled, setWaitlistEnabled] = useState(true);
+  const [formError, setFormError] = useState('');
 
   const handleAddSession = (e) => {
     e.preventDefault();
+    setFormError('');
+
+    if (!date.trim() || !startTime.trim() || !endTime.trim() || !regDeadline.trim()) {
+      setFormError('Please fill in session date, start/end times, and registration cutoff.');
+      return;
+    }
+    if (minAttendees < 1 || maxAttendees < 1) {
+      setFormError('Minimum and maximum attendees must be at least 1.');
+      return;
+    }
+    if (minAttendees > maxAttendees) {
+      setFormError('Minimum attendees cannot be greater than maximum capacity.');
+      return;
+    }
+
     const newSession = {
       id: `sess-${Date.now()}`,
       date,
@@ -281,6 +297,13 @@ export const ManageSessionsPage = ({ onBack, onViewChange, selectedExperience, o
                 />
                 <span className="font-medium">Enable Waitlist when cohort fills up</span>
               </label>
+
+              {formError && (
+                <div className="p-2.5 rounded-lg bg-[#FFF7ED] border border-[#FDBA74] text-[11px] font-semibold text-[#EA580C] flex items-center gap-2">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{formError}</span>
+                </div>
+              )}
 
               <ShimmerButton
                 type="submit"

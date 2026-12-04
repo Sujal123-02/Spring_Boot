@@ -73,8 +73,20 @@ export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, on
       setFormError('Please fill in all required (*) attendee and emergency contact fields.');
       throw new Error('Validation failed');
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(attendeeEmail.trim())) {
+      setFormError('Please enter a valid email address.');
+      throw new Error('Validation failed');
+    }
+    if (attendeePhone.replace(/\D/g, '').length < 10 || emergencyContact.replace(/\D/g, '').length < 10) {
+      setFormError('Please enter valid 10-digit phone numbers for attendee and emergency contact.');
+      throw new Error('Validation failed');
+    }
     if (paymentMethod === 'upi' && !upiId.trim()) {
       setFormError('Please enter a valid UPI ID (e.g. name@okaxis).');
+      throw new Error('Validation failed');
+    }
+    if (paymentMethod === 'card' && (!cardNumber.trim() || !cardExpiry.trim() || !cardCvv.trim())) {
+      setFormError('Please enter your card number, expiry date, and CVV.');
       throw new Error('Validation failed');
     }
     if (!acceptedWaiver) {
