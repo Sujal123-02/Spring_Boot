@@ -249,7 +249,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
       {/* ========================================================= */}
       {/* RIGHT COLUMN: Focused Authentication Form                 */}
       {/* ========================================================= */}
-      <div className="w-full lg:w-[54%] xl:w-[56%] flex flex-col justify-between p-6 sm:p-10 lg:p-14 min-h-screen">
+      <div className="w-full lg:w-[54%] xl:w-[56%] flex flex-col justify-between p-6 sm:p-8 lg:p-10 min-h-screen">
 
         {/* Top Header */}
         <div className="flex items-center justify-between w-full">
@@ -268,7 +268,7 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
         </div>
 
         {/* Center Main Form */}
-        <div className="w-full max-w-[420px] mx-auto my-auto py-6 space-y-5">
+        <div className="w-full max-w-[480px] mx-auto my-auto py-6 space-y-5">
 
           {/* Form Header */}
           <div className="space-y-1 text-left">

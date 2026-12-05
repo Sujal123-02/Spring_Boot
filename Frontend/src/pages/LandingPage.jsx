@@ -121,27 +121,29 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
               transition={{ duration: 0.5, delay: 0.05, ease: EASE_OUT_EXPO }}
               className="flex justify-center"
             >
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-xs text-xs font-semibold text-[#0F172A] hover:border-[#CCC8BD] transition-colors duration-150">
-                <div className="flex -space-x-1.5 items-center">
+              <div className="inline-flex items-center gap-2.5 pl-2 pr-2.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-xs text-xs font-semibold text-[#0F172A] hover:border-[#06B6D4]/50 transition-colors duration-150">
+                <div className="flex -space-x-2 items-center">
                   <img
                     src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80"
                     alt="Host"
-                    className="w-4 h-4 rounded-full border border-white object-cover"
+                    className="w-5 h-5 rounded-full border-2 border-white object-cover"
                   />
                   <img
                     src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&q=80"
                     alt="Host"
-                    className="w-4 h-4 rounded-full border border-white object-cover"
+                    className="w-5 h-5 rounded-full border-2 border-white object-cover"
                   />
                   <img
                     src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&q=80"
                     alt="Host"
-                    className="w-4 h-4 rounded-full border border-white object-cover"
+                    className="w-5 h-5 rounded-full border-2 border-white object-cover"
                   />
                 </div>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#F97316] animate-pulse"></span>
-                <span>6 weekend hangouts live in Pune & Mumbai</span>
-                <span className="text-[#64748B] font-normal">• Come solo, leave with friends</span>
+                <span className="text-[#0F172A]">Pune & Mumbai</span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF7ED] border border-[#FED7AA] text-[11px] font-bold text-[#EA580C]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F97316] animate-pulse"></span>
+                  6 hangouts this weekend
+                </span>
               </div>
             </motion.div>
 

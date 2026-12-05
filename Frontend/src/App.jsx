@@ -83,7 +83,7 @@ export function App() {
 
   const handleLogout = () => {
     setCurrentUser(null);
-    setCurrentView('landing');
+    setCurrentView('auth');
     showToast('Signed out successfully');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
