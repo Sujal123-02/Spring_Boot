@@ -12,7 +12,7 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
-@RequiredArgsConstructor
+@NoArgsConstructor
 public class VenueImage {
 
     @Id
@@ -21,6 +21,7 @@ public class VenueImage {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
+            name = "venue_id",
             nullable = false,
             foreignKey = @ForeignKey(name = "fk_image_venue")
     )
@@ -35,7 +36,7 @@ public class VenueImage {
     private Integer displayOrder = 0;
 
     @Column(nullable = false)
-    private boolean primary = false;
+    private boolean isPrimary = false;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

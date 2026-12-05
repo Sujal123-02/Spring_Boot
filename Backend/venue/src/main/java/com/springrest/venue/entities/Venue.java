@@ -7,8 +7,8 @@ import com.springrest.venue.enums.VerificationStatus;
 import jakarta.persistence.*;
 
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.RequiredArgsConstructor;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -20,13 +20,14 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
-@RequiredArgsConstructor
+@NoArgsConstructor
 public class Venue {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID venueId;
 
     // Ye Organizer Service ka Reference hai Foreign keys nahi!!
+    @Column(name="organizer_id", nullable = false, updatable = false)
     private UUID organizerId;
 
     @Column(nullable = false, length = 150)
@@ -40,13 +41,13 @@ public class Venue {
     private VenueType venueType;
 
     @Column(length = 20, nullable = false)
-    private Long contactNumber;
+    private String contactNumber;
 
     @Column(length = 150)
     private String email;
 
     @Column(nullable = false)
-    private String addressLine;
+    private String address;
 
     @Column(nullable = false, length = 100)
     private String city;
@@ -70,9 +71,12 @@ public class Venue {
     private VerificationStatus verificationStatus =
             VerificationStatus.PENDING;
 
+    @Column(length = 500)
+    private String rejectedReason;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private VenueStatus status = VenueStatus.ACTIVE;
+    private VenueStatus venueStatus = VenueStatus.ACTIVE;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
