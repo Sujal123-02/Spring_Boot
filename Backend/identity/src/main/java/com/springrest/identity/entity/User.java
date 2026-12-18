@@ -1,5 +1,6 @@
 package com.springrest.identity.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.springrest.identity.enums.Role;
 import com.springrest.identity.enums.UserStatus;
 import jakarta.persistence.*;
@@ -14,6 +15,7 @@ import java.util.UUID;
 
 @Entity
 @Table(
+        name = "users",
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_users_email",
@@ -21,7 +23,7 @@ import java.util.UUID;
                 ),
                 @UniqueConstraint(
                         name = "uk_user_mobileNumber",
-                        columnNames = "mobileNumber"
+                        columnNames = "mobile_number"
                 )
         }
 )
@@ -43,9 +45,9 @@ public class User {
     private String email;
 
     @Column(nullable = false, length = 20)
-    private Long mobileNumber;
+    private String mobileNumber;
 
-    @Column(nullable = false)
+    @JsonIgnore
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)

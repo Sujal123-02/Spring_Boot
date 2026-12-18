@@ -11,6 +11,7 @@ import java.util.UUID;
 
 @Entity
 @Table(
+        name = "venue_resources",
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_venue_resource_name",
@@ -20,7 +21,7 @@ import java.util.UUID;
 )
 @Getter
 @Setter
-@RequiredArgsConstructor
+@NoArgsConstructor
 public class VenueResource {
 
     @Id
@@ -29,6 +30,7 @@ public class VenueResource {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
+            name = "venue_id",
             nullable = false,
             foreignKey = @ForeignKey(name = "fk_resource_venue")
     )
@@ -41,11 +43,13 @@ public class VenueResource {
     @Column(nullable = false, length = 40)
     private ResourceType resourceType;
 
+    @Column(nullable = false)
     private Integer capacity;
 
+    @Column(length = 500)
     private String description;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private ResourceStatus status = ResourceStatus.AVAILABLE;
+    private ResourceStatus resourceStatus = ResourceStatus.AVAILABLE;
 }

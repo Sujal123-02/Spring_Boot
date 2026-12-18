@@ -18,7 +18,7 @@ import java.util.UUID;
 )
 @Getter
 @Setter
-@RequiredArgsConstructor
+@NoArgsConstructor
 public class VenueAmenity {
 
     @Id
@@ -27,6 +27,7 @@ public class VenueAmenity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
+            name = "venue_id",
             nullable = false,
             foreignKey = @ForeignKey(name = "fk_amenity_venue")
     )

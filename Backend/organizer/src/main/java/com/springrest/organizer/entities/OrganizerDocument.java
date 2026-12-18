@@ -6,10 +6,12 @@ import com.springrest.organizer.enums.VerificationStatus;
 import jakarta.persistence.*;
 
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.RequiredArgsConstructor;
 
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -17,7 +19,13 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
-@RequiredArgsConstructor
+@NoArgsConstructor
+@Table(
+        name = "organizer_document",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_document_storage_key",
+                columnNames = "storage_key")
+)
 public class OrganizerDocument {
 
     @Id
@@ -25,8 +33,9 @@ public class OrganizerDocument {
     private UUID documentId;
 
     // Actual foreign key within Organizer Service database.
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(optional = false)
     @JoinColumn(
+            name = "organizer_id",
             nullable = false,
             foreignKey = @ForeignKey(name = "fk_document_organizer")
     )
@@ -50,7 +59,7 @@ public class OrganizerDocument {
 
     private Instant reviewedAt;
 
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
+    @UpdateTimestamp
+    @Column(nullable = false)
     private Instant uploadedAt;
 }

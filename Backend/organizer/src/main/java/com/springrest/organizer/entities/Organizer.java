@@ -48,7 +48,7 @@ public class Organizer {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private OrganizerStatus status = OrganizerStatus.ACTIVE;
+    private OrganizerStatus organizerStatus = OrganizerStatus.ACTIVE;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
