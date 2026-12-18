@@ -12,8 +12,8 @@ export const ContinuousTabs = ({
   onChange,
   className = '',
   pillColor = 'bg-white',
-  activeTextColor = 'text-[#0F172A]',
-  inactiveTextColor = 'text-[#64748B]',
+  activeTextColor = 'text-[#1A1816]',
+  inactiveTextColor = 'text-[#5C564E]',
   layoutId = 'watermelon-active-pill'
 }) => {
   const [internalActive, setInternalActive] = useState(tabs[0]?.id || '');
@@ -28,9 +28,8 @@ export const ContinuousTabs = ({
     <LayoutGroup id={layoutId}>
       <nav
         className={`
-          relative inline-flex items-center gap-1 p-1 rounded-2xl
-          border border-[#E8E5DE] bg-[#F2F0EB]
-          shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]
+          relative inline-flex items-center gap-1 p-1.5 rounded-full
+          bg-[#EFECE6]
           transition-all duration-200 select-none
           ${className}
         `}
@@ -43,9 +42,9 @@ export const ContinuousTabs = ({
               key={tab.id}
               type="button"
               onClick={() => handleSelect(tab.id)}
-              className="relative px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold outline-none transition-colors duration-150 flex items-center gap-2"
+              className="relative px-4 py-1.5 sm:px-5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold outline-none transition-colors duration-150 flex items-center gap-2"
             >
-              {/* Smooth spring sliding background pill */}
+              {/* Flat spring sliding background pill */}
               {isActive && (
                 <motion.div
                   layoutId={layoutId}
@@ -55,17 +54,13 @@ export const ContinuousTabs = ({
                     damping: 32,
                     mass: 0.8
                   }}
-                  className={`
-                    absolute inset-0 rounded-xl ${pillColor}
-                    shadow-[0_1px_4px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.04)]
-                    border border-black/[0.04]
-                  `}
+                  className={`absolute inset-0 rounded-full ${pillColor}`}
                 />
               )}
 
               {/* Icon if provided */}
               {tab.icon && (
-                <span className={`relative z-10 text-sm ${isActive ? 'text-[#06B6D4]' : 'opacity-70'}`}>
+                <span className={`relative z-10 text-sm ${isActive ? 'text-[#00A8C6]' : 'opacity-70'}`}>
                   {tab.icon}
                 </span>
               )}
@@ -73,7 +68,7 @@ export const ContinuousTabs = ({
               {/* Label */}
               <span
                 className={`relative z-10 transition-colors duration-200 ${
-                  isActive ? activeTextColor : `${inactiveTextColor} hover:text-[#0F172A]`
+                  isActive ? activeTextColor : `${inactiveTextColor} hover:text-[#1A1816]`
                 }`}
               >
                 {tab.label}

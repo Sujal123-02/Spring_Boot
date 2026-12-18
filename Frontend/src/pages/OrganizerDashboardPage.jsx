@@ -1,24 +1,25 @@
 import React, { useState } from 'react';
 import {
-  Users, Calendar, TrendingUp, DollarSign, CheckCircle2,
-  Clock, PlusCircle, Search, Filter, ShieldCheck,
-  MapPin, Phone, Mail, Copy, Check, Sparkles, ChevronRight, AlertCircle,
-  LayoutDashboard, CalendarDays, QrCode
+  Users, Calendar, Clock, PlusCircle, Search,
+  MapPin, Phone, Mail, Copy, Check, ArrowRight, ExternalLink
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from '../components/Button';
-import { Badge } from '../components/Badge';
+import { motion } from 'framer-motion';
 import { MOCK_ORGANIZER_DATA } from '../data/mockData';
-import { DiscreteTabs } from '../components/watermelon/DiscreteTabs';
-import { LabeledProgressIndicator } from '../components/watermelon/LabeledProgressIndicator';
-import { staggerContainer, staggerItem } from '../lib/motion';
 
-export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => {
+export const OrganizerDashboardPage = ({
+  currentUser,
+  showToast,
+  onViewChange,
+  onSelectExperience
+}) => {
   const [activeTab, setActiveTab] = useState('overview');
   const [attendees, setAttendees] = useState(MOCK_ORGANIZER_DATA.attendeesList);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'checked_in' | 'awaiting'
   const [copiedId, setCopiedId] = useState(null);
+
+  const hostDisplayName = currentUser?.name || MOCK_ORGANIZER_DATA.hostName;
+  const hostFirstName = hostDisplayName.split(' ')[0];
 
   const toggleCheckIn = (id) => {
     setAttendees((prev) =>
@@ -28,7 +29,9 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
           return {
             ...att,
             checkedIn: newStatus,
-            checkInTime: newStatus ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null
+            checkInTime: newStatus
+              ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : null
           };
         }
         return att;
@@ -58,473 +61,593 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
     return true;
   });
 
-  const kpiCards = [
-    {
-      label: "This Month's Revenue",
-      value: '₹38,400',
-      icon: TrendingUp,
-      iconBg: 'bg-white text-[#06B6D4] border-[#E2E8F0]',
-      sub: '+24% vs last month',
-      subColor: 'text-[#0F172A]',
-      badge: 'Payout Nov 24',
-      badgeColor: 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]'
-    },
-    {
-      label: 'Confirmed Bookings',
-      value: `${MOCK_ORGANIZER_DATA.metrics.totalBookings} Guests`,
-      icon: Users,
-      iconBg: 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]',
-      sub: 'Across 4 upcoming slots',
-      subColor: 'text-[#666257]',
-      badge: 'Avg 12 / session',
-      badgeColor: 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]'
-    },
-    {
-      label: 'Avg. Occupancy Rate',
-      value: `${MOCK_ORGANIZER_DATA.metrics.occupancyRate}%`,
-      icon: ShieldCheck,
-      iconBg: 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]',
-      sub: 'Top 5% among Pune hosts',
-      subColor: 'text-[#10B981]',
-      hasProgress: true,
-      progressValue: 92
-    },
-    {
-      label: 'Next Session Countdown',
-      value: 'In 2 Days',
-      icon: Clock,
-      iconBg: 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]',
-      sub: 'Saturday • 06:30 AM',
-      subColor: 'text-[#0F172A] font-bold',
-      badge: 'Cohort Full (10/12)',
-      badgeColor: 'bg-white text-[#0F172A] border-[#E2E8F0]'
-    }
-  ];
+  const nextCohort = MOCK_ORGANIZER_DATA.activeSessions[0];
+  const openSpotsNext = nextCohort.capacity - nextCohort.registeredCount;
 
-  const dashboardTabs = [
-    {
-      id: 'overview',
-      label: 'Overview & Metrics',
-      icon: LayoutDashboard,
-    },
+  const studioTabs = [
+    { id: 'overview', label: 'Overview', badge: null },
     {
       id: 'sessions',
       label: 'Scheduled Sessions',
-      icon: CalendarDays,
-      badge: `${MOCK_ORGANIZER_DATA.activeSessions.length}`,
-      badgeColor: 'bg-[#EAE5DA] text-[#475569]'
+      badge: `${MOCK_ORGANIZER_DATA.activeSessions.length}`
     },
     {
       id: 'attendees',
-      label: 'On-Site Check-In Gate',
-      icon: QrCode,
-      badge: `${checkedCount}/${attendees.length}`,
-      badgeColor: 'bg-white text-[#0F172A] border border-[#E2E8F0] shadow-2xs'
+      label: 'On-Site Check-In',
+      badge: `${checkedCount}/${attendees.length}`
     }
   ];
 
+  const handlePublicProfile = () => {
+    if (showToast) {
+      showToast(`Previewing public host cohorts for ${hostDisplayName}`);
+    }
+    onViewChange?.('discover');
+  };
+
   return (
-    <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 py-8 space-y-8">
-      {/* Top Header - Executive Host Cockpit */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-white/90 backdrop-blur-md border border-[#E2E8F0] shadow-[0_4px_24px_rgba(26,25,23,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-start sm:items-center gap-4 sm:gap-5">
-          <div className="relative shrink-0">
-            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-gradient-to-br from-[#9E2A3F] via-[#06B6D4] to-[#5C1321] text-white flex items-center justify-center font-black text-xl shadow-md border-2 border-white">
-              AK
-            </div>
-            <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#06B6D4] border-2 border-white flex items-center justify-center text-white shadow-2xs">
-              <Check className="w-3 h-3 stroke-[3]" />
-            </span>
-          </div>
-
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#06B6D4]">
-                Host Command Center
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[10px] font-bold text-[#0F172A] shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4]"></span>
-                Superhost Verified
-              </span>
-              <span className="text-xs font-semibold text-[#64748B] hidden sm:inline">•</span>
-              <span className="text-xs font-semibold text-[#475569] hidden sm:inline">ARAI Outdoor Guild</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
-              Welcome back, {MOCK_ORGANIZER_DATA.hostName}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">
-              Manage your upcoming weekend cohorts, real-time on-site guest check-ins, and earnings.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0">
-          <Button
-            variant="secondary"
-            size="md"
-            icon={PlusCircle}
-            onClick={() => onViewChange && onViewChange('create-experience')}
-            className="shadow-2xs text-xs font-bold"
-          >
-            Create Experience
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            icon={Calendar}
-            onClick={() => onViewChange && onViewChange('manage-sessions')}
-            className="shadow-sm text-xs font-bold"
-          >
-            Manage Sessions
-          </Button>
-        </div>
-      </div>
-
-      {/* Navigation Tabs - Watermelon Discrete Tabs */}
-      <div className="flex justify-start">
-        <DiscreteTabs
-          tabs={dashboardTabs}
-          activeId={activeTab}
-          onChange={setActiveTab}
-          layoutId="organizer-dashboard-main-tabs"
-        />
-      </div>
-
-      {/* TAB 1: OVERVIEW & PERFORMANCE */}
-      {activeTab === 'overview' && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="space-y-8"
-        >
-          {/* KPI METRIC CARDS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            {kpiCards.map((card, i) => {
-              const IconComp = card.icon;
-              return (
-                <motion.div
-                  key={i}
-                  whileHover={{ y: -3 }}
-                  transition={{ duration: 0.15 }}
-                  className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-[0_4px_16px_rgba(26,25,23,0.03)] hover:border-[#CCC8BD] hover:shadow-[0_8px_24px_rgba(26,25,23,0.06)] transition-all space-y-3.5 flex flex-col justify-between"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                      {card.label}
-                    </span>
-                    <div className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${card.iconBg}`}>
-                      <IconComp className="w-4 h-4" />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight tabular-nums">
-                      {card.value}
-                    </div>
-                    <div className="text-xs font-semibold flex items-center gap-1.5 text-[#475569]">
-                      {card.sub}
-                    </div>
-                  </div>
-
-                  {card.hasProgress ? (
-                    <div className="pt-2 border-t border-[#F1F5F9]">
-                      <div className="w-full bg-[#F1F5F9] h-2 rounded-full overflow-hidden">
-                        <div
-                          className="bg-[#10B981] h-full rounded-full transition-all duration-500"
-                          style={{ width: `${card.progressValue}%` }}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="pt-2 border-t border-[#F1F5F9] flex items-center justify-between text-[11px]">
-                      <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${card.badgeColor}`}>
-                        {card.badge}
-                      </span>
-                      <span className="text-[10px] font-semibold text-[#64748B]">Real-time</span>
-                    </div>
-                  )}
-                </motion.div>
-              );
-            })}
-          </div>
-
-          {/* Quick Cohort Snapshot */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left: Active Session Card */}
-            <div className="lg:col-span-8 p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-xs space-y-5">
-              <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] block">
-                    Next Active Cohort
-                  </span>
-                  <h3 className="text-lg font-black text-[#0F172A] mt-0.5">
-                    Sunrise Bouldering & Chemex Lab
-                  </h3>
-                </div>
-                <Badge variant="default" size="md">
-                  Saturday • 06:30 AM
-                </Badge>
+    <div className="w-full">
+      {/* ===================================================================== */}
+      {/* 1. SEAMLESS WARM-SAND STUDIO HEADER BAND (#F7E7C8)                    */}
+      {/* ===================================================================== */}
+      <section className="bg-[#F7E7C8] border-b border-[#E5DDD0] pt-6 sm:pt-8">
+        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 space-y-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            {/* Left: Eyebrow, Confident Greeting & Subtitle */}
+            <div className="space-y-3">
+              <div className="text-xs font-semibold tracking-[0.12em] uppercase text-[#5C564E]">
+                ORGANIZER STUDIO · PUNE &amp; MUMBAI
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5 shadow-2xs">
-                  <span className="text-[#64748B] flex items-center gap-1.5 font-bold text-[10px] uppercase tracking-wider">
-                    <MapPin className="w-3.5 h-3.5 text-[#06B6D4]" /> Venue
-                  </span>
-                  <span className="font-extrabold text-sm text-[#0F172A] block">ARAI Hills Trailhead Gate</span>
-                </div>
-                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5 shadow-2xs">
-                  <span className="text-[#64748B] flex items-center gap-1.5 font-bold text-[10px] uppercase tracking-wider">
-                    <Users className="w-3.5 h-3.5 text-[#10B981]" /> Cohort Roster
-                  </span>
-                  <span className="font-extrabold text-sm text-[#0F172A] block">10 of 12 Registered</span>
-                </div>
-                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5 shadow-2xs">
-                  <span className="text-[#64748B] flex items-center gap-1.5 font-bold text-[10px] uppercase tracking-wider">
-                    <DollarSign className="w-3.5 h-3.5 text-[#D97706]" /> Gross Pass Revenue
-                  </span>
-                  <span className="font-extrabold text-sm text-[#0F172A] block">₹7,990.00</span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#06B6D4] animate-pulse"></span>
-                  <span className="text-xs font-semibold text-[#475569]">
-                    Check-in terminal ready for Saturday morning
-                  </span>
-                </div>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setActiveTab('attendees')}
-                >
-                  Open Live Check-In Gate →
-                </Button>
-              </div>
-            </div>
-
-            {/* Right: Host Trust & Tips */}
-            <div className="lg:col-span-4 p-6 rounded-3xl bg-[#151311] border border-[#292420] text-[#D6D3D1] space-y-4 shadow-sm flex flex-col justify-between relative overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#06B6D4]/70 to-transparent" />
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#E8A5AF]">
-                  <Sparkles className="w-4 h-4 text-[#E8A5AF]" />
-                  <span>Host Insight & Yield</span>
-                </div>
-                <h4 className="font-bold text-base text-white leading-snug">
-                  Winter morning bouldering demand is up 42% in Pune
-                </h4>
-                <p className="text-xs text-[#A8A29E] leading-relaxed">
-                  Attendees love early sunrise slots. Consider opening a second Sunday 06:15 AM slot to capture overflow waitlists.
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-[#292420] flex items-center justify-between text-xs text-[#A8A29E]">
-                <span>Superhost Perks Active</span>
-                <span className="text-[#F8FAFC] font-bold bg-white/10 border border-white/20 px-2.5 py-0.5 rounded-full text-[10px]">
-                  0% Commission
-                </span>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      )}
-
-      {/* TAB 2: SCHEDULED SESSIONS */}
-      {activeTab === 'sessions' && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="space-y-5"
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-lg font-black text-[#0F172A]">Scheduled Cohorts</h3>
-              <p className="text-xs text-[#64748B]">Manage roster capacities, pricing, and timing for upcoming sessions</p>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={PlusCircle}
-              onClick={() => onViewChange && onViewChange('manage-sessions')}
-            >
-              Add New Session
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {MOCK_ORGANIZER_DATA.activeSessions.map((sess) => {
-              const isFull = sess.status === 'SOLD_OUT';
-              const fillPct = Math.round((sess.registeredCount / sess.capacity) * 100);
-              return (
-                <motion.div
-                  key={sess.id}
-                  whileHover={{ y: -3 }}
-                  className="p-5 sm:p-6 rounded-3xl bg-white border border-[#E2E8F0] space-y-4 shadow-xs hover:border-[#CCC8BD] hover:shadow-[0_8px_24px_rgba(26,25,23,0.06)] transition-all"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#64748B]">{sess.date}</span>
-                    <Badge variant={isFull ? 'default' : 'terra'} size="sm">
-                      {isFull ? 'SOLD OUT' : `${sess.capacity - sess.registeredCount} passes open`}
-                    </Badge>
-                  </div>
-
-                  <h4 className="font-bold text-base text-[#0F172A] leading-snug">
-                    {sess.title}
-                  </h4>
-
-                  <div className="text-xs text-[#666257] space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
-                      <span>{sess.time}</span>
-                    </div>
-                    <div className="flex items-center gap-2 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                      <span className="truncate">{sess.venue}</span>
-                    </div>
-                  </div>
-
-                  {/* Labeled Progress Indicator */}
-                  <div className="pt-2 border-t border-[#F1F5F9]">
-                    <LabeledProgressIndicator
-                      percent={fillPct}
-                      label="Cohort Capacity"
-                      valueLabel={`${sess.registeredCount}/${sess.capacity} filled`}
-                      color={isFull ? '#0F172A' : '#06B6D4'}
-                    />
-                  </div>
-
-                  <div className="pt-3 border-t border-[#F1F5F9] flex items-center justify-between">
-                    <span className="font-black text-base text-[#0F172A] tabular-nums">
-                      ₹{sess.price} <span className="font-normal text-xs text-[#64748B]">/ pass</span>
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setActiveTab('attendees')}
-                      className="text-xs font-bold"
-                    >
-                      View Roster →
-                    </Button>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        </motion.div>
-      )}
-
-      {/* TAB 3: ON-SITE CHECK-IN ROSTER */}
-      {activeTab === 'attendees' && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="space-y-6"
-        >
-          {/* Live Check-In Banner */}
-          <div className="p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECF6F0] border border-[#CBE3D5] text-[10px] font-bold text-[#10B981]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-ping"></span>
-                  Live Terminal Active
-                </span>
-                <span className="text-xs text-[#64748B]">Saturday 06:30 AM Cohort</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#0F172A]">
-                Saturday Morning Check-In (ARAI Hills Trailhead Gate)
-              </h2>
-              <p className="text-xs text-[#64748B]">
-                Tap "Check In" as guests arrive. Status updates in real-time.
+              <h1 className="font-hero-display text-3xl sm:text-5xl text-[#1A1816]">
+                Welcome back, {hostFirstName}
+                <span className="text-[#0891B2]">.</span>
+              </h1>
+              <p className="text-sm sm:text-base text-[#5C564E] max-w-2xl leading-relaxed">
+                Your upcoming weekend cohorts, live guest check-ins, and payouts—all in one place.
               </p>
             </div>
 
-            {/* Live Progress Metric */}
-            <div className="min-w-[200px] sm:min-w-[240px] space-y-1.5 p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
-              <div className="flex justify-between text-xs font-bold">
-                <span className="text-[#0F172A]">Checked In</span>
-                <span className="text-[#10B981]">{checkedCount} of {attendees.length} ({checkInPercentage}%)</span>
-              </div>
-              <div className="w-full bg-[#E2E8F0] h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-[#10B981] h-full rounded-full transition-all duration-300"
-                  style={{ width: `${checkInPercentage}%` }}
-                />
-              </div>
-              <span className="text-[10px] text-[#64748B] block">
-                {awaitingCount} {awaitingCount === 1 ? 'guest' : 'guests'} yet to arrive
-              </span>
+            {/* Right: Primary & Secondary Tactile Pill Actions */}
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={handlePublicProfile}
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full border border-[#1A1816]/20 hover:bg-[#1A1816]/[0.05] text-[#1A1816] text-xs sm:text-sm font-semibold transition-colors duration-150"
+              >
+                <span>View Public Profile</span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#5C564E]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onViewChange?.('create-experience')}
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs sm:text-sm font-semibold transition-colors duration-150"
+              >
+                <PlusCircle className="w-4 h-4 text-[#F7E7C8]" />
+                <span>Create Experience</span>
+              </button>
             </div>
           </div>
 
-          {/* Filter & Search Toolbar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            {/* Filter Pills */}
-            <div className="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-[#E2E8F0] shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setStatusFilter('all')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${statusFilter === 'all'
-                  ? 'bg-[#0F172A] text-white shadow-xs'
-                  : 'text-[#666257] hover:text-[#0F172A]'
+          {/* Integrated Studio Tab Bar */}
+          <nav aria-label="Host Studio Tabs" className="flex items-center gap-2 overflow-x-auto pb-0">
+            {studioTabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative px-4 sm:px-5 py-3.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors duration-150 inline-flex items-center gap-2 ${
+                    isActive
+                      ? 'text-[#1A1816]'
+                      : 'text-[#5C564E] hover:text-[#1A1816]'
                   }`}
-              >
-                All ({attendees.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('checked_in')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${statusFilter === 'checked_in'
-                  ? 'bg-[#10B981] text-white shadow-xs'
-                  : 'text-[#666257] hover:text-[#10B981]'
-                  }`}
-              >
-                Checked In ({checkedCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('awaiting')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${statusFilter === 'awaiting'
-                  ? 'bg-[#D97706] text-white shadow-xs'
-                  : 'text-[#666257] hover:text-[#D97706]'
-                  }`}
-              >
-                Awaiting ({awaitingCount})
-              </button>
-            </div>
+                >
+                  {isActive && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0891B2] shrink-0" />
+                  )}
+                  <span>{tab.label}</span>
+                  {tab.badge && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+                        isActive
+                          ? 'bg-[#1A1816] text-white'
+                          : 'bg-[#1A1816]/10 text-[#1A1816]'
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                  {isActive && (
+                    <span className="absolute bottom-0 inset-x-3 h-[2.5px] rounded-full bg-[#1A1816]" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </section>
 
-            {/* Quick Search Input */}
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
-              <input
-                type="text"
-                placeholder="Search attendee, booking ref, or phone..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white border border-[#E2E8F0] focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] focus:outline-none text-xs text-[#0F172A] shadow-2xs transition-all"
-              />
-            </div>
-          </div>
+      {/* ===================================================================== */}
+      {/* WARM ALABASTER STUDIO CANVAS (#FAF9F6)                                */}
+      {/* ===================================================================== */}
+      <div className="bg-[#FAF9F6] py-8 sm:py-10">
+        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10">
+          {/* ================================================================= */}
+          {/* TAB 1: OVERVIEW — AIRBNB "TODAY" + LUMA STUDIO RHYTHM             */}
+          {/* ================================================================= */}
+          {activeTab === 'overview' && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="space-y-6"
+            >
+              {/* Primary 12-Col Hero Studio Grid: Next Cohort Spotlight + Earnings Card */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                {/* Left (8 cols): Tactile Next Session Spotlight Card */}
+                <div className="lg:col-span-8 bg-white rounded-[32px] overflow-hidden grid grid-cols-1 md:grid-cols-12">
+                  <div className="md:col-span-5 relative min-h-[240px] bg-[#1A1816]">
+                    <img
+                      src="/media/exp-trek.jpg"
+                      alt={nextCohort.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#1A1816]/80 to-transparent"
+                    />
+                    <span className="absolute top-5 left-5 px-3.5 py-1 rounded-full bg-white text-[#1A1816] text-[11px] font-bold">
+                      Next Up · {openSpotsNext} spots left
+                    </span>
+                  </div>
 
-          {/* Elevated Attendee Roster Table */}
-          <div className="bg-white rounded-3xl border border-[#E2E8F0] overflow-hidden shadow-[0_4px_20px_rgba(26,25,23,0.04)]">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[10px] font-bold tracking-wider">
-                  <tr>
-                    <th className="py-3.5 px-5">Seat</th>
-                    <th className="py-3.5 px-5">Attendee Details</th>
-                    <th className="py-3.5 px-5">Booking Ref</th>
-                    <th className="py-3.5 px-5">Contact</th>
-                    <th className="py-3.5 px-5">Arrival Status</th>
-                    <th className="py-3.5 px-5 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F1F5F9]">
+                  <div className="md:col-span-7 p-7 sm:p-8 flex flex-col justify-between gap-6">
+                    <div className="space-y-2.5">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E] block">
+                        UPCOMING COHORT · {nextCohort.date.toUpperCase()}
+                      </span>
+                      <h2 className="font-hero-display text-2xl sm:text-3xl text-[#1A1816]">
+                        {nextCohort.title}
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-[#5C564E] pt-1">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[#1A1816]">
+                          <Clock className="w-4 h-4 text-[#00A8C6]" />
+                          {nextCohort.time}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin className="w-4 h-4 text-[#5C564E]" />
+                          {nextCohort.venue}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Thick Flat Capacity Bar + Side-by-Side Tactile Actions */}
+                    <div className="space-y-5 pt-4 border-t border-[#1A1816]/10">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs font-bold text-[#1A1816]">
+                          <span className="text-[#5C564E] uppercase tracking-wider text-[11px]">
+                            Cohort Capacity
+                          </span>
+                          <span className="tabular-nums">
+                            {nextCohort.registeredCount} / {nextCohort.capacity} passes booked
+                          </span>
+                        </div>
+                        <div className="w-full h-2.5 rounded-full bg-[#F7E7C8] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#00A8C6] transition-all duration-300"
+                            style={{
+                              width: `${Math.round((nextCohort.registeredCount / nextCohort.capacity) * 100)}%`
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('attendees')}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors group"
+                        >
+                          <span>Open On-Site Check-In</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8] group-hover:translate-x-0.5 transition-transform" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onViewChange?.('manage-sessions')}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F7E7C8]/75 hover:bg-[#F7E7C8] text-[#1A1816] text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors"
+                        >
+                          Manage Time Slots
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right (4 cols): Warm Sunlit Sand Earnings Card with Sculptural W Motif */}
+                <div className="lg:col-span-4 bg-[#F7E7C8] rounded-[32px] p-8 flex flex-col justify-between relative overflow-hidden">
+                  {/* Oversized Matte W / Wave Watermark in Top-Right */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 220 140"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="pointer-events-none select-none absolute -top-4 -right-6 w-48 h-32 text-[#EED8B0]"
+                  >
+                    <path
+                      d="M14 26L56 112L108 38L158 112L206 24"
+                      stroke="currentColor"
+                      strokeWidth="28"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+
+                  <div className="space-y-2 relative z-10">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E] block">
+                      EARNINGS &amp; COHORTS
+                    </span>
+                    <div className="font-hero-display text-4xl sm:text-5xl text-[#1A1816] tabular-nums">
+                      ₹{MOCK_ORGANIZER_DATA.metrics.monthlyRevenue.toLocaleString('en-IN')}
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#5C564E]">
+                      Scheduled across {MOCK_ORGANIZER_DATA.activeSessions.length} active weekend sessions
+                    </p>
+                  </div>
+
+                  <div className="relative z-10">
+                    <div className="border-t border-[#1A1816]/10 my-6" />
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#5C564E] block">
+                          BOOKED GUESTS
+                        </span>
+                        <span className="font-hero-display text-2xl sm:text-3xl text-[#1A1816] mt-1 block">
+                          {MOCK_ORGANIZER_DATA.metrics.totalBookings}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#5C564E] block">
+                          NEXT COHORT GROSS
+                        </span>
+                        <span className="font-hero-display text-2xl sm:text-3xl text-[#1A1816] mt-1 block">
+                          ₹{(nextCohort.registeredCount * nextCohort.price).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] font-semibold text-[#5C564E] mt-5">
+                      Next payout: Monday · UPI/Bank
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Block A: Clean Live Operations Strip (2 Borderless Tinted Horizontal Tiles) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {/* 1. Check-In Progress */}
+                <div className="bg-white rounded-[24px] p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E] block">
+                      CHECK-IN PROGRESS
+                    </span>
+                    <h3 className="font-hero-display text-2xl text-[#1A1816]">
+                      {checkedCount} of {attendees.length} arrived
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#5C564E]">
+                      {awaitingCount} {awaitingCount === 1 ? 'guest' : 'guests'} yet to check in at ARAI Hills
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('attendees')}
+                    className="self-start sm:self-center inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs sm:text-sm font-bold whitespace-nowrap transition-colors shrink-0 group"
+                  >
+                    <span>Check in guests</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8] group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                </div>
+
+                {/* 2. Waitlist Queue */}
+                <div className="bg-[#EFECE6] rounded-[24px] p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E] block">
+                      WAITLIST QUEUE
+                    </span>
+                    <h3 className="font-hero-display text-2xl text-[#1A1816]">
+                      {MOCK_ORGANIZER_DATA.waitlist.length} guests waiting
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#5C564E]">
+                      {MOCK_ORGANIZER_DATA.waitlist.map((w) => w.name).join(' & ')} queued (auto-notify ready)
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('sessions')}
+                    className="self-start sm:self-center inline-flex items-center gap-2 px-5 py-3 rounded-full border border-[#1A1816]/25 hover:bg-[#1A1816] hover:text-white text-[#1A1816] text-xs sm:text-sm font-bold whitespace-nowrap transition-colors shrink-0 group"
+                  >
+                    <span>Open Sessions</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Block B: Full-Width Weekend Games–Inspired "Add Another Cohort" Banner */}
+              <div className="mt-6 bg-[#00A8C6] rounded-[32px] px-7 sm:px-10 py-12 md:py-14 relative overflow-hidden">
+                {/* Sweeping Oversized Tonal W / Wave Ribbon SVG */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 520 260"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="pointer-events-none select-none absolute -right-10 -bottom-10 w-[340px] sm:w-[460px] h-auto text-[#0090AA]"
+                >
+                  <path
+                    d="M20 48C68 188 122 224 176 92C222 -20 278 212 332 104C380 8 440 198 504 64"
+                    stroke="currentColor"
+                    strokeWidth="52"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+
+                <div className="relative z-10 max-w-2xl space-y-5">
+                  <span className="inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-white/85">
+                    WEEKEND HOST STUDIO
+                  </span>
+                  <h2 className="font-hero-display text-3xl sm:text-5xl text-white leading-[1.02]">
+                    Drop next weekend&apos;s cohort.
+                  </h2>
+                  <p className="text-sm sm:text-base text-white/90 max-w-lg leading-relaxed">
+                    Post Saturday or Sunday time slots early so solo guests can lock in their plans.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => onViewChange?.('create-experience')}
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs sm:text-sm font-bold transition-colors"
+                    >
+                      <span>+ New Experience</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onViewChange?.('manage-sessions')}
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/95 hover:bg-white text-[#1A1816] text-xs sm:text-sm font-bold transition-colors"
+                    >
+                      <span>+ Add Time Slot</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* ================================================================= */}
+          {/* TAB 2: SCHEDULED SESSIONS — BORDERLESS ROW-CARD STACK             */}
+          {/* ================================================================= */}
+          {activeTab === 'sessions' && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="space-y-6"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-hero-display text-2xl sm:text-3xl text-[#1A1816]">
+                    Scheduled Cohorts
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#5C564E] mt-0.5">
+                    Manage cohort capacities, pricing, and timings for your upcoming weekends.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onViewChange?.('manage-sessions')}
+                  className="self-start sm:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs sm:text-sm font-bold transition-colors"
+                >
+                  <PlusCircle className="w-4 h-4 text-[#F7E7C8]" />
+                  <span>Add New Session</span>
+                </button>
+              </div>
+
+              <div className="rounded-[28px] bg-[#EFECE6]/70 p-3 sm:p-4">
+                <div className="hidden lg:grid grid-cols-12 gap-4 px-5 pb-3 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#5C564E]">
+                  <div className="col-span-4">Cohort &amp; Venue</div>
+                  <div className="col-span-3">Date &amp; Timing</div>
+                  <div className="col-span-2">Capacity</div>
+                  <div className="col-span-1">Pass</div>
+                  <div className="col-span-2 text-right">Action</div>
+                </div>
+
+                <div>
+                  {MOCK_ORGANIZER_DATA.activeSessions.map((sess) => {
+                    const isFull = sess.status === 'SOLD_OUT';
+                    const fillPct = Math.round((sess.registeredCount / sess.capacity) * 100);
+                    const remaining = sess.capacity - sess.registeredCount;
+                    return (
+                      <div
+                        key={sess.id}
+                        className="bg-white rounded-[20px] px-5 py-4 mb-2.5 last:mb-0 hover:bg-[#FAF9F6] transition-colors grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
+                      >
+                        <div className="lg:col-span-4 space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-display font-extrabold text-sm sm:text-base text-[#1A1816]">
+                              {sess.title}
+                            </span>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                isFull
+                                  ? 'bg-[#1A1816] text-white'
+                                  : 'bg-[#F7E7C8] text-[#1A1816]'
+                              }`}
+                            >
+                              {isFull ? 'Sold Out' : `${remaining} spots open`}
+                            </span>
+                          </div>
+                          <span className="inline-flex items-center gap-1.5 text-xs text-[#5C564E]">
+                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            {sess.venue}
+                          </span>
+                        </div>
+
+                        <div className="lg:col-span-3 space-y-0.5 text-xs">
+                          <span className="block font-bold text-[#1A1816]">{sess.date}</span>
+                          <span className="inline-flex items-center gap-1.5 text-[#5C564E]">
+                            <Clock className="w-3.5 h-3.5 text-[#00A8C6] shrink-0" />
+                            {sess.time}
+                          </span>
+                        </div>
+
+                        <div className="lg:col-span-2 space-y-1.5">
+                          <div className="flex items-center justify-between text-xs font-bold text-[#1A1816] tabular-nums">
+                            <span>{sess.registeredCount}/{sess.capacity}</span>
+                            <span className="text-[#5C564E] font-semibold">{fillPct}%</span>
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-[#F7E7C8] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                isFull ? 'bg-[#1A1816]' : 'bg-[#00A8C6]'
+                              }`}
+                              style={{ width: `${fillPct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="lg:col-span-1 font-display font-extrabold text-sm text-[#1A1816] tabular-nums">
+                          ₹{sess.price}
+                        </div>
+
+                        <div className="lg:col-span-2 flex lg:justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('attendees')}
+                            className="px-4 py-2 rounded-full bg-[#EFECE6] hover:bg-[#1A1816] hover:text-white text-xs font-bold text-[#1A1816] inline-flex items-center gap-1.5 transition-colors"
+                          >
+                            <span>View Roster</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* ================================================================= */}
+          {/* TAB 3: ON-SITE CHECK-IN — BORDERLESS ROW-CARD STACK               */}
+          {/* ================================================================= */}
+          {activeTab === 'attendees' && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="space-y-6"
+            >
+              {/* Live Check-In Header */}
+              <div className="p-6 sm:p-8 rounded-[32px] bg-white flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#5C564E]">
+                    <span className="w-2 h-2 rounded-full bg-[#00A8C6]" />
+                    <span>Live Check-In · Saturday 06:30 AM Cohort</span>
+                  </div>
+                  <h2 className="font-hero-display text-2xl sm:text-3xl text-[#1A1816]">
+                    {nextCohort.title}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#5C564E]">
+                    {nextCohort.venue} — Tap Check In as guests arrive at the meeting point.
+                  </p>
+                </div>
+
+                {/* Warm Sunlit Progress Tile */}
+                <div className="min-w-[220px] sm:min-w-[260px] space-y-2 p-5 rounded-[24px] bg-[#F7E7C8]">
+                  <div className="flex justify-between text-xs font-bold text-[#1A1816]">
+                    <span>Checked In</span>
+                    <span className="tabular-nums">
+                      {checkedCount} of {attendees.length} ({checkInPercentage}%)
+                    </span>
+                  </div>
+                  <div className="w-full bg-white h-2.5 rounded-full overflow-hidden">
+                    <div
+                      className="bg-[#00A8C6] h-full rounded-full transition-all duration-300"
+                      style={{ width: `${checkInPercentage}%` }}
+                    />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#5C564E] block">
+                    {awaitingCount} {awaitingCount === 1 ? 'guest' : 'guests'} yet to arrive
+                  </span>
+                </div>
+              </div>
+
+              {/* Filter & Search Toolbar */}
+              <div className="bg-[#EFECE6] rounded-[24px] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="inline-flex items-center gap-1 bg-white p-1.5 rounded-full self-start">
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter('all')}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                      statusFilter === 'all'
+                        ? 'bg-[#1A1816] text-white'
+                        : 'text-[#5C564E] hover:text-[#1A1816]'
+                    }`}
+                  >
+                    All ({attendees.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter('checked_in')}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                      statusFilter === 'checked_in'
+                        ? 'bg-[#00A8C6] text-white'
+                        : 'text-[#5C564E] hover:text-[#1A1816]'
+                    }`}
+                  >
+                    Checked In ({checkedCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter('awaiting')}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                      statusFilter === 'awaiting'
+                        ? 'bg-[#F7E7C8] text-[#1A1816]'
+                        : 'text-[#5C564E] hover:text-[#1A1816]'
+                    }`}
+                  >
+                    Awaiting ({awaitingCount})
+                  </button>
+                </div>
+
+                <div className="relative w-full sm:w-80">
+                  <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#5C564E]" />
+                  <input
+                    type="text"
+                    placeholder="Search attendee, booking ref, or phone..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white border border-transparent focus:border-[#1A1816]/30 focus:outline-none text-xs text-[#1A1816] transition-colors"
+                  />
+                </div>
+              </div>
+
+              {/* Attendee Borderless Row Cards (Zero Spreadsheet Grid) */}
+              <div className="rounded-[28px] bg-[#EFECE6]/70 p-3 sm:p-4">
+                <div className="hidden lg:grid grid-cols-12 gap-4 px-5 pb-3 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#5C564E]">
+                  <div className="col-span-1">Pass</div>
+                  <div className="col-span-4">Attendee</div>
+                  <div className="col-span-2">Booking Ref</div>
+                  <div className="col-span-2">Contact</div>
+                  <div className="col-span-2">Arrival Status</div>
+                  <div className="col-span-1 text-right">Action</div>
+                </div>
+
+                <div>
                   {filteredAttendees.map((att) => {
                     const initials = att.name
                       .split(' ')
@@ -533,126 +656,120 @@ export const OrganizerDashboardPage = ({ onViewChange, onSelectExperience }) => 
                       .slice(0, 2);
 
                     return (
-                      <tr
+                      <div
                         key={att.id}
-                        className={`transition-colors duration-150 ${att.checkedIn ? 'bg-[#FCFDFB] hover:bg-[#F6FAF7]' : 'hover:bg-[#F8FAFC]'
-                          }`}
+                        className="bg-white rounded-[20px] px-5 py-4 mb-2.5 last:mb-0 hover:bg-[#FAF9F6] transition-colors grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center"
                       >
-                        {/* Seat Number */}
-                        <td className="py-4 px-5">
-                          <span className="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] font-black text-xs text-[#0F172A] tabular-nums">
+                        <div className="lg:col-span-1">
+                          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#EFECE6] font-bold text-xs text-[#1A1816] tabular-nums">
                             #{att.seatNumber}
                           </span>
-                        </td>
+                        </div>
 
-                        {/* Attendee Info */}
-                        <td className="py-4 px-5">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-[#0F172A] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
-                              {initials}
-                            </div>
-                            <div>
-                              <div className="font-extrabold text-sm text-[#0F172A]">{att.name}</div>
-                              <div className="text-[11px] text-[#64748B] flex items-center gap-1">
-                                <Mail className="w-3 h-3 text-[#64748B]" />
-                                {att.email}
-                              </div>
+                        <div className="lg:col-span-4 flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-[#1A1816] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                            {initials}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-[#1A1816] truncate">{att.name}</div>
+                            <div className="text-[11px] text-[#5C564E] flex items-center gap-1 truncate">
+                              <Mail className="w-3 h-3 shrink-0" />
+                              <span className="truncate">{att.email}</span>
                             </div>
                           </div>
-                        </td>
+                        </div>
 
-                        {/* Booking Ref */}
-                        <td className="py-4 px-5">
+                        <div className="lg:col-span-2">
                           <button
                             type="button"
                             onClick={() => copyBookingId(att.bookingId)}
-                            className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] px-2.5 py-1 rounded-lg border border-[#E2E8F0] hover:border-[#CCC8BD] transition-colors"
+                            className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#1A1816] bg-[#FAF9F6] hover:bg-[#EFECE6] px-3 py-1 rounded-full transition-colors"
                             title="Click to copy booking reference"
                           >
                             <span>{att.bookingId}</span>
                             {copiedId === att.bookingId ? (
-                              <Check className="w-3 h-3 text-[#10B981]" />
+                              <Check className="w-3 h-3 text-[#00A8C6]" />
                             ) : (
-                              <Copy className="w-3 h-3 text-[#64748B]" />
+                              <Copy className="w-3 h-3 text-[#5C564E]" />
                             )}
                           </button>
-                        </td>
+                        </div>
 
-                        {/* Phone Contact */}
-                        <td className="py-4 px-5">
+                        <div className="lg:col-span-2">
                           <a
                             href={`tel:${att.phone}`}
-                            className="inline-flex items-center gap-1.5 text-xs text-[#475569] hover:text-[#06B6D4] transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs text-[#5C564E] hover:text-[#1A1816] transition-colors"
                           >
-                            <Phone className="w-3 h-3 text-[#64748B]" />
+                            <Phone className="w-3 h-3" />
                             <span className="tabular-nums font-medium">{att.phone}</span>
                           </a>
-                        </td>
+                        </div>
 
-                        {/* Status Badge */}
-                        <td className="py-4 px-5">
+                        <div className="lg:col-span-2">
                           {att.checkedIn ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECF6F0] text-[#24543C] font-semibold text-xs border border-[#C6E2D2] shadow-2xs">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E0F2FE] text-[#0891B2] font-bold text-xs">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#00A8C6]" />
                               Checked In ({att.checkInTime})
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-[#475569] font-semibold text-xs border border-[#E2E8F0] shadow-2xs">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#A8A49A]"></span>
-                              Awaiting Arrival
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7E7C8] text-[#1A1816] font-semibold text-xs">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#5C564E]" />
+                              Awaiting
                             </span>
                           )}
-                        </td>
+                        </div>
 
-                        {/* Action Toggle */}
-                        <td className="py-4 px-5 text-right">
-                          <Button
-                            variant={att.checkedIn ? 'secondary' : 'primary'}
-                            size="sm"
+                        <div className="lg:col-span-1 flex lg:justify-end">
+                          <button
+                            type="button"
                             onClick={() => toggleCheckIn(att.id)}
-                            className={`font-bold transition-transform active:scale-95 ${att.checkedIn
-                              ? 'text-[#64748B] hover:text-[#0F172A]'
-                              : 'bg-[#10B981] hover:bg-[#234D37] text-white border-transparent'
-                              }`}
+                            className={`px-4 py-2 rounded-full text-xs font-bold transition-colors ${
+                              att.checkedIn
+                                ? 'bg-[#EFECE6] text-[#5C564E] hover:text-[#1A1816]'
+                                : 'bg-[#1A1816] hover:bg-[#2C2825] text-white'
+                            }`}
                           >
-                            {att.checkedIn ? 'Undo' : 'Check In ✓'}
-                          </Button>
-                        </td>
-                      </tr>
+                            {att.checkedIn ? 'Undo' : 'Check In'}
+                          </button>
+                        </div>
+                      </div>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Waitlist Queue Callout */}
-          <div className="p-5 rounded-3xl bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-            <div className="flex items-start sm:items-center gap-3.5">
-              <div className="w-10 h-10 rounded-2xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0 shadow-2xs">
-                <Users className="w-5 h-5 text-[#475569]" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-sm text-[#0F172A]">Waitlist Queue (2 Guests in line)</span>
-                  <Badge variant="default" size="sm">Auto-Promote Active</Badge>
                 </div>
-                <span className="text-xs text-[#64748B]">
-                  Sneha Joshi (#1) and Vikram Patil (#2) receive automated SMS notification the moment a spot is freed.
-                </span>
               </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs font-bold text-[#0F172A]"
-            >
-              Manage Waitlist →
-            </Button>
-          </div>
-        </motion.div>
-      )}
+
+              {/* Waitlist Queue Callout */}
+              <div className="p-6 rounded-[24px] bg-[#F7E7C8] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-[#1A1816] shrink-0">
+                    <Users className="w-4 h-4 text-[#1A1816]" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-sm text-[#1A1816]">
+                        Waitlist Queue ({MOCK_ORGANIZER_DATA.waitlist.length} Guests waiting)
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-white text-[10px] font-bold text-[#1A1816]">
+                        Auto-Notify Ready
+                      </span>
+                    </div>
+                    <span className="text-xs text-[#5C564E]">
+                      Sneha Joshi (#1) and Vikram Patil (#2) are next in line if a pass becomes available.
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onViewChange?.('manage-sessions')}
+                  className="self-start sm:self-center px-5 py-2.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-xs font-bold text-white transition-colors"
+                >
+                  Manage Sessions →
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
-

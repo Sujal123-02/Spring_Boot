@@ -9,56 +9,56 @@ export const CATEGORIES = [
   {
     id: 'boardgames',
     name: 'Board Games & Socials',
-    photo: 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=160&q=80',
+    photo: '/media/exp-boardgames.jpg',
     conversionScore: '96% Repeat',
     conversionRank: 1
   },
   {
     id: 'sports',
     name: 'Pickleball & Sports',
-    photo: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=160&q=80',
+    photo: '/media/exp-turf-sports.jpg',
     conversionScore: '92% Demand',
     conversionRank: 2
   },
   {
     id: 'coffee',
     name: 'Coffee & Walks',
-    photo: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=160&q=80',
+    photo: '/media/exp-coffee-walk.jpg',
     conversionScore: '89% Weekend',
     conversionRank: 3
   },
   {
     id: 'crafts',
     name: 'Pottery & Crafts',
-    photo: 'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=160&q=80',
+    photo: '/media/exp-pottery.jpg',
     conversionScore: '87% Creative',
     conversionRank: 4
   },
   {
     id: 'outdoors',
     name: 'Hiking & Treks',
-    photo: 'https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=160&q=80',
+    photo: '/media/exp-trek.jpg',
     conversionScore: '84% Adventure',
     conversionRank: 5
   },
   {
     id: 'food',
     name: 'Tasting & Bakes',
-    photo: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=160&q=80',
+    photo: '/media/hero-poster.jpg',
     conversionScore: '82% Heritage',
     conversionRank: 6
   },
   {
     id: 'photography',
     name: 'Photo Walks',
-    photo: 'https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&w=160&q=80',
+    photo: '/media/exp-photowalk.jpg',
     conversionScore: '78% Hobby',
     conversionRank: 7
   },
   {
     id: 'wellness',
     name: 'Yoga & Breathwork',
-    photo: 'https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=160&q=80',
+    photo: '/media/host-community.jpg',
     conversionScore: '76% Wellness',
     conversionRank: 8
   }
@@ -96,9 +96,9 @@ export const EXPERIENCES = [
       badge: 'Superhost'
     },
     images: [
-      'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1606167668584-78701c57f13d?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=600&q=80'
+      '/media/exp-boardgames.jpg',
+      '/media/hero-poster.jpg',
+      '/media/exp-coffee-walk.jpg'
     ],
     urgencyBadge: 'Solo-Friendly Table',
     sessions: [
@@ -207,11 +207,11 @@ Enjoy handcrafted pour-overs, artisanal Italian gelato cups, and meet fellow Pun
       badge: 'Superhost'
     },
     images: [
-      'https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80'
+      '/media/exp-trek.jpg',
+      '/media/exp-coffee-walk.jpg',
+      '/media/hero-poster.jpg',
+      '/media/host-community.jpg',
+      '/media/exp-photowalk.jpg'
     ],
     urgencyBadge: 'Small Cohort (10 Max)',
     sessions: [
@@ -341,9 +341,9 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       badge: 'Superhost'
     },
     images: [
-      'https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=600&q=80'
+      '/media/exp-photowalk.jpg',
+      '/media/exp-coffee-walk.jpg',
+      '/media/host-community.jpg'
     ],
     urgencyBadge: 'Dawn Departure',
     sessions: [
@@ -405,9 +405,9 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       badge: 'Master Host'
     },
     images: [
-      'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=600&q=80'
+      '/media/exp-pottery.jpg',
+      '/media/host-community.jpg',
+      '/media/exp-coffee-walk.jpg'
     ],
     urgencyBadge: 'Intimate Atelier',
     sessions: [
@@ -468,9 +468,9 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       badge: 'Superhost'
     },
     images: [
-      'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=600&q=80'
+      '/media/exp-trek.jpg',
+      '/media/host-community.jpg',
+      '/media/exp-photowalk.jpg'
     ],
     urgencyBadge: 'Weekend Favorite',
     sessions: [
@@ -532,8 +532,8 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       badge: 'Superhost'
     },
     images: [
-      'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=600&q=80'
+      '/media/exp-turf-sports.jpg',
+      '/media/exp-boardgames.jpg'
     ],
     urgencyBadge: 'Social Rotating Doubles',
     sessions: [
@@ -594,9 +594,9 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       badge: 'Master Host'
     },
     images: [
-      'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=600&q=80'
+      '/media/exp-coffee-walk.jpg',
+      '/media/exp-photowalk.jpg',
+      '/media/hero-poster.jpg'
     ],
     urgencyBadge: 'Cultural Pick',
     sessions: [

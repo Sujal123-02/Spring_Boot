@@ -1,453 +1,538 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, ShieldCheck, Users, Award, Star, Sparkles, MapPin, Coffee, Compass } from 'lucide-react';
-import { motion, useInView, useMotionValue, useTransform, animate } from 'framer-motion';
-import { SearchBar } from '../components/SearchBar';
-import { CategoryBar } from '../components/CategoryBar';
-import { ExperienceCard } from '../components/ExperienceCard';
-import { Button } from '../components/Button';
-import { ShimmerButton } from '../components/watermelon/ShimmerButton';
+import React from 'react';
+import { ArrowRight, ShieldCheck, Users, Sparkles, Compass, CheckCircle2 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { EXPERIENCES } from '../data/mockData';
-import { staggerContainer, staggerItem, EASE_OUT_EXPO } from '../lib/motion';
+import { EASE_OUT_EXPO } from '../lib/motion';
 
-/** Animated count-up number using Framer Motion */
-function CountUp({ to, duration = 1.4, decimals = 0, prefix = '', suffix = '' }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-40px' });
-  const motionVal = useMotionValue(0);
-  const [display, setDisplay] = useState('0');
+const MARQUEE_ROW_ONE = [
+  {
+    expId: 'exp-1',
+    title: 'Sunrise Bouldering',
+    tag: 'Sat · 06:30 AM · ARAI Hills',
+    image: '/media/exp-trek.jpg',
+  },
+  {
+    expId: 'exp-bg',
+    title: 'KP Board Game Social',
+    tag: 'Sat · 06:00 PM · Koregaon Park',
+    image: '/media/exp-boardgames.jpg',
+  },
+  {
+    expId: 'exp-3',
+    title: 'Terracotta Pottery',
+    tag: 'Sun · 10:30 AM · Aundh Studio',
+    image: '/media/exp-pottery.jpg',
+  },
+  {
+    expId: 'exp-4',
+    title: 'Mulshi Kayak & Jam',
+    tag: 'Sun · 04:00 PM · Mulshi Lake',
+    image: '/media/hero-poster.jpg',
+  },
+];
 
-  useEffect(() => {
-    if (!inView) return;
-    const controls = animate(motionVal, to, {
-      duration,
-      ease: [0.33, 1, 0.68, 1],
-      onUpdate: (v) => setDisplay(decimals > 0 ? v.toFixed(decimals) : Math.round(v).toString()),
-    });
-    return controls.stop;
-  }, [inView, to, duration, decimals, motionVal]);
+const MARQUEE_ROW_TWO = [
+  {
+    expId: 'exp-5',
+    title: 'Baner Sunset Pickleball',
+    tag: 'Sat · 05:00 PM · Baner Courts',
+    image: '/media/exp-turf-sports.jpg',
+  },
+  {
+    expId: 'exp-2',
+    title: 'Pashan Birding',
+    tag: 'Sun · 06:15 AM · Pashan Lake',
+    image: '/media/exp-photowalk.jpg',
+  },
+  {
+    expId: 'exp-6',
+    title: 'Pour-Over & Heritage Walk',
+    tag: 'Sat · 07:30 AM · Kasba Peth',
+    image: '/media/exp-coffee-walk.jpg',
+  },
+  {
+    expId: 'exp-1',
+    title: 'Local Supper & Story Circle',
+    tag: 'Sun · 07:00 PM · Bandra West',
+    image: '/media/host-community.jpg',
+  },
+];
 
-  return (
-    <span ref={ref} className="tabular-nums">
-      {prefix}{display}{suffix}
-    </span>
-  );
-}
+const STEPS = [
+  {
+    num: '01',
+    title: 'Pick your vibe',
+    copy: 'Browse curated Saturday & Sunday cohorts in Pune & Mumbai—from pottery studios to sunrise bouldering.',
+  },
+  {
+    num: '02',
+    title: 'Grab a pass',
+    copy: 'Zero-scalp fair pricing, capped at 8–14 guests so every circle stays warm and personal.',
+  },
+  {
+    num: '03',
+    title: 'Show up solo or with friends',
+    copy: 'Hosts break the ice in the first 5 minutes so you belong from the moment you arrive.',
+  },
+];
+
+const EXPERIENCE_PILLARS = [
+  {
+    tag: '8–12 Guests · Icebreaker-Led',
+    category: 'Neighborhood Tables',
+    title: 'Board Games & Socials',
+    copy: 'Strategy games, supper tables, and evening mixers set inside neighborhood cafés so conversation flows naturally.',
+    image: '/media/exp-boardgames.jpg',
+  },
+  {
+    tag: '8–14 Guests · Gear Provided',
+    category: 'Outdoors & Courts',
+    title: 'Sunrise Trails & Sports',
+    copy: 'Early morning ridge climbs, beginner pickleball rallies, and lake paddles led by local outdoor enthusiasts.',
+    image: '/media/exp-trek.jpg',
+  },
+  {
+    tag: '8–10 Guests · Beginner Friendly',
+    category: 'Tactile Workshops',
+    title: 'Slow Craft & Coffee Labs',
+    copy: 'Unhurried wheel pottery mornings and small-batch pour-over tasting flights designed for learning with your hands.',
+    image: '/media/exp-pottery.jpg',
+  },
+];
 
 export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EXPERIENCES }) => {
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const resolveExperience = (expId, fallbackIdx = 0) =>
+    experiences.find((item) => item.id === expId) || experiences[fallbackIdx] || EXPERIENCES[0];
 
-  const filteredExperiences = selectedCategory === 'all'
-    ? experiences
-    : experiences.filter((exp) => exp.category === selectedCategory);
+  const renderMarqueeCard = (card, keyPrefix, idx) => {
+    const targetExp = resolveExperience(card.expId, idx);
+    return (
+      <button
+        key={`${keyPrefix}-${idx}`}
+        type="button"
+        onClick={() => onSelectExperience?.(targetExp)}
+        className="group/card relative w-[290px] sm:w-[330px] lg:w-[360px] shrink-0 aspect-[16/10] rounded-2xl overflow-hidden ring-1 ring-[#1A1816]/10 bg-[#1A1816] text-left focus:outline-none"
+      >
+        <img
+          src={card.image}
+          alt={card.title}
+          loading="eager"
+          className="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500 ease-out"
+        />
+        {/* Bottom-only scrim so faces stay bright while title pops at full contrast */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-black/80 via-black/35 to-transparent"
+        />
+        <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
+          <div className="space-y-0.5 min-w-0">
+            <span className="block text-[11px] font-medium uppercase tracking-wider text-white/85 truncate">
+              {card.tag}
+            </span>
+            <span className="block font-display text-base sm:text-lg font-extrabold text-white leading-tight truncate">
+              {card.title}
+            </span>
+          </div>
+          <span className="w-8 h-8 rounded-full bg-[#1A1816]/75 border border-white/25 text-white flex items-center justify-center shrink-0 group-hover/card:bg-[#0891B2] group-hover/card:border-[#0891B2] transition-colors duration-200">
+            <ArrowRight className="w-4 h-4 group-hover/card:translate-x-0.5 transition-transform duration-150" />
+          </span>
+        </div>
+      </button>
+    );
+  };
 
   return (
-    <div className="space-y-16 sm:space-y-24">
-      {/* HERO SECTION — Dribbble-Grade Atmospheric Composition */}
-      <section className="relative pt-10 sm:pt-16 pb-12 sm:pb-16 overflow-hidden">
-        {/* Left Floating Experience Capsule (Dribbble-Style Hero Framing with Interactive Hover Lift) */}
-        {experiences[0] && (
-          <div className="hidden xl:block absolute left-3 2xl:left-10 top-16 z-20 select-none hero-float-left">
-            <div
-              onClick={() => onSelectExperience(experiences[0])}
-              className="w-60 p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-[0_12px_32px_rgba(26,25,23,0.08)] hover:shadow-[0_24px_48px_rgba(28,25,23,0.18)] hover:border-[#06B6D4]/50 transition-all duration-300 ease-out cursor-pointer hover:scale-105 hover:-translate-y-2 group"
-            >
-              <div className="relative aspect-[16/10] rounded-xl overflow-hidden mb-2 bg-[#F1F5F9]">
-                <img
-                  src={experiences[0].images[0]}
-                  alt={experiences[0].title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                />
-                <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-md bg-black/60 backdrop-blur-xs text-[10px] font-semibold text-white">
-                  Sat • 06:30 AM
-                </span>
-              </div>
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block group-hover:text-[#06B6D4] transition-colors">
-                  {experiences[0].categoryLabel}
-                </span>
-                <h4 className="font-bold text-xs text-[#0F172A] line-clamp-1 leading-snug group-hover:text-[#06B6D4] transition-colors">
-                  {experiences[0].title}
-                </h4>
-                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#F1F5F9] text-[#64748B]">
-                  <span>Pune Local</span>
-                  <span className="font-bold text-[#0F172A]">₹{experiences[0].price}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Right Floating Experience Capsule (Dribbble-Style Hero Framing with Interactive Hover Lift) */}
-        {experiences[2] && (
-          <div className="hidden xl:block absolute right-3 2xl:right-10 top-24 z-20 select-none hero-float-right">
-            <div
-              onClick={() => onSelectExperience(experiences[2])}
-              className="w-60 p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-[0_12px_32px_rgba(26,25,23,0.08)] hover:shadow-[0_24px_48px_rgba(28,25,23,0.18)] hover:border-[#06B6D4]/50 transition-all duration-300 ease-out cursor-pointer hover:scale-105 hover:-translate-y-2 group"
-            >
-              <div className="relative aspect-[16/10] rounded-xl overflow-hidden mb-2 bg-[#F1F5F9]">
-                <img
-                  src={experiences[2].images[0]}
-                  alt={experiences[2].title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                />
-                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-xs text-[10px] font-bold text-white flex items-center gap-1">
-                  <Star className="w-2.5 h-2.5 fill-[#D97706] text-[#D97706]" />
-                  ★ 4.98
-                </span>
-              </div>
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#F97316] block block group-hover:text-[#EA580C] transition-colors">
-                  {experiences[2].categoryLabel}
-                </span>
-                <h4 className="font-bold text-xs text-[#0F172A] line-clamp-1 leading-snug group-hover:text-[#06B6D4] transition-colors">
-                  {experiences[2].title}
-                </h4>
-                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#F1F5F9] text-[#64748B]">
-                  <span>Artisan Cohort</span>
-                  <span className="font-bold text-[#0F172A]">₹{experiences[2].price}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 relative z-10">
-          <div className="max-w-3xl mx-auto text-center space-y-5 sm:space-y-6">
-
-            {/* Live Status Pill with Mini Host Avatar Stack */}
+    <div className="w-full overflow-x-hidden">
+      {/* ===================================================================== */}
+      {/* SECTION 1: WARM PRINT-EDITORIAL HERO (#F7E7C8) + FULL-BLEED MARQUEE   */}
+      {/* ===================================================================== */}
+      <section className="bg-[#F7E7C8] border-b border-[#1A1816]/10 min-h-[calc(100svh-68px)] flex flex-col justify-between pt-4 md:pt-6 pb-5 overflow-hidden">
+        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12">
+          {/* Top Half: Wide 7 / 5 12-Col Split */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
+            {/* Left Column (7 cols) */}
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.05, ease: EASE_OUT_EXPO }}
-              className="flex justify-center"
+              transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
+              className="lg:col-span-7"
             >
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-xs text-xs font-semibold text-[#0F172A] hover:border-[#CCC8BD] transition-colors duration-150">
-                <div className="flex -space-x-1.5 items-center">
-                  <img
-                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80"
-                    alt="Host"
-                    className="w-4 h-4 rounded-full border border-white object-cover"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&q=80"
-                    alt="Host"
-                    className="w-4 h-4 rounded-full border border-white object-cover"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&q=80"
-                    alt="Host"
-                    className="w-4 h-4 rounded-full border border-white object-cover"
-                  />
-                </div>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#F97316] animate-pulse"></span>
-                <span>6 weekend hangouts live in Pune & Mumbai</span>
-                <span className="text-[#64748B] font-normal">• Come solo, leave with friends</span>
+              {/* Clean Unboxed Editorial Eyebrow (No Square Marker) */}
+              <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[#5C564E]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0891B2] shrink-0" />
+                <span>THIS SATURDAY &amp; SUNDAY · PUNE &amp; MUMBAI</span>
               </div>
+
+              <h1 className="mt-3.5 font-hero-display text-[clamp(3.3rem,5.7vw,5.65rem)] tracking-[-0.04em] leading-[0.95] text-[#1A1816]">
+                Real weekends
+                <br />
+                with real people,
+                <br />
+                <span className="text-[#0891B2]">every Sat &amp; Sun.</span>
+              </h1>
             </motion.div>
 
-            {/* Headline */}
-            <motion.h1
-              initial={{ opacity: 0, y: 22 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.15, ease: EASE_OUT_EXPO }}
-              className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#1E293B] tracking-[-0.03em] leading-[1.12]"
-            >
-              Break the routine.<br />
-              <span className="text-[#06B6D4]">Make real weekend memories.</span>
-            </motion.h1>
-
-            {/* Description */}
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.25, ease: EASE_OUT_EXPO }}
-              className="text-sm sm:text-lg text-[#475569] max-w-2xl mx-auto leading-relaxed"
-            >
-              Skip crowded malls and endless scrolling. Join warm, small-group board game nights, sunrise treks, pour-over coffee labs, and pottery socials led by friendly locals.
-            </motion.p>
-
-            {/* Universal Search Bar */}
+            {/* Right Column (5 cols — bottom-aligned to headline baseline) */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.35, ease: EASE_OUT_EXPO }}
-              className="pt-3 sm:pt-4 flex justify-center"
+              transition={{ duration: 0.45, delay: 0.06, ease: EASE_OUT_EXPO }}
+              className="lg:col-span-5 flex flex-col justify-end space-y-6"
             >
-              <SearchBar onSearch={() => onViewChange('discover')} />
-            </motion.div>
+              <p className="text-[18px] lg:text-[19px] font-medium leading-[1.4] text-[#1A1816] max-w-lg">
+                Small-group board game nights, sunrise bouldering, pottery socials, and pour-over coffee labs hosted by vetted locals.
+              </p>
 
-            {/* Trust Metrics Ribbon with Watermelon CountUp */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.45, ease: EASE_OUT_EXPO }}
-              className="pt-4 sm:pt-6 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs text-[#64748B] font-medium"
-            >
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#10B981]" />
-                <span className="font-bold text-[#0F172A]"><CountUp to={100} suffix="%" /></span> Vetted Local Hosts
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#06B6D4]" />
-                Capped Groups (Max <span className="font-bold text-[#0F172A]"><CountUp to={12} /></span> Guests)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-[#D97706]" />
-                <span className="font-bold text-[#0F172A]"><CountUp to={4.95} decimals={2} /></span> Avg Guest Score
-              </span>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* CATEGORY BAR — Clean Sticky Positioning */}
-      <section className="relative z-20">
-        <CategoryBar
-          selectedCategory={selectedCategory}
-          onSelectCategory={(id) => setSelectedCategory(id)}
-        />
-      </section>
-
-      {/* TRENDING EXPERIENCES SECTION */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
-          className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-8 gap-4"
-        >
-          <div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF7ED] border border-[#FED7AA] text-[11px] font-bold uppercase tracking-wider text-[#EA580C] mb-2">
-              <Sparkles className="w-3 h-3" /> Popular This Weekend
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1E293B] tracking-tight">
-              Trending for this Saturday & Sunday
-            </h2>
-            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-              {selectedCategory === 'all'
-                ? 'Top-rated experiences with verified local hosts in Pune.'
-                : `Showing top ${filteredExperiences.length} curated sessions in this category.`}
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onViewChange('discover')}
-            className="text-[#0F172A] hover:text-[#475569] font-semibold"
-          >
-            Explore all 34 activities <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
-        </motion.div>
-
-        {/* Experience Cards Grid with Fluid Staggered Scroll-Reveal */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-          {filteredExperiences.length > 0 ? (
-            filteredExperiences.slice(0, 6).map((exp, idx) => (
-              <motion.div
-                key={exp.id}
-                initial={{ opacity: 0, y: 32 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.12 }}
-                transition={{
-                  duration: 0.55,
-                  delay: (idx % 3) * 0.1,
-                  ease: EASE_OUT_EXPO
-                }}
-                className="h-full flex flex-col"
-              >
-                <ExperienceCard
-                  experience={exp}
-                  onSelect={onSelectExperience}
-                />
-              </motion.div>
-            ))
-          ) : (
-            <div className="col-span-full text-center py-12 bg-white rounded-2xl border border-[#E2E8F0] space-y-3">
-              <p className="text-sm font-semibold text-[#0F172A]">No sessions scheduled for this category yet</p>
               <button
                 type="button"
-                onClick={() => setSelectedCategory('all')}
-                className="text-xs font-bold text-[#06B6D4] hover:underline"
+                onClick={() => onViewChange?.('discover')}
+                className="group w-full max-w-[390px] h-[68px] lg:h-[74px] rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white flex items-center justify-between pl-8 pr-2.5 transition-colors duration-200"
               >
-                View all activities
+                <span className="text-[18px] font-semibold">Explore this weekend</span>
+                <span className="w-[52px] h-[52px] lg:w-[56px] lg:h-[56px] rounded-full bg-[#F7E7C8] text-[#1A1816] flex items-center justify-center shrink-0">
+                  <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform duration-200" />
+                </span>
               </button>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Bottom Half: Tightly Pulled-Up Edge-to-Edge Dual-Row Visual Marquee */}
+        <div className="w-full overflow-hidden space-y-3.5 mt-8 md:mt-10">
+          <div className="marquee-row w-full overflow-hidden">
+            <div className="marquee-track-left gap-4">
+              {MARQUEE_ROW_ONE.map((card, i) => renderMarqueeCard(card, 'r1-a', i))}
+              {MARQUEE_ROW_ONE.map((card, i) => renderMarqueeCard(card, 'r1-b', i))}
             </div>
-          )}
+          </div>
+
+          <div className="marquee-row w-full overflow-hidden">
+            <div className="marquee-track-right gap-4">
+              {MARQUEE_ROW_TWO.map((card, i) => renderMarqueeCard(card, 'r2-a', i))}
+              {MARQUEE_ROW_TWO.map((card, i) => renderMarqueeCard(card, 'r2-b', i))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* CURATED EDITORIAL COLLECTION - High-Craft Magazine Spotlight */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 36 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
-          className="rounded-3xl bg-[#F8FAFC]/95 backdrop-blur-md border border-[#E2E8F0] shadow-[0_8px_32px_rgba(28,25,23,0.06)] p-6 sm:p-10 lg:p-12 overflow-hidden"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column: Rich Editorial Storytelling */}
-            <div className="lg:col-span-7 space-y-5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F97316] text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
-                  <Sparkles className="w-3 h-3 text-white" />
-                  Featured Hangout
-                </span>
-                <span className="text-xs font-bold text-[#64748B]">
-                  Outdoor Adventure • ★ 4.96 (42 verified reviews)
+      {/* ===================================================================== */}
+      {/* SECTION 2: DAY-1 PROMISE STRIP                                        */}
+      {/* ===================================================================== */}
+      <section className="bg-[#FAF9F6] border-b border-[#E5DDD0]">
+        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 py-5 sm:py-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5C564E] shrink-0">
+              Our Promise
+            </span>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs sm:text-sm font-bold text-[#1A1816]">
+              <span className="inline-flex items-center gap-2">
+                <Compass className="w-4 h-4 text-[#5C564E]" />
+                Pune &amp; Mumbai
+              </span>
+              <span className="text-[#1A1816]/20 hidden sm:inline">•</span>
+              <span className="inline-flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#5C564E]" />
+                Small Groups (8–14)
+              </span>
+              <span className="text-[#1A1816]/20 hidden sm:inline">•</span>
+              <span className="inline-flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#5C564E]" />
+                Vetted Local Hosts
+              </span>
+              <span className="text-[#1A1816]/20 hidden sm:inline">•</span>
+              <span className="inline-flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#5C564E]" />
+                Zero-Scalp Fair Pricing
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* SECTION 3: THE WEEKEND STANDARD — WARM EDITORIAL 12-COL BENTO GRID    */}
+      {/* ===================================================================== */}
+      <section className="bg-[#FAF9F6] py-12 md:py-16">
+        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#5C564E]">
+                Why Weekend
+              </span>
+              <h2 className="font-hero-display text-3xl sm:text-5xl text-[#1A1816]">
+                The Weekend Standard<span className="text-[#0891B2]">.</span>
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onViewChange?.('discover')}
+              className="self-start sm:self-auto inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs sm:text-sm font-bold transition-colors duration-200 group"
+            >
+              <span>Browse Discover</span>
+              <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-0.5 transition-transform duration-150" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Card 01: Full-Bleed Sunlit Photo Feature (6 cols) */}
+            <div className="lg:col-span-6 min-h-[380px] lg:min-h-[420px] rounded-[28px] overflow-hidden relative group bg-[#1A1816] hover:-translate-y-1 transition-transform duration-300">
+              <img
+                src="/media/exp-boardgames.jpg"
+                alt="Solo guests connecting over a neighborhood board game table"
+                loading="lazy"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-[#1A1816]/85 via-[#1A1816]/40 to-transparent"
+              />
+
+              {/* Subtle Translucent Dark-Charcoal Eyebrow Pill (Zero Cyan Dot) */}
+              <div className="absolute top-5 left-5">
+                <span className="inline-block px-3.5 py-1.5 rounded-full bg-black/45 backdrop-blur-sm text-[11px] font-bold uppercase tracking-[0.12em] text-white">
+                  01 / Built for Solo Arrivals
                 </span>
               </div>
 
-              <div className="space-y-2.5">
-                <h3 className="text-2xl sm:text-4xl font-black text-[#0F172A] tracking-tight leading-tight">
-                  Sunrise Bouldering & Araku Chemex Pour-Over Lab
+              {/* Bottom-Left Narrative & Calm Matching Chips */}
+              <div className="absolute bottom-6 left-6 right-6 space-y-3">
+                <h3 className="font-hero-display text-2xl sm:text-3xl text-white lg:whitespace-nowrap">
+                  Solo-Friendly by Design
                 </h3>
-                <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
-                  Scale the Sahyadri volcanic rock formations at dawn with expert spotters, then hand-grind single-estate Araku beans under a 100-year-old banyan tree. No climbing experience needed.
+                <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-lg">
+                  Showing up alone feels natural, with host-led icebreakers in the first 5 minutes.
                 </p>
-              </div>
-
-              {/* Curated Inclusions - Professional Vector Badges (No raw emojis) */}
-              <div className="flex flex-wrap gap-2 text-xs">
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] font-semibold text-[#0F172A] shadow-2xs">
-                  <Compass className="w-3.5 h-3.5 text-[#06B6D4]" />
-                  Shoes & Crash Pads Included
-                </span>
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] font-semibold text-[#0F172A] shadow-2xs">
-                  <Coffee className="w-3.5 h-3.5 text-[#B45309]" />
-                  Chemex Brew Lab & Warm Poha
-                </span>
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] font-semibold text-[#0F172A] shadow-2xs">
-                  <Users className="w-3.5 h-3.5 text-[#10B981]" />
-                  Small Cohort (Max 10)
-                </span>
-              </div>
-
-              {/* Host Attribution */}
-              <div className="flex items-center gap-3 pt-1 border-t border-[#EDE7DB]">
-                <img
-                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80"
-                  alt="Anand Kulkarni"
-                  className="w-10 h-10 rounded-full object-cover border border-[#E2E8F0] shadow-2xs"
-                />
-                <div>
-                  <div className="text-xs font-bold text-[#0F172A]">Led by Anand Kulkarni</div>
-                  <div className="text-[11px] text-[#64748B]">Certified Mountaineer & Q-Grader • 88 Cohorts Hosted</div>
-                </div>
-              </div>
-
-              {/* CTA Action Bar - Clean High-Craft Velvet Maroon & Beach Style */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <ShimmerButton
-                  variant="primary"
-                  size="md"
-                  onClick={() => onSelectExperience(EXPERIENCES.find(e => e.id === 'exp-1') || EXPERIENCES[0])}
-                  className="shadow-sm font-bold text-xs sm:text-sm"
-                >
-                  View Experience & Book — ₹799
-                </ShimmerButton>
-
-                {/* Verified Cohort Capacity Pill */}
-                <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-white border border-[#FED7AA] text-xs font-semibold text-[#1E293B] shadow-2xs">
-                  <span className="w-2 h-2 rounded-full bg-[#F97316] animate-pulse"></span>
-                  <span className="font-bold text-[#1E293B]">8 of 10 Going</span>
-                  <span className="text-[#CBD5E1]">•</span>
-                  <span className="text-[#EA580C] text-[11px] font-bold">Only 2 spots left!</span>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="px-3.5 py-1 rounded-full bg-white/90 text-xs font-semibold text-[#1A1816]">
+                    Icebreaker-led
+                  </span>
+                  <span className="px-3.5 py-1 rounded-full bg-white/90 text-xs font-semibold text-[#1A1816]">
+                    Zero cliques
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Right Column: Framed Photo Showcase — Perfectly Contained & Proportional */}
-            <div className="lg:col-span-5 w-full min-w-0">
-              <div className="relative rounded-2xl overflow-hidden border border-[#E2E8F0] shadow-md group aspect-[16/11] w-full min-w-0 bg-[#0F172A]">
-                <img
-                  src="https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=1000&q=80"
-                  alt="Climber on rock at sunrise"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
-
-                {/* Floating Overlay Badge: Date & Time - Safely Inset */}
-                <div className="absolute top-3.5 left-3.5 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/40 shadow-sm text-[11px] font-bold text-[#0F172A]">
-                  Saturday • 06:30 AM
+            {/* Right Column (6 cols — Two Warm Magazine-Style Cards) */}
+            <div className="lg:col-span-6 flex flex-col gap-5">
+              {/* Card 02: Clean Tactile Warm White Paper Card */}
+              <div className="bg-white rounded-[28px] p-7 lg:p-8 flex-1 flex flex-col justify-between gap-6 hover:-translate-y-1 transition-transform duration-300">
+                <div className="space-y-2.5">
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E]">
+                    02 / Capped Cohort Sizes
+                  </span>
+                  <h3 className="font-hero-display text-2xl sm:text-3xl text-[#1A1816] lg:whitespace-nowrap">
+                    Small Circles (8–14)
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#5C564E] leading-relaxed max-w-md">
+                    Strictly capped so every hangout stays warm, personal, and easy to join.
+                  </p>
                 </div>
 
-                {/* Bottom Bar: Safely Inset Frosted Glass Strip */}
-                <div className="absolute bottom-3 left-3 right-3 p-2.5 sm:p-3 rounded-xl bg-black/55 backdrop-blur-md border border-white/15 flex items-center justify-between text-white shadow-sm min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-bold truncate min-w-0 pr-2">
-                    <MapPin className="w-3.5 h-3.5 text-[#E8A5AF] shrink-0" />
-                    <span className="truncate">ARAI Hills Trailhead, Pune</span>
-                  </div>
-                  <span className="text-xs font-black text-white shrink-0 whitespace-nowrap">
-                    ₹799 <span className="font-normal text-[10px] text-white/80">/ pass</span>
+                {/* Editorial Typographic Visual */}
+                <div className="pt-4 border-t border-[#E5DDD0] flex items-baseline gap-3">
+                  <span className="font-hero-display text-4xl sm:text-5xl text-[#1A1816] leading-none">
+                    8–14
+                  </span>
+                  <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#5C564E]">
+                    guests max per cohort
+                  </span>
+                </div>
+              </div>
+
+              {/* Card 03: Warm Sand Card (#F7E7C8) */}
+              <div className="bg-[#F7E7C8] rounded-[28px] p-7 lg:p-8 flex-1 flex flex-col justify-between gap-6 hover:-translate-y-1 transition-transform duration-300">
+                <div className="space-y-2.5">
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E]">
+                    03 / Guaranteed Formats
+                  </span>
+                  <h3 className="font-hero-display text-2xl sm:text-3xl text-[#1A1816] lg:whitespace-nowrap">
+                    No Flaky Plans
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#5C564E] leading-relaxed max-w-md">
+                    Confirmed venues, vetted local hosts, and transparent passes. Just book and show up.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-3.5 py-1.5 rounded-full bg-white text-xs font-semibold text-[#1A1816]">
+                    Confirmed Venues
+                  </span>
+                  <span className="px-3.5 py-1.5 rounded-full bg-white text-xs font-semibold text-[#1A1816]">
+                    Vetted Hosts
+                  </span>
+                  <span className="px-3.5 py-1.5 rounded-full bg-white text-xs font-semibold text-[#1A1816]">
+                    Transparent Passes
                   </span>
                 </div>
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* COMMUNITY HOST SHOWCASE */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
-          className="text-center max-w-2xl mx-auto mb-12 space-y-2"
-        >
-          <span className="text-xs font-bold uppercase tracking-wider text-[#10B981]">
-            Verified Community
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
-            Led by passionate masters, not tour guides
-          </h2>
-          <p className="text-xs sm:text-sm text-[#64748B]">
-            Every Weekend host is vetted for safety, deep craft passion, and hospitality.
-          </p>
-        </motion.div>
+      {/* ===================================================================== */}
+      {/* SECTION 4: THREE STEPS AWAY FROM A BETTER WEEKEND — #FAF9F6           */}
+      {/* ===================================================================== */}
+      <section className="bg-[#FAF9F6] py-12 md:py-16 border-t border-[#E5DDD0]">
+        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+          <div className="max-w-2xl space-y-2.5">
+            <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#5C564E]">
+              How Weekend Works
+            </span>
+            <h2 className="font-hero-display text-3xl sm:text-5xl text-[#1A1816]">
+              Three steps away from a better weekend<span className="text-[#0891B2]">.</span>
+            </h2>
+          </div>
 
-        <motion.div
-          variants={staggerContainer(0.12)}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, amount: 0.15 }}
-          className="grid grid-cols-1 sm:grid-cols-3 gap-6"
-        >
-          {EXPERIENCES.slice(0, 3).map((exp) => (
-            <motion.div
-              key={exp.host.id}
-              variants={staggerItem}
-              className="bg-white p-6 rounded-2xl border border-[#E2E8F0] shadow-xs hover:border-[#06B6D4]/30 hover:shadow-md transition-all duration-300 space-y-4"
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {STEPS.map((step, idx) => (
+              <div
+                key={step.num}
+                className={`rounded-[28px] p-7 lg:p-8 space-y-3 ${
+                  idx === 1 ? 'bg-[#EFECE6]' : 'bg-white'
+                }`}
+              >
+                <span className="font-hero-display block text-5xl sm:text-6xl text-[#1A1816]/20">
+                  {step.num}
+                </span>
+                <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#1A1816]">
+                  {step.title}
+                </h3>
+                <p className="text-sm sm:text-base text-[#5C564E] leading-relaxed">
+                  {step.copy}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* SECTION 5: FOUNDING HOSTS SPOTLIGHT (#1A1816 Warm Charcoal)           */}
+      {/* ===================================================================== */}
+      <section className="bg-[#1A1816] text-[#FAF9F6] py-14 md:py-20">
+        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-bold uppercase tracking-[0.14em] text-[#E7D3B8]">
+                <Sparkles className="w-3.5 h-3.5 text-[#E7D3B8]" />
+                <span>Become a Founding Host</span>
+              </div>
+              <h2 className="font-hero-display text-3xl sm:text-5xl text-[#FAF9F6]">
+                Crafted by local enthusiasts, not tour guides<span className="text-[#0891B2]">.</span>
+              </h2>
+              <p className="text-sm sm:text-base text-[#C4BDB3] max-w-xl leading-relaxed">
+                Bring your craft, trail route, or board game table to small cohorts of curious locals across Pune &amp; Mumbai.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onViewChange?.('create-experience')}
+              className="self-start lg:self-auto inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#FAF9F6] hover:bg-[#F7E7C8] text-[#1A1816] text-xs sm:text-sm font-bold transition-colors duration-200 group shrink-0"
             >
-              <div className="flex items-center gap-3">
-                <img
-                  src={exp.host.avatar}
-                  alt={exp.host.name}
-                  className="w-12 h-12 rounded-xl object-cover border border-[#E2E8F0]"
-                />
-                <div>
-                  <h4 className="font-bold text-sm text-[#0F172A]">{exp.host.name}</h4>
-                  <p className="text-xs text-[#64748B]">{exp.host.title}</p>
+              <span>Become a Founding Host</span>
+              <ArrowRight className="w-4 h-4 text-[#1A1816] group-hover:translate-x-0.5 transition-transform duration-150" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {EXPERIENCE_PILLARS.map((pillar) => (
+                <div
+                  key={pillar.title}
+                  onClick={() => onViewChange?.('create-experience')}
+                  className="group cursor-pointer rounded-[28px] bg-[#24211E] hover:-translate-y-1 transition-all duration-300 ease-out overflow-hidden flex flex-col"
+                >
+                <div className="p-2.5 pb-0">
+                  <div className="relative aspect-[16/10] rounded-xl overflow-hidden bg-[#1A1816]">
+                    <img
+                      src={pillar.image}
+                      alt={pillar.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-black/75 via-black/30 to-transparent"
+                    />
+                    <span className="absolute bottom-3 left-3 text-[11px] font-semibold uppercase tracking-wider text-white/90">
+                      {pillar.tag}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-6 pt-5 space-y-2.5 flex-1 flex flex-col justify-between">
+                  <div className="space-y-1.5">
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#E7D3B8]">
+                      {pillar.category}
+                    </span>
+                    <h3 className="font-display text-xl sm:text-[22px] font-extrabold text-[#FAF9F6] tracking-[-0.02em]">
+                      {pillar.title}
+                    </h3>
+                  </div>
+                  <p className="text-sm text-[#C4BDB3] leading-relaxed pt-1">
+                    {pillar.copy}
+                  </p>
                 </div>
               </div>
-              <p className="text-xs text-[#666257] leading-relaxed italic">
-                "{exp.host.bio}"
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* SECTION 6: BOLD BRAND AQUA CLOSING BANNER (#00A8C6) ON #FAF9F6       */}
+      {/* ===================================================================== */}
+      <section className="bg-[#FAF9F6] py-12 md:py-16">
+        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="bg-[#00A8C6] rounded-[32px] px-7 sm:px-12 py-14 md:py-20 relative overflow-hidden">
+            {/* Sculptural Oversized W Wave Ribbon SVG */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 560 280"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="pointer-events-none select-none absolute -right-10 -bottom-10 w-[340px] sm:w-[480px] h-auto text-[#0090AA]"
+            >
+              <path
+                d="M24 52C74 198 130 232 186 96C236 -20 294 220 350 108C402 10 464 204 532 68"
+                stroke="currentColor"
+                strokeWidth="56"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+
+            <div className="relative z-10 max-w-2xl space-y-5">
+              <span className="inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-white/85">
+                EVERY SATURDAY &amp; SUNDAY
+              </span>
+              <h2 className="font-hero-display text-3xl sm:text-5xl lg:text-6xl text-white">
+                Your weekend, upgraded.
+                <span className="block text-[#F7E7C8] mt-1">New drops weekly.</span>
+              </h2>
+              <p className="text-base sm:text-lg text-white/90 max-w-lg">
+                Small groups. Vetted hosts. Zero awkwardness.
               </p>
-              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#64748B]">
-                <span className="font-semibold text-[#0F172A]">{exp.host.experiencesHosted} Hosted</span>
-                <span className="flex items-center gap-1 text-[#D97706] font-semibold">
-                  <Star className="w-3 h-3 fill-[#D97706] text-[#D97706]" />
-                  {exp.rating}
-                </span>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => onViewChange?.('discover')}
+                  className="group w-full max-w-[390px] h-[68px] lg:h-[74px] rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white flex items-center justify-between pl-8 pr-2.5 transition-colors duration-200"
+                >
+                  <span className="text-[18px] font-semibold">Explore this weekend</span>
+                  <span className="w-[52px] h-[52px] lg:w-[56px] lg:h-[56px] rounded-full bg-[#F7E7C8] text-[#1A1816] flex items-center justify-center shrink-0">
+                    <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform duration-200" />
+                  </span>
+                </button>
               </div>
-            </motion.div>
-          ))}
-        </motion.div>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   );
 };
-

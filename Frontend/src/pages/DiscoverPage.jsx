@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Filter, MapPin, Map, Search, SlidersHorizontal, ArrowUpDown, X } from 'lucide-react';
+import { Map, Search, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { SearchBar } from '../components/SearchBar';
 import { CategoryBar } from '../components/CategoryBar';
 import { ExperienceCard } from '../components/ExperienceCard';
-import { Button } from '../components/Button';
-import { Badge } from '../components/Badge';
 import { FilterDisclosure } from '../components/watermelon/FilterDisclosure';
 import { ViewOnMap } from '../components/watermelon/ViewOnMap';
 import { EXPERIENCES } from '../data/mockData';
@@ -13,78 +12,136 @@ import { staggerContainer, staggerItem } from '../lib/motion';
 export const DiscoverPage = ({ onSelectExperience, experiences = EXPERIENCES }) => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedPriceFilter, setSelectedPriceFilter] = useState('all');
-  const [selectedDateFilter, setSelectedDateFilter] = useState('all');
+  const [selectedLocation, setSelectedLocation] = useState('All Cities');
+  const [selectedDateFilter, setSelectedDateFilter] = useState('This Weekend');
+  const [searchQuery, setSearchQuery] = useState('');
   const [showMap, setShowMap] = useState(false);
 
-  // Filter logic
+  const handleSearch = ({ location, date, query }) => {
+    setSelectedLocation(location || 'All Cities');
+    setSelectedDateFilter(date || 'This Weekend');
+    setSearchQuery(query || '');
+  };
+
+  const resetAllFilters = () => {
+    setSelectedCategory('all');
+    setSelectedPriceFilter('all');
+    setSelectedLocation('All Cities');
+    setSelectedDateFilter('This Weekend');
+    setSearchQuery('');
+  };
+
   const filtered = experiences.filter((exp) => {
     if (selectedCategory !== 'all' && exp.category !== selectedCategory) return false;
     if (selectedPriceFilter === 'under600' && exp.price > 600) return false;
     if (selectedPriceFilter === '600to1000' && (exp.price < 600 || exp.price > 1000)) return false;
+
+    if (selectedLocation && selectedLocation !== 'All Cities') {
+      const city = (exp.location?.city || exp.location?.venueName || '').toLowerCase();
+      if (!city.includes(selectedLocation.toLowerCase())) return false;
+    }
+
+    if (selectedDateFilter === 'Sat' || selectedDateFilter === 'Sun') {
+      const hasMatchingDay = (exp.sessions || []).some((s) =>
+        (s.date || '').toLowerCase().includes(selectedDateFilter.toLowerCase())
+      );
+      if (!hasMatchingDay) return false;
+    }
+
+    if (searchQuery.trim()) {
+      const needle = searchQuery.trim().toLowerCase();
+      const haystack = [
+        exp.title,
+        exp.tagline,
+        exp.categoryName,
+        exp.location?.venueName,
+        exp.location?.city,
+        exp.host?.name,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(needle)) return false;
+    }
+
     return true;
   });
 
+  const hasActiveFilters =
+    selectedCategory !== 'all' ||
+    selectedPriceFilter !== 'all' ||
+    selectedLocation !== 'All Cities' ||
+    selectedDateFilter !== 'This Weekend' ||
+    searchQuery.trim() !== '';
+
   return (
-    <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 py-6 space-y-6">
-      {/* Header & Meta Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
-            Discover Weekend Activities
-          </h1>
-          <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-            Showing <span className="font-bold text-[#0F172A]">{filtered.length} experiences</span> in Pune this weekend
-          </p>
+    <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6">
+      {/* Header & Warm-Stone Filter/Search Container */}
+      <div className="space-y-5">
+        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E] block mb-1.5">
+              DISCOVER · PUNE &amp; MUMBAI
+            </span>
+            <h1 className="font-hero-display text-3xl sm:text-5xl text-[#1A1816]">
+              Explore Weekend Cohorts<span className="text-[#00A8C6]">.</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-[#5C564E] mt-1.5">
+              Showing <span className="font-bold text-[#1A1816]">{filtered.length} bookable experiences</span> with capped group sizes
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowMap(!showMap)}
+            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-colors ${
+              showMap
+                ? 'bg-[#1A1816] text-white'
+                : 'bg-[#EFECE6] hover:bg-[#F7E7C8] text-[#1A1816]'
+            }`}
+          >
+            <Map className="w-4 h-4" />
+            <span>{showMap ? 'Hide Map' : 'Split Map View'}</span>
+          </button>
         </div>
 
-        {/* View Mode & Map Toggle */}
-        <div className="flex items-center gap-2">
-          <Button
-            variant={showMap ? 'primary' : 'secondary'}
-            size="sm"
-            icon={Map}
-            onClick={() => setShowMap(!showMap)}
-          >
-            {showMap ? 'Hide Map' : 'Split Map View'}
-          </Button>
+        {/* Sleek Borderless Warm-Stone Search & Filter Bar */}
+        <div className="bg-[#EFECE6] rounded-[24px] p-3 sm:p-4 space-y-3">
+          <SearchBar onSearch={handleSearch} initialQuery={searchQuery} />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="font-bold text-[#5C564E]">Quick Filters:</span>
+              <FilterDisclosure
+                activeFilter={selectedPriceFilter}
+                onChange={setSelectedPriceFilter}
+              />
+            </div>
+
+            <AnimatePresence>
+              {hasActiveFilters && (
+                <motion.button
+                  initial={{ opacity: 0, scale: 0.92 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.92 }}
+                  transition={{ duration: 0.15 }}
+                  onClick={resetAllFilters}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-[#C53030] hover:bg-[#FDF2F2] font-bold text-xs transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" /> Clear All Filters
+                </motion.button>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 
       {/* Category Horizontal Filter */}
-      <CategoryBar
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
-      />
-
-      {/* Secondary Fast Filters Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-semibold text-[#475569]">Quick Filters:</span>
-
-          {/* Watermelon UI Filter Disclosure */}
-          <FilterDisclosure
-            activeFilter={selectedPriceFilter}
-            onChange={setSelectedPriceFilter}
-          />
-        </div>
-
-        <AnimatePresence>
-          {(selectedCategory !== 'all' || selectedPriceFilter !== 'all') && (
-            <motion.button
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ duration: 0.15 }}
-              onClick={() => {
-                setSelectedCategory('all');
-                setSelectedPriceFilter('all');
-              }}
-              className="flex items-center gap-1 text-[#C53030] hover:text-[#9B1C1C] font-semibold text-xs"
-            >
-              <X className="w-3.5 h-3.5" /> Clear All Filters
-            </motion.button>
-          )}
-        </AnimatePresence>
+      <div className="-mx-5 sm:-mx-8 lg:-mx-10">
+        <CategoryBar
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+        />
       </div>
 
       {/* Main Content Area */}
@@ -96,32 +153,29 @@ export const DiscoverPage = ({ onSelectExperience, experiences = EXPERIENCES }) 
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className="bg-white rounded-2xl border border-[#E2E8F0] p-12 text-center space-y-4"
+              className="bg-white rounded-[32px] p-12 text-center space-y-4"
             >
-              <div className="w-12 h-12 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] flex items-center justify-center mx-auto">
-                <Search className="w-5 h-5 text-[#64748B]" />
+              <div className="w-12 h-12 rounded-full bg-[#EFECE6] text-[#5C564E] flex items-center justify-center mx-auto">
+                <Search className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-[#0F172A]">No activities match your filters</h3>
-              <p className="text-xs text-[#64748B] max-w-sm mx-auto">
-                Try widening your price limit or selecting another category to see what's happening.
+              <h3 className="font-display text-lg font-extrabold text-[#1A1816]">No activities match your filters</h3>
+              <p className="text-xs sm:text-sm text-[#5C564E] max-w-sm mx-auto">
+                Try clearing your search keyword, switching city, or widening your price limit.
               </p>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  setSelectedCategory('all');
-                  setSelectedPriceFilter('all');
-                }}
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="px-6 py-3 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs sm:text-sm font-bold transition-colors"
               >
                 Reset All Filters
-              </Button>
+              </button>
             </motion.div>
           ) : (
             <motion.div
               variants={staggerContainer(0.06)}
               initial="hidden"
               animate="show"
-              key={`${selectedCategory}-${selectedPriceFilter}`}
+              key={`${selectedCategory}-${selectedPriceFilter}-${selectedLocation}-${selectedDateFilter}-${searchQuery}`}
               className={`grid gap-6 ${showMap ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'} items-stretch`}
             >
               {filtered.map((exp) => (
@@ -136,7 +190,7 @@ export const DiscoverPage = ({ onSelectExperience, experiences = EXPERIENCES }) 
           )}
         </div>
 
-        {/* Watermelon UI View On Map Component */}
+        {/* Interactive Location Canvas */}
         <AnimatePresence>
           {showMap && (
             <motion.div

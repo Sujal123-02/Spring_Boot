@@ -3,12 +3,6 @@ import { motion, LayoutGroup } from 'framer-motion';
 import { Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
 import { CATEGORIES } from '../data/mockData';
 
-/**
- * Watermelon UI - Spring Animated Photo Category Strip
- * Features real circular photo thumbnails, research conversion priority ordering,
- * and a smooth sliding spring pill.
- * Source: https://ui.watermelon.sh/animated-components/continuous-tabs
- */
 export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
   const scrollContainerRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -37,23 +31,21 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
   };
 
   return (
-    <div className="w-full bg-[#F8FAFC]/92 border-b border-[#E2E8F0] sticky top-16 z-20 backdrop-blur-md">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 relative">
+    <div className="w-full bg-[#FAF9F6]/95 sticky top-[68px] z-20 backdrop-blur-md">
+      <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 relative">
         <LayoutGroup id="watermelon-category-strip">
           <div className="relative flex items-center">
-            {/* Left Scroll Arrow (Desktop) */}
             {canScrollLeft && (
               <button
                 type="button"
                 onClick={() => scroll('left')}
-                className="hidden md:flex absolute -left-3 z-30 w-8 h-8 rounded-full bg-white border border-[#E2E8F0] shadow-md items-center justify-center text-[#06B6D4] hover:bg-[#F8FAFC] hover:scale-105 active:scale-95 transition-all duration-150"
+                className="hidden md:flex absolute -left-3 z-30 w-8 h-8 rounded-full bg-white items-center justify-center text-[#1A1816] hover:bg-[#EFECE6] transition-colors duration-150"
                 aria-label="Scroll left"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
             )}
 
-            {/* Scrollable Categories List */}
             <div
               ref={scrollContainerRef}
               onScroll={checkScroll}
@@ -67,12 +59,10 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                     key={cat.id}
                     type="button"
                     onClick={() => onSelectCategory(cat.id)}
-                    className={`group relative px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs font-semibold whitespace-nowrap outline-none transition-all duration-150 shrink-0 flex items-center gap-2 sm:gap-2.5 select-none ${isActive
-                      ? ''
-                      : 'bg-[#F8FAFC] hover:bg-white text-[#524E48] hover:text-[#06B6D4] border border-[#E2E8F0] hover:border-[#06B6D4]/40 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200'
-                      }`}
+                    className={`group relative px-3.5 py-2 sm:px-4 rounded-full text-xs font-semibold whitespace-nowrap outline-none transition-colors duration-150 shrink-0 flex items-center gap-2 sm:gap-2.5 select-none ${
+                      isActive ? '' : 'bg-[#EFECE6] hover:bg-white text-[#1A1816]'
+                    }`}
                   >
-                    {/* Watermelon Spring Active Pill — Velvet Maroon */}
                     {isActive && (
                       <motion.div
                         layoutId="watermelon-category-active-pill"
@@ -82,18 +72,16 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                           damping: 32,
                           mass: 0.8
                         }}
-                        className="absolute inset-0 rounded-full bg-[#06B6D4] shadow-sm pointer-events-none"
+                        className="absolute inset-0 rounded-full bg-[#1A1816] pointer-events-none"
                       />
                     )}
 
-                    {/* Category Photo Thumbnail or All Icon — Strictly Contained Circular Frame */}
                     <div className="relative z-10 shrink-0">
                       {cat.photo ? (
                         <div
-                          className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full overflow-hidden border aspect-square shrink-0 transition-all duration-200 ${isActive
-                            ? 'border-white/50 ring-1 ring-white/30'
-                            : 'border-[#E2E8F0] group-hover:border-[#C4BCAD]'
-                            }`}
+                          className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full overflow-hidden aspect-square shrink-0 ${
+                            isActive ? 'ring-1 ring-white/40' : ''
+                          }`}
                         >
                           <img
                             src={cat.photo}
@@ -104,48 +92,32 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                         </div>
                       ) : (
                         <div
-                          className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center aspect-square shrink-0 transition-all duration-200 ${isActive
-                            ? 'bg-white/20 text-white'
-                            : 'bg-[#EAE4D8] text-[#06B6D4]'
-                            }`}
+                          className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center aspect-square shrink-0 ${
+                            isActive ? 'bg-white/20 text-white' : 'bg-[#F7E7C8] text-[#1A1816]'
+                          }`}
                         >
                           <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         </div>
                       )}
                     </div>
 
-                    {/* Category Label */}
                     <span
-                      className={`relative z-10 font-medium transition-colors duration-200 ${isActive
-                        ? 'text-white font-bold'
-                        : 'text-[#2B2925] group-hover:text-[#0F172A]'
-                        }`}
+                      className={`relative z-10 font-medium transition-colors duration-200 ${
+                        isActive ? 'text-white font-bold' : 'text-[#1A1816]'
+                      }`}
                     >
                       {cat.name}
                     </span>
-
-                    {/* Research Conversion Priority Micro Badge (#1 for Board Games) */}
-                    {cat.conversionRank === 1 && (
-                      <span
-                        className={`relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider transition-colors duration-200 ${isActive
-                          ? 'bg-white/20 text-white'
-                          : 'bg-[#06B6D4] text-white shadow-2xs'
-                          }`}
-                      >
-                        #1 Top Pick
-                      </span>
-                    )}
                   </button>
                 );
               })}
             </div>
 
-            {/* Right Scroll Arrow (Desktop) */}
             {canScrollRight && (
               <button
                 type="button"
                 onClick={() => scroll('right')}
-                className="hidden md:flex absolute -right-3 z-30 w-8 h-8 rounded-full bg-white border border-[#E2E8F0] shadow-md items-center justify-center text-[#06B6D4] hover:bg-[#F8FAFC] hover:scale-105 active:scale-95 transition-all duration-150"
+                className="hidden md:flex absolute -right-3 z-30 w-8 h-8 rounded-full bg-white items-center justify-center text-[#1A1816] hover:bg-[#EFECE6] transition-colors duration-150"
                 aria-label="Scroll right"
               >
                 <ChevronRight className="w-4 h-4" />

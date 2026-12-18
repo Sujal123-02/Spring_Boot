@@ -106,17 +106,17 @@ export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, on
   const total = subtotal + platformFee + gst;
 
   const inputClass =
-    'w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#E2E8F0] focus:border-[#06B6D4] focus:ring-1 focus:ring-[#06B6D4] focus:outline-none text-xs sm:text-sm text-[#0F172A] font-medium transition-all duration-150';
-  const labelClass = 'block text-[11px] font-semibold text-[#475569] mb-1.5';
+    'w-full px-4 py-3.5 rounded-2xl bg-[#EFECE6]/70 border border-transparent focus:border-[#1A1816]/30 focus:bg-white focus:outline-none text-xs sm:text-sm text-[#1A1816] font-medium transition-all duration-150';
+  const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-[#5C564E] mb-1.5';
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-8 lg:px-10 py-8 space-y-6">
+    <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 py-8 space-y-6">
       {/* Top Navigation & Watermelon Pop Stepper */}
       <div className={`flex flex-col sm:flex-row sm:items-center gap-4 ${step === 1 ? 'justify-between' : 'justify-center'}`}>
         {step === 1 && (
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[#64748B] hover:text-[#0F172A] transition-colors duration-150"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#EFECE6] hover:bg-[#F7E7C8] text-xs font-bold text-[#1A1816] transition-colors duration-150 self-start"
           >
             <ArrowLeft className="w-4 h-4" /> Back to experience
           </button>
@@ -135,25 +135,25 @@ export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, on
             transition={{ duration: 0.2 }}
             className="space-y-6"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+            <div className="bg-[#F7E7C8] rounded-[32px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
-                  Review & Confirm Booking
+                <h1 className="font-hero-display text-2xl sm:text-4xl text-[#1A1816]">
+                  Review &amp; Confirm Booking<span className="text-[#00A8C6]">.</span>
                 </h1>
-                <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-                  Fields marked with <span className="text-[#F97316] font-bold">*</span> are required to issue your digital pass.
+                <p className="text-xs sm:text-sm text-[#5C564E] mt-1">
+                  Fields marked with <span className="text-[#EA580C] font-bold">*</span> are required to issue your digital pass.
                 </p>
               </div>
 
               {/* Live Timer Pill */}
               <div
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-mono font-bold self-start sm:self-auto transition-colors duration-300 ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-mono font-bold self-start sm:self-auto transition-colors duration-300 ${
                   secondsLeft < 120
-                    ? 'bg-[#FFF7ED] border-[#FDBA74] text-[#EA580C]'
-                    : 'bg-white border-[#E2E8F0] text-[#0F172A] shadow-2xs'
+                    ? 'bg-[#FFF7ED] text-[#EA580C]'
+                    : 'bg-white text-[#1A1816]'
                 }`}
               >
-                <Clock className="w-3.5 h-3.5 text-[#06B6D4]" />
+                <Clock className="w-3.5 h-3.5 text-[#00A8C6]" />
                 <span>Pass held for {formatTimer(secondsLeft)}</span>
               </div>
             </div>
@@ -161,10 +161,9 @@ export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, on
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left Column: Complete Checkout Form */}
               <div className="lg:col-span-7 space-y-6">
-                {/* Selected Activity Card with Thumbnail & Locked Pass Count */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-xs flex flex-col sm:flex-row gap-4">
-                  {/* Activity Cover Image */}
-                  <div className="w-full sm:w-32 h-36 sm:h-28 rounded-xl overflow-hidden bg-[#F1F5F9] shrink-0 border border-[#E2E8F0]">
+                {/* Selected Activity Card */}
+                <div className="p-5 sm:p-6 rounded-[28px] bg-[#EFECE6] flex flex-col sm:flex-row gap-4">
+                  <div className="w-full sm:w-32 h-36 sm:h-28 rounded-[20px] overflow-hidden bg-white shrink-0">
                     <img
                       src={experience.images?.[0]}
                       alt={experience.title}
@@ -172,38 +171,37 @@ export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, on
                     />
                   </div>
 
-                  {/* Activity & Locked Pass Summary */}
                   <div className="flex-1 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#06B6D4]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#00A8C6]">
                         {experience.categoryLabel}
                       </span>
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold text-[#0F172A]">
-                        <Lock className="w-3 h-3 text-[#06B6D4]" />
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-xs font-bold text-[#1A1816]">
+                        <Lock className="w-3 h-3 text-[#00A8C6]" />
                         <span>{guestCount} {guestCount === 1 ? 'Pass' : 'Passes'} Locked</span>
                         <button
                           type="button"
                           onClick={onBack}
-                          className="ml-1 text-[10px] font-semibold text-[#06B6D4] hover:underline"
+                          className="ml-1 text-[10px] font-bold text-[#00A8C6] hover:underline"
                         >
                           Edit
                         </button>
                       </div>
                     </div>
 
-                    <h3 className="font-bold text-base text-[#0F172A] leading-snug">{experience.title}</h3>
+                    <h3 className="font-display font-extrabold text-base text-[#1A1816] leading-snug">{experience.title}</h3>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#475569] pt-2 border-t border-[#F1F5F9]">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#5C564E] pt-2 border-t border-[#1A1816]/10">
                       <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
+                        <Calendar className="w-3.5 h-3.5 text-[#00A8C6] shrink-0" />
                         <span>{session ? session.date : 'Saturday, 22 Nov 2026'}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
+                        <Clock className="w-3.5 h-3.5 text-[#00A8C6] shrink-0" />
                         <span>{session ? `${session.startTime} – ${session.endTime}` : '06:30 AM – 10:00 AM'}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-[#00A8C6] shrink-0" />
                         <span className="truncate">{experience.location.venueName}, {experience.location.city}</span>
                       </div>
                     </div>
@@ -213,13 +211,13 @@ export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, on
                 {/* Attendee & Safety Form */}
                 <form onSubmit={handlePay} className="space-y-6">
                   {/* Card 1: Primary Attendee & Safety Info */}
-                  <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E2E8F0] space-y-4 shadow-xs">
-                    <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-2.5">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
-                        1. Attendee & Safety Details
+                  <div className="bg-white p-7 sm:p-8 rounded-[32px] space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#1A1816]">
+                        1. Attendee &amp; Safety Details
                       </span>
-                      <span className="text-[11px] text-[#64748B]">
-                        <span className="text-[#F97316] font-bold">*</span> Required
+                      <span className="text-[11px] text-[#5C564E]">
+                        <span className="text-[#EA580C] font-bold">*</span> Required
                       </span>
                     </div>
 
@@ -326,12 +324,12 @@ export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, on
                   </div>
 
                   {/* Card 2: Payment Method & Details */}
-                  <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E2E8F0] space-y-4 shadow-xs">
-                    <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-2.5">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
-                        2. Payment Method <span className="text-[#F97316]">*</span>
+                  <div className="bg-white p-7 sm:p-8 rounded-[32px] space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#1A1816]">
+                        2. Payment Method <span className="text-[#EA580C]">*</span>
                       </span>
-                      <span className="text-[11px] text-[#10B981] font-semibold flex items-center gap-1">
+                      <span className="text-[11px] text-[#00A8C6] font-semibold flex items-center gap-1">
                         <ShieldCheck className="w-3.5 h-3.5" /> 256-bit Encrypted
                       </span>
                     </div>
@@ -512,67 +510,67 @@ export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, on
             {/* 2-Column Pass + Before You Go Checklist */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left (7 cols): THE DIGITAL ENTRY PASS */}
-              <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden shadow-md text-left">
-                <div className="p-6 bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#172554] text-white space-y-1.5 relative">
+              <div className="lg:col-span-7 bg-white rounded-[32px] overflow-hidden text-left">
+                <div className="p-7 bg-[#1A1816] text-white space-y-1.5 relative">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold tracking-widest text-[#06B6D4] uppercase">
+                    <span className="text-[10px] font-mono font-bold tracking-widest text-[#F7E7C8] uppercase">
                       Weekend Pass • {guestCount} {guestCount === 1 ? 'Spot' : 'Spots'} Confirmed
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-mono font-semibold text-white">
+                    <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-mono font-semibold text-white">
                       {passVerificationCode}
                     </span>
                   </div>
-                  <h3 className="text-lg font-bold leading-snug">{experience.title}</h3>
-                  <p className="text-xs text-slate-300">Hosted by {experience.host.name}</p>
+                  <h3 className="font-display text-lg font-extrabold leading-snug">{experience.title}</h3>
+                  <p className="text-xs text-[#C4BDB3]">Hosted by {experience.host.name}</p>
                 </div>
 
-                <div className="p-6 space-y-5">
+                <div className="p-6 sm:p-7 space-y-5">
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block">Date</span>
-                      <span className="font-bold text-[#0F172A]">{session ? session.date : 'Saturday, 22 Nov 2026'}</span>
+                      <span className="text-[10px] uppercase font-bold text-[#5C564E] block">Date</span>
+                      <span className="font-bold text-[#1A1816]">{session ? session.date : 'Saturday, 22 Nov 2026'}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block">Time</span>
-                      <span className="font-bold text-[#0F172A]">{session ? `${session.startTime} – ${session.endTime}` : '06:30 AM'}</span>
+                      <span className="text-[10px] uppercase font-bold text-[#5C564E] block">Time</span>
+                      <span className="font-bold text-[#1A1816]">{session ? `${session.startTime} – ${session.endTime}` : '06:30 AM'}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block">Admission</span>
-                      <span className="font-bold text-[#10B981]">Passes ×{guestCount} (Verified)</span>
+                      <span className="text-[10px] uppercase font-bold text-[#5C564E] block">Admission</span>
+                      <span className="font-bold text-[#00A8C6]">Passes ×{guestCount} (Verified)</span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block">Primary Attendee</span>
-                      <span className="font-bold text-[#0F172A]">{attendeeName}</span>
+                      <span className="text-[10px] uppercase font-bold text-[#5C564E] block">Primary Attendee</span>
+                      <span className="font-bold text-[#1A1816]">{attendeeName}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block">Emergency Contact</span>
-                      <span className="font-bold text-[#0F172A]">{emergencyContact}</span>
+                      <span className="text-[10px] uppercase font-bold text-[#5C564E] block">Emergency Contact</span>
+                      <span className="font-bold text-[#1A1816]">{emergencyContact}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block">Meeting Point</span>
-                      <span className="font-bold text-[#0F172A]">{experience.location.venueName}</span>
+                      <span className="text-[10px] uppercase font-bold text-[#5C564E] block">Meeting Point</span>
+                      <span className="font-bold text-[#1A1816]">{experience.location.venueName}</span>
                     </div>
                   </div>
 
                   {coGuests.filter(Boolean).length > 0 && (
-                    <div className="pt-3 border-t border-[#F1F5F9] text-xs">
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block mb-1">Co-Guests</span>
-                      <span className="font-semibold text-[#0F172A]">
+                    <div className="pt-3 border-t border-[#EFECE6] text-xs">
+                      <span className="text-[10px] uppercase font-bold text-[#5C564E] block mb-1">Co-Guests</span>
+                      <span className="font-semibold text-[#1A1816]">
                         {coGuests.filter(Boolean).join(', ')}
                       </span>
                     </div>
                   )}
 
                   {/* QR Check-In Box */}
-                  <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-4">
+                  <div className="p-4 rounded-[22px] bg-[#EFECE6] flex items-center justify-between gap-4">
                     <div className="space-y-0.5">
-                      <span className="text-xs font-bold text-[#0F172A] block">Scan for Venue Check-In</span>
-                      <span className="text-[11px] text-[#64748B] block">
-                        Show this QR code or share ID <strong className="font-mono text-[#0F172A]">{passVerificationCode}</strong> at {experience.location.venueName}.
+                      <span className="text-xs font-bold text-[#1A1816] block">Scan for Venue Check-In</span>
+                      <span className="text-[11px] text-[#5C564E] block">
+                        Show this QR code or share ID <strong className="font-mono text-[#1A1816]">{passVerificationCode}</strong> at {experience.location.venueName}.
                       </span>
                     </div>
-                    <div className="w-16 h-16 bg-white p-1.5 rounded-lg border border-[#E2E8F0] flex items-center justify-center shrink-0">
-                      <QrCode className="w-12 h-12 text-[#0F172A]" />
+                    <div className="w-16 h-16 bg-white p-1.5 rounded-[14px] flex items-center justify-center shrink-0">
+                      <QrCode className="w-12 h-12 text-[#1A1816]" />
                     </div>
                   </div>
                 </div>
@@ -580,9 +578,9 @@ export const BookingFlowPage = ({ experience, session, initialGuestCount = 1, on
 
               {/* Right (5 cols): Before You Go & Next Steps */}
               <div className="lg:col-span-5 space-y-5">
-                <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4 shadow-xs text-left">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F172A] pb-2 border-b border-[#F1F5F9]">
-                    <Sparkles className="w-4 h-4 text-[#06B6D4]" />
+                <div className="bg-[#EFECE6] rounded-[32px] p-7 space-y-4 text-left">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1A1816] pb-2 border-b border-[#1A1816]/10">
+                    <Sparkles className="w-4 h-4 text-[#00A8C6]" />
                     Before You Go
                   </div>
 
