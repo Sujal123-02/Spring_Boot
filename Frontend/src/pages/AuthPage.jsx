@@ -1,547 +1,442 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ArrowLeft, ShieldCheck, Mail, Phone, CheckCircle2, Compass,
-  Sparkles, User, UserCheck, AlertCircle, RefreshCw, Check,
-  Users, Star, Quote, ArrowRight
+  ArrowLeft, ArrowRight, AlertCircle, Check, Eye, EyeOff, Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BrandLogo } from '../components/BrandLogo';
-import { FluidTabs } from '../components/watermelon/FluidTabs';
-import { SwitchMode } from '../components/watermelon/SwitchMode';
+import { useAuth } from '../context/AuthContext';
 
-export const AuthPage = ({ onBack, onLoginSuccess }) => {
-  const [role, setRole] = useState('USER'); // 'USER' | 'HOST'
-  const [authMode, setAuthMode] = useState('signin'); // 'signin' | 'signup'
+export const AuthPage = ({
+  initialRole = 'USER',
+  initialMode = 'signin',
+  onBack,
+  onLoginSuccess,
+  onAuthRouteSync
+}) => {
+  const { authNotice, authenticateWithBackend, loginAsDemo } = useAuth();
+  const [role, setRole] = useState(initialRole === 'HOST' ? 'HOST' : 'USER');
+  const [authMode, setAuthMode] = useState(initialMode === 'signup' ? 'signup' : 'signin');
 
   // Form Fields
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('9822144021');
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-
-  // Validation States
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
-  const [shake, setShake] = useState(false);
-  const [resendTimer, setResendTimer] = useState(30);
-  const [canResend, setCanResend] = useState(false);
 
-  // OTP Countdown Timer
   useEffect(() => {
-    let interval = null;
-    if (otpSent && resendTimer > 0) {
-      interval = setInterval(() => {
-        setResendTimer((prev) => prev - 1);
-      }, 1000);
-    } else if (resendTimer === 0) {
-      setCanResend(true);
-      clearInterval(interval);
+    setRole(initialRole === 'HOST' ? 'HOST' : 'USER');
+  }, [initialRole]);
+
+  useEffect(() => {
+    setAuthMode(initialMode === 'signup' ? 'signup' : 'signin');
+  }, [initialMode]);
+
+  const isHost = role === 'HOST';
+
+  const handleRoleSwitch = (nextRole) => {
+    setRole(nextRole);
+    setErrors({});
+    onAuthRouteSync?.(authMode, nextRole);
+  };
+
+  const handleModeSwitch = (nextMode) => {
+    setAuthMode(nextMode);
+    setErrors({});
+    onAuthRouteSync?.(nextMode, role);
+  };
+
+  const validate = () => {
+    const nextErrors = {};
+    if (authMode === 'signup' && (!name.trim() || name.trim().length < 2)) {
+      nextErrors.name = 'Please enter your full name (at least 2 characters).';
     }
-    return () => clearInterval(interval);
-  }, [otpSent, resendTimer]);
-
-  const triggerShake = () => {
-    setShake(true);
-    setTimeout(() => setShake(false), 500);
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      nextErrors.email = 'Please enter a valid email address.';
+    }
+    if (!password || password.length < 6) {
+      nextErrors.password = 'Password must be at least 6 characters.';
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
-  const validatePhone = (value) => {
-    const cleaned = value.replace(/\D/g, '').replace(/^91/, '');
-    if (!cleaned) return 'Mobile number is required';
-    if (cleaned.length !== 10) return 'Must be a 10-digit Indian mobile number';
-    if (!/^[6-9]/.test(cleaned)) return 'Mobile number must start with 6, 7, 8, or 9';
-    return null;
-  };
-
-  const validateEmail = (value) => {
-    if (!value.trim()) return 'Email address is required';
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(value.trim())) return 'Please enter a valid email address';
-    return null;
-  };
-
-  const validateName = (value) => {
-    if (!value.trim()) return 'Full name is required';
-    if (value.trim().length < 2) return 'Name must be at least 2 characters';
-    return null;
-  };
-
-  const validateOtp = (value) => {
-    if (!value) return 'Please enter the 6-digit OTP';
-    if (value.length < 6) return `Enter all 6 digits (${value.length}/6 entered)`;
-    return null;
-  };
-
-  const handleSendOtp = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const newErrors = {};
+    if (!validate()) return;
 
-    const phoneError = validatePhone(phone);
-    if (phoneError) newErrors.phone = phoneError;
-
-    if (authMode === 'signup') {
-      const nameError = validateName(name);
-      if (nameError) newErrors.name = nameError;
-
-      const emailError = validateEmail(email);
-      if (emailError) newErrors.email = emailError;
+    setIsSubmitting(true);
+    try {
+      const loggedInUser = await authenticateWithBackend({
+        mode: authMode,
+        name,
+        email,
+        password,
+        role
+      });
+      onLoginSuccess?.(loggedInUser);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      triggerShake();
-      return;
-    }
-
-    setErrors({});
-    setOtpSent(true);
-    setResendTimer(30);
-    setCanResend(false);
   };
 
-  const handleVerifyOtp = (e) => {
-    e.preventDefault();
-    const newErrors = {};
-
-    const otpError = validateOtp(otp);
-    if (otpError) newErrors.otp = otpError;
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      triggerShake();
-      return;
-    }
-
-    // Success - log in
-    setErrors({});
-    const cleanPhone = '+91 ' + phone.replace(/\D/g, '').replace(/^91/, '');
-    onLoginSuccess({
-      id: role === 'HOST' ? 'host-1' : 'user-101',
-      name: authMode === 'signup' && name ? name : role === 'HOST' ? 'Anand Kulkarni' : 'Parth Deshmukh',
-      role,
-      phone: cleanPhone,
-      email: authMode === 'signup' && email ? email : role === 'HOST' ? 'anand.k@weekend.club' : 'deshmukhparth080@gmail.com'
-    });
+  const handleDemoLogin = (demoRole) => {
+    const demoUser = loginAsDemo(demoRole);
+    onLoginSuccess?.(demoUser);
   };
 
-  const handleResendOtp = () => {
-    if (!canResend) return;
-    setOtp('');
-    setResendTimer(30);
-    setCanResend(false);
-    setErrors({});
-  };
-
-  // Demo Quick-Fill Profiles
-  const quickFillSeeker = () => {
-    setRole('USER');
-    setAuthMode('signin');
-    setName('Parth Deshmukh');
-    setEmail('deshmukhparth080@gmail.com');
-    setPhone('9822144021');
-    setOtp('123456');
-    setOtpSent(true);
-    setErrors({});
-  };
-
-  const quickFillHost = () => {
-    setRole('HOST');
-    setAuthMode('signin');
-    setName('Anand Kulkarni');
-    setEmail('anand.k@weekend.club');
-    setPhone('9988765432');
-    setOtp('123456');
-    setOtpSent(true);
-    setErrors({});
-  };
-
-  const handleGoogleLogin = () => {
-    onLoginSuccess({
-      id: role === 'HOST' ? 'host-1' : 'user-101',
-      name: role === 'HOST' ? 'Anand Kulkarni' : 'Parth Deshmukh',
-      role,
-      phone: '+91 98221 44021',
-      email: role === 'HOST' ? 'anand.k@weekend.club' : 'deshmukhparth080@gmail.com'
-    });
-  };
+  const inputClass =
+    'w-full px-4 py-3.5 rounded-2xl bg-[#EFECE6]/70 border border-transparent focus:border-[#1A1816]/30 focus:bg-white focus:outline-none text-sm text-[#1A1816] font-medium transition-colors';
+  const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-[#5C564E] mb-1.5';
 
   return (
-    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#FAF9F6] selection:bg-[#00A8C6] selection:text-white">
-
-      {/* ========================================================= */}
-      {/* LEFT COLUMN: Editorial Brand Showcase (Desktop)           */}
-      {/* ========================================================= */}
-      <div className="hidden lg:flex lg:w-[46%] xl:w-[44%] relative bg-[#1A1816] text-white flex-col justify-between p-10 xl:p-14 min-h-screen shrink-0 overflow-hidden">
-        {/* Atmospheric Photography Background */}
-        <img
-          src={
-            role === 'HOST'
-              ? '/media/host-community.jpg'
-              : '/media/exp-trek.jpg'
-          }
-          alt="Weekend Gatherings"
-          className="absolute inset-0 w-full h-full object-cover opacity-35 transition-all duration-700 pointer-events-none"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1A1816] via-[#1A1816]/85 to-[#1A1816]/45 pointer-events-none" />
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#FAF9F6] selection:bg-[#00A8C6] selection:text-white">
+      {/* ================================================================= */}
+      {/* LEFT COLUMN (lg:col-span-6): DYNAMIC ROLE SHOWCASE                */}
+      {/* ================================================================= */}
+      <div
+        className={`hidden lg:flex lg:col-span-6 relative flex-col justify-between p-10 xl:p-14 overflow-hidden transition-colors duration-300 ${
+          isHost ? 'bg-[#00A8C6] text-white' : 'bg-[#F7E7C8] text-[#1A1816]'
+        }`}
+      >
+        {/* Subtle tonal sculptural W wave motif in Host Mode */}
+        {isHost && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 640 320"
+            fill="none"
+            className="pointer-events-none absolute -right-12 -bottom-10 w-[560px] h-auto opacity-20"
+          >
+            <path
+              d="M16 40C72 220 120 276 168 276C216 276 254 110 310 110C366 110 398 276 452 276C506 276 558 140 624 44"
+              stroke="#FFFFFF"
+              strokeWidth="62"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
 
         {/* Top Header */}
-        <div className="relative z-10 flex items-center justify-between">
-          <div onClick={onBack} className="cursor-pointer">
-            <BrandLogo variant="light" size="lg" />
-          </div>
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <button type="button" onClick={onBack} className="cursor-pointer">
+            <BrandLogo variant={isHost ? 'light' : 'default'} size="lg" showSubtitle={false} />
+          </button>
 
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold text-[#FAF9F6]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#00A8C6]" />
-            Pune &amp; Mumbai
+          <span
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold ${
+              isHost ? 'bg-white/20 text-white' : 'bg-white text-[#1A1816]'
+            }`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${isHost ? 'bg-[#F7E7C8]' : 'bg-[#00A8C6]'}`} />
+            {isHost ? 'Founding Hosts · Pune & Mumbai' : 'Pune & Mumbai'}
           </span>
         </div>
 
-        {/* Middle Editorial Typography */}
-        <div className="relative z-10 my-auto py-8 space-y-5 max-w-lg">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-[#F7E7C8] block">
-            {role === 'HOST' ? 'Founding Host Studio' : 'Small-Group Weekend Gatherings'}
-          </span>
+        {/* Center Photo + Headline + 3 Perks */}
+        <div className="relative z-10 my-auto py-8 space-y-6 max-w-xl">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={role}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="space-y-6"
+            >
+              <div className="rounded-[28px] overflow-hidden aspect-[16/9] bg-[#EFECE6]/40">
+                <img
+                  src={isHost ? '/media/host-community.jpg' : '/media/exp-boardgames.jpg'}
+                  alt={isHost ? 'Local host preparing a weekend table' : 'Friends laughing over weekend board games'}
+                  className="w-full h-full object-cover"
+                />
+              </div>
 
-          <h2 className="font-hero-display text-3xl sm:text-4xl lg:text-5xl text-white">
-            {role === 'HOST'
-              ? 'Host your craft. Curate real gatherings.'
-              : 'The antidote to passive screen time.'}
-          </h2>
+              <div className="space-y-3">
+                <span
+                  className={`inline-block text-[11px] font-bold uppercase tracking-widest ${
+                    isHost ? 'text-[#F7E7C8]' : 'text-[#5C564E]'
+                  }`}
+                >
+                  {isHost ? 'Organizer Studio' : 'Weekend Experiences'}
+                </span>
 
-          <p className="text-sm sm:text-base text-[#D4CFC7] leading-relaxed">
-            {role === 'HOST'
-              ? 'Run 8–14 guest weekend cohorts with automated waitlists, transparent passes, and on-site guest check-in included.'
-              : 'Join small cohorts of 8 to 14 people for outdoor bouldering, artisan pour-over labs, and tabletop socials led by vetted locals.'}
-          </p>
+                <h2 className="font-hero-display text-3xl xl:text-5xl font-extrabold leading-[1.04] tracking-tight">
+                  {isHost ? (
+                    <>Turn your craft into a weekend ritual.</>
+                  ) : (
+                    <>
+                      Your weekends,{' '}
+                      <span className="text-[#00A8C6]">offline &amp; real.</span>
+                    </>
+                  )}
+                </h2>
+              </div>
 
-          {/* 3 Value Pillars */}
-          <div className="space-y-3 pt-2 text-sm text-[#EAE5DA]">
-            <div className="flex items-center gap-3">
-              <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#F7E7C8] shrink-0 font-bold text-xs">✓</span>
-              <span><strong>Intentionally Small Circles</strong> — Capped at 8–14 guests max</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#F7E7C8] shrink-0 font-bold text-xs">✓</span>
-              <span><strong>Vetted Local Hosts</strong> — Verified venues &amp; local guides</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#F7E7C8] shrink-0 font-bold text-xs">✓</span>
-              <span><strong>Solo-Friendly Icebreakers</strong> — Easy conversation in the first 5 minutes</span>
-            </div>
-          </div>
+              <ul className="space-y-2.5 text-sm font-semibold">
+                {(isHost
+                  ? [
+                      '₹0 platform fee for Founding Hosts',
+                      'One-tap check-in & waitlist tools',
+                      'Direct Monday UPI/Bank payouts'
+                    ]
+                  : [
+                      'Small circles (8–14 guests)',
+                      'Solo-friendly icebreakers',
+                      'Vetted local hosts in Pune & Mumbai'
+                    ]
+                ).map((perk) => (
+                  <li key={perk} className="flex items-center gap-3">
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+                        isHost ? 'bg-white text-[#00A8C6]' : 'bg-[#1A1816] text-white'
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </span>
+                    <span>{perk}</span>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          </AnimatePresence>
         </div>
 
-        {/* Bottom Honest Brand Promise */}
-        <div className="relative z-10 pt-6 border-t border-white/10 flex items-center justify-between text-xs text-white/75">
-          <span className="font-semibold text-white">Saturday &amp; Sunday Cohorts · Pune &amp; Mumbai</span>
-          <span>Zero-Scalp Fair Pricing</span>
+        {/* Bottom Honest Note */}
+        <div
+          className={`relative z-10 pt-5 border-t text-xs font-medium flex items-center justify-between ${
+            isHost ? 'border-white/20 text-white/90' : 'border-[#1A1816]/10 text-[#5C564E]'
+          }`}
+        >
+          <span>Every Saturday &amp; Sunday</span>
+          <span>Pune &amp; Mumbai Cohorts</span>
         </div>
       </div>
 
-      {/* ========================================================= */}
-      {/* RIGHT COLUMN: Focused Authentication Form                 */}
-      {/* ========================================================= */}
-      <div className="w-full lg:w-[54%] xl:w-[56%] flex flex-col justify-between p-6 sm:p-8 lg:p-10 min-h-screen">
-
-        {/* Top Header */}
-        <div className="flex items-center justify-between w-full">
-          <div className="lg:hidden" onClick={onBack}>
-            <BrandLogo size="sm" />
-          </div>
-
-          <div className="hidden lg:block"></div>
+      {/* ================================================================= */}
+      {/* RIGHT COLUMN (lg:col-span-6): CLEAN AUTH FORM ON #FAF9F6          */}
+      {/* ================================================================= */}
+      <div className="lg:col-span-6 flex flex-col justify-between p-6 sm:p-10 min-h-screen bg-[#FAF9F6]">
+        {/* Top Row: Wordmark + Back Link */}
+        <div className="flex items-center justify-between gap-4">
+          <button type="button" onClick={onBack} className="cursor-pointer">
+            <BrandLogo variant="default" size="sm" showSubtitle={false} />
+          </button>
 
           <button
+            type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-xs font-bold text-[#64748B] hover:text-[#0F172A] transition-colors px-3 py-1.5 rounded-full hover:bg-black/5"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5C564E] hover:text-[#1A1816] px-3.5 py-2 rounded-full bg-[#EFECE6]/80 hover:bg-[#EFECE6] transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to exploring
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to exploring</span>
           </button>
         </div>
 
-        {/* Center Main Form */}
-        <div className="w-full max-w-[480px] mx-auto my-auto py-6 space-y-5">
-
-          {/* Form Header */}
-          <div className="space-y-1 text-left">
-            <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
-              {authMode === 'signin'
-                ? (role === 'HOST' ? 'Welcome Back, Host' : 'Welcome to Weekend')
-                : (role === 'HOST' ? 'Become a Weekend Host' : 'Create Your Account')}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#64748B]">
-              {role === 'HOST'
-                ? 'Manage your cohorts, attendee rosters, and payouts'
-                : 'Join curated Saturday & Sunday gatherings in Pune'}
-            </p>
-          </div>
-
-          {/* Watermelon UI Smooth Spring Tabs */}
-          <FluidTabs
-            tabs={[
-              { id: 'signin', label: 'Sign In', icon: UserCheck },
-              { id: 'signup', label: 'Create Account', icon: User }
-            ]}
-            activeId={authMode}
-            onChange={(m) => {
-              setAuthMode(m);
-              setOtpSent(false);
-              setErrors({});
-            }}
-            layoutId="auth-mode-fluid-tabs"
-            className="bg-[#EFECE6] border-[#DDD6C8] shadow-2xs"
-          />
-
-          {/* Watermelon UI Animated Role Toggle */}
-          <div className="py-1">
-            <SwitchMode
-              role={role}
-              onChange={(newRole) => {
-                setRole(newRole);
-                setOtpSent(false);
-                setOtp('');
-                setErrors({});
-              }}
-            />
-          </div>
-
-          {/* Google One-Tap Action */}
-          {!otpSent && (
-            <div className="space-y-3">
-              <button
-                type="button"
-                onClick={handleGoogleLogin}
-                className="w-full h-11 px-4 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs sm:text-sm font-bold text-[#0F172A] flex items-center justify-center gap-2.5 transition-colors shadow-2xs"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                </svg>
-                <span>Continue with Google</span>
-              </button>
-
-              <div className="relative py-1">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-[#E2E8F0]"></div>
-                </div>
-                <div className="relative flex justify-center text-[10px] uppercase font-bold text-[#64748B]">
-                  <span className="bg-[#F8FAFC] px-3">or continue with mobile number</span>
-                </div>
-              </div>
+        {/* Form Container */}
+        <div className="w-full max-w-[460px] mx-auto my-auto py-8 space-y-6">
+          {/* Redirect / Route Guard Notice */}
+          {authNotice && (
+            <div className="bg-[#F7E7C8] rounded-2xl px-4 py-3 text-xs font-bold text-[#1A1816] flex items-center gap-2.5">
+              <Sparkles className="w-4 h-4 text-[#00A8C6] shrink-0" />
+              <span>{authNotice}</span>
             </div>
           )}
 
-          {/* Form Controls */}
-          <form
-            onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}
-            className="space-y-3.5 text-left"
-            noValidate
-          >
-            {!otpSent ? (
-              <div className="space-y-3.5">
-                {authMode === 'signup' && (
-                  <>
-                    {/* Full Name */}
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0F172A] mb-1">
-                        Full Name
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Parth Deshmukh"
-                        value={name}
-                        onChange={(e) => {
-                          setName(e.target.value);
-                          if (errors.name) setErrors({ ...errors, name: null });
-                        }}
-                        className={`w-full h-11 px-3.5 rounded-xl bg-white border text-xs sm:text-sm font-medium transition-all outline-none ${errors.name
-                          ? 'border-[#C53030] bg-[#FFF5F5]'
-                          : 'border-[#E2E8F0] focus:border-[#06B6D4] focus:ring-1 focus:ring-[#06B6D4]'
-                          }`}
-                      />
-                      {errors.name && (
-                        <p className="text-[11px] text-[#C53030] mt-1 font-semibold flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3 shrink-0" /> {errors.name}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Email */}
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0F172A] mb-1">
-                        Email Address
-                      </label>
-                      <input
-                        type="email"
-                        placeholder="e.g. parth@example.com"
-                        value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
-                          if (errors.email) setErrors({ ...errors, email: null });
-                        }}
-                        className={`w-full h-11 px-3.5 rounded-xl bg-white border text-xs sm:text-sm font-medium transition-all outline-none ${errors.email
-                          ? 'border-[#C53030] bg-[#FFF5F5]'
-                          : 'border-[#E2E8F0] focus:border-[#06B6D4] focus:ring-1 focus:ring-[#06B6D4]'
-                          }`}
-                      />
-                      {errors.email && (
-                        <p className="text-[11px] text-[#C53030] mt-1 font-semibold flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3 shrink-0" /> {errors.email}
-                        </p>
-                      )}
-                    </div>
-                  </>
-                )}
-
-                {/* Mobile Number */}
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0F172A] mb-1">
-                    Mobile Number
-                  </label>
-                  <div className="relative flex h-11 rounded-xl border border-[#E2E8F0] bg-white overflow-hidden focus-within:ring-1 focus-within:ring-[#06B6D4] focus-within:border-[#06B6D4] transition-all">
-                    <span className="px-3.5 bg-[#F8FAFC] border-r border-[#E2E8F0] text-xs sm:text-sm font-bold text-[#0F172A] flex items-center">
-                      +91
-                    </span>
-                    <input
-                      type="tel"
-                      placeholder="98221 44021"
-                      maxLength={10}
-                      value={phone}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, '');
-                        setPhone(val);
-                        if (errors.phone) setErrors({ ...errors, phone: null });
-                      }}
-                      className="w-full px-3.5 text-xs sm:text-sm font-semibold text-[#0F172A] outline-none bg-white"
-                    />
-                  </div>
-                  {errors.phone ? (
-                    <p className="text-[11px] text-[#C53030] mt-1 font-semibold flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3 shrink-0" /> {errors.phone}
-                    </p>
-                  ) : (
-                    <p className="text-[11px] text-[#64748B] mt-1">
-                      We'll send a 6-digit confirmation code via SMS.
-                    </p>
-                  )}
-                </div>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  className="w-full h-11 rounded-xl bg-[#06B6D4] hover:bg-[#621422] text-white font-bold text-xs sm:text-sm transition-all duration-150 shadow-xs flex items-center justify-center gap-2"
-                >
-                  <span>Send 6-Digit Verification Code</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              /* OTP Input Step */
-              <div className="space-y-4 text-center">
-                <div className="p-3 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#0F172A] font-semibold flex items-center justify-between shadow-2xs">
-                  <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#06B6D4]" />
-                    OTP sent to +91 {phone}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setOtp('');
-                      setErrors({});
-                    }}
-                    className="underline hover:text-[#06B6D4] font-bold"
-                  >
-                    Change
-                  </button>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#0F172A] block">
-                    Enter 6-Digit Verification Code
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={6}
-                    placeholder="• • • • • •"
-                    value={otp}
-                    onChange={(e) => {
-                      const val = e.target.value.replace(/\D/g, '');
-                      setOtp(val);
-                      if (errors.otp) setErrors({ ...errors, otp: null });
-                    }}
-                    className="w-full text-center tracking-[0.5em] text-xl font-bold py-2.5 rounded-xl bg-white border border-[#E2E8F0] focus:border-[#06B6D4] focus:ring-1 focus:ring-[#06B6D4] outline-none"
-                  />
-                  {errors.otp && (
-                    <p className="text-[11px] text-[#C53030] mt-1.5 font-semibold">
-                      {errors.otp}
-                    </p>
-                  )}
-                </div>
-
-                <div className="text-xs text-[#64748B]">
-                  {canResend ? (
-                    <button
-                      type="button"
-                      onClick={handleResendOtp}
-                      className="text-[#06B6D4] font-bold hover:underline flex items-center gap-1 mx-auto"
-                    >
-                      <RefreshCw className="w-3 h-3" /> Resend Code
-                    </button>
-                  ) : (
-                    <span>Resend code in {resendTimer}s</span>
-                  )}
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full h-11 rounded-xl bg-[#06B6D4] hover:bg-[#621422] text-white font-bold text-xs sm:text-sm transition-all duration-150 shadow-xs"
-                >
-                  Verify & Continue as {role === 'HOST' ? 'Superhost' : 'Member'} →
-                </button>
-              </div>
-            )}
-          </form>
-
-          {/* 1-Click Demo Profiles for Presentation & Review */}
-          <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
-            <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider text-left">
-              1-Click Demo Profiles (For Review)
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={quickFillSeeker}
-                className="h-10 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-bold text-[#0F172A] transition-all flex items-center justify-center gap-2 shadow-2xs"
-              >
-                <User className="w-3.5 h-3.5 text-[#06B6D4]" />
-                <span>Seeker (Parth)</span>
-              </button>
-              <button
-                type="button"
-                onClick={quickFillHost}
-                className="h-10 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-bold text-[#0F172A] transition-all flex items-center justify-center gap-2 shadow-2xs"
-              >
-                <Compass className="w-3.5 h-3.5 text-[#06B6D4]" />
-                <span>Host (Anand)</span>
-              </button>
-            </div>
+          {/* Header */}
+          <div className="space-y-1">
+            <h1 className="font-hero-display text-2xl sm:text-3xl font-extrabold text-[#1A1816] tracking-tight">
+              {authMode === 'signin'
+                ? isHost
+                  ? 'Host Studio Sign In'
+                  : 'Welcome Back'
+                : isHost
+                  ? 'Create a Host Account'
+                  : 'Join Weekend'}
+              <span className="text-[#00A8C6]">.</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-[#5C564E]">
+              {isHost
+                ? 'Schedule cohorts, track seat fills, and run smooth check-ins.'
+                : 'Book small-group Saturday & Sunday experiences near you.'}
+            </p>
           </div>
 
-          {/* Legal / Manifesto Note */}
-          <p className="text-[11px] text-[#64748B] leading-relaxed text-center">
-            By continuing, you agree to Weekend's <a href="#terms" className="underline hover:text-[#0F172A]">Community Safety Rules</a> and <a href="#privacy" className="underline hover:text-[#0F172A]">Privacy Policy</a>.
-          </p>
+          {/* Prominent Role Switcher Pill */}
+          <div className="bg-[#EFECE6] rounded-full p-1.5 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleRoleSwitch('USER')}
+              className={`py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                !isHost ? 'bg-[#1A1816] text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
+              }`}
+            >
+              I want to Join (Guest)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleSwitch('HOST')}
+              className={`py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                isHost ? 'bg-[#00A8C6] text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
+              }`}
+            >
+              I want to Host (Organizer)
+            </button>
+          </div>
+
+          {/* Auth Card */}
+          <div className="bg-white rounded-[28px] p-6 sm:p-7 space-y-5">
+            {/* Sign In / Create Account Switcher */}
+            <div className="bg-[#EFECE6]/70 rounded-full p-1 grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                onClick={() => handleModeSwitch('signin')}
+                className={`py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                  authMode === 'signin'
+                    ? 'bg-white text-[#1A1816]'
+                    : 'text-[#5C564E] hover:text-[#1A1816]'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => handleModeSwitch('signup')}
+                className={`py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                  authMode === 'signup'
+                    ? 'bg-white text-[#1A1816]'
+                    : 'text-[#5C564E] hover:text-[#1A1816]'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {authMode === 'signup' && (
+                <div>
+                  <label className={labelClass}>Full Name</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Parth Deshmukh"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (errors.name) setErrors((prev) => ({ ...prev, name: null }));
+                    }}
+                    className={inputClass}
+                  />
+                  {errors.name && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#C53030] flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      {errors.name}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <label className={labelClass}>Email Address</label>
+                <input
+                  type="email"
+                  placeholder={isHost ? 'you@studio.com' : 'you@example.com'}
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errors.email) setErrors((prev) => ({ ...prev, email: null }));
+                  }}
+                  className={inputClass}
+                />
+                {errors.email && (
+                  <p className="mt-1 text-[11px] font-semibold text-[#C53030] flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    {errors.email}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className={labelClass}>Password</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="At least 6 characters"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errors.password) setErrors((prev) => ({ ...prev, password: null }));
+                    }}
+                    className={`${inputClass} pr-11`}
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {errors.password && (
+                  <p className="mt-1 text-[11px] font-semibold text-[#C53030] flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    {errors.password}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className={`w-full py-3.5 px-6 rounded-full text-sm font-bold text-white transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
+                  isHost
+                    ? 'bg-[#00A8C6] hover:bg-[#0092AD]'
+                    : 'bg-[#1A1816] hover:bg-[#2C2825]'
+                }`}
+              >
+                <span>
+                  {isSubmitting
+                    ? 'Signing in...'
+                    : isHost
+                      ? 'Enter Host Studio'
+                      : 'Continue as Guest'}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+
+            {/* Quick Demo Access */}
+            <div className="pt-4 border-t border-[#EFECE6] space-y-2.5">
+              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
+                <span>Quick Demo Access</span>
+                <span>1-Click Role Switch</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleDemoLogin('USER')}
+                  className="py-2.5 px-4 rounded-full bg-[#F7E7C8] hover:bg-[#EED8B0] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Demo Guest
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDemoLogin('HOST')}
+                  className="py-2.5 px-4 rounded-full bg-[#00A8C6]/15 hover:bg-[#00A8C6]/25 text-[#007B91] text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Demo Host
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Bottom Footnote to balance layout */}
-        <div className="text-center text-xs text-[#A8A29E]">
-          Weekend Experiences Booking Platform • Pune Guild Network
+        {/* Footer Footnote */}
+        <div className="text-center text-xs text-[#5C564E]">
+          Weekend Experiences · Curated Local Cohorts in Pune &amp; Mumbai
         </div>
       </div>
-
     </div>
   );
 };

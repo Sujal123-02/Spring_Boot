@@ -15,7 +15,7 @@
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
@@ -23,7 +23,7 @@
     color: #0F172A;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
     letter-spacing: -0.01em;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1,
@@ -223,8 +223,41 @@
   scrollbar-width: none;
 }
 
+/* Host Studio Live Preview Eye Animations */
+@keyframes weekend-eye-idle-blink {
+  0%, 95.5%, 100% {
+    transform: scaleY(1);
+  }
+  97.4% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes weekend-eye-react-blink {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(0.08);
+  }
+}
+
+.weekend-eye-idle {
+  animation: weekend-eye-idle-blink 7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.weekend-eye-react {
+  animation: weekend-eye-react-blink 180ms cubic-bezier(0.4, 0, 0.2, 1) 1;
+}
+
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
+  .weekend-eye-idle,
+  .weekend-eye-react {
+    animation: none !important;
+    transform: none !important;
+  }
+
   .reveal-on-scroll {
     opacity: 1;
     transform: none;

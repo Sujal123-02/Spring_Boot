@@ -80,6 +80,7 @@ const EXPERIENCE_PILLARS = [
   {
     tag: '8–12 Guests · Icebreaker-Led',
     category: 'Neighborhood Tables',
+    categoryId: 'boardgames',
     title: 'Board Games & Socials',
     copy: 'Strategy games, supper tables, and evening mixers set inside neighborhood cafés so conversation flows naturally.',
     image: '/media/exp-boardgames.jpg',
@@ -87,6 +88,7 @@ const EXPERIENCE_PILLARS = [
   {
     tag: '8–14 Guests · Gear Provided',
     category: 'Outdoors & Courts',
+    categoryId: 'outdoors',
     title: 'Sunrise Trails & Sports',
     copy: 'Early morning ridge climbs, beginner pickleball rallies, and lake paddles led by local outdoor enthusiasts.',
     image: '/media/exp-trek.jpg',
@@ -94,13 +96,14 @@ const EXPERIENCE_PILLARS = [
   {
     tag: '8–10 Guests · Beginner Friendly',
     category: 'Tactile Workshops',
+    categoryId: 'crafts',
     title: 'Slow Craft & Coffee Labs',
     copy: 'Unhurried wheel pottery mornings and small-batch pour-over tasting flights designed for learning with your hands.',
     image: '/media/exp-pottery.jpg',
   },
 ];
 
-export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EXPERIENCES }) => {
+export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange, experiences = EXPERIENCES }) => {
   const resolveExperience = (expId, fallbackIdx = 0) =>
     experiences.find((item) => item.id === expId) || experiences[fallbackIdx] || EXPERIENCES[0];
 
@@ -443,7 +446,11 @@ export const LandingPage = ({ onSelectExperience, onViewChange, experiences = EX
             {EXPERIENCE_PILLARS.map((pillar) => (
                 <div
                   key={pillar.title}
-                  onClick={() => onViewChange?.('create-experience')}
+                  onClick={() =>
+                    onSelectCategory
+                      ? onSelectCategory(pillar.categoryId)
+                      : onViewChange?.('discover')
+                  }
                   className="group cursor-pointer rounded-[28px] bg-[#24211E] hover:-translate-y-1 transition-all duration-300 ease-out overflow-hidden flex flex-col"
                 >
                 <div className="p-2.5 pb-0">

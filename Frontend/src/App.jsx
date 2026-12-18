@@ -9,19 +9,37 @@ import { OrganizerDashboardPage } from './pages/OrganizerDashboardPage';
 import { CreateExperiencePage } from './pages/CreateExperiencePage';
 import { ManageSessionsPage } from './pages/ManageSessionsPage';
 import { AuthPage } from './pages/AuthPage';
+import { MyPassesPage } from './pages/MyPassesPage';
+import { ProfileSettingsPage } from './pages/ProfileSettingsPage';
+import { CommunityPage } from './pages/CommunityPage';
 import { EXPERIENCES } from './data/mockData';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Sparkles, ArrowRight } from 'lucide-react';
 import { pageVariants } from './lib/motion';
 import { PageBackdrop } from './components/PageBackdrop';
+import { useAuth } from './context/AuthContext';
 
-const resolveRouteState = (pathname, list = EXPERIENCES) => {
+const HOST_ONLY_VIEWS = ['dashboard', 'create-experience', 'manage-sessions'];
+const AUTH_REQUIRED_VIEWS = [...HOST_ONLY_VIEWS, 'passes', 'profile'];
+
+const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
   const path = (pathname || '/').replace(/\/+$/, '') || '/';
-  if (path === '/discover') return { view: 'discover', exp: null };
+  const params = new URLSearchParams(search || '');
+  const roleParam = params.get('role');
+  const resolvedRole = roleParam === 'host' ? 'HOST' : 'USER';
+
+  const categoryParam = params.get('category') || 'all';
+
+  if (path === '/login') return { view: 'auth', authMode: 'signin', authRole: resolvedRole, exp: null };
+  if (path === '/signup') return { view: 'auth', authMode: 'signup', authRole: resolvedRole, exp: null };
+  if (path === '/auth') return { view: 'auth', authMode: 'signin', authRole: resolvedRole, exp: null };
+  if (path === '/discover') return { view: 'discover', category: categoryParam, exp: null };
+  if (path === '/community') return { view: 'community', exp: null };
+  if (path === '/passes' || path === '/my-passes') return { view: 'passes', exp: null };
+  if (path === '/profile') return { view: 'profile', exp: null };
   if (path === '/organizer') return { view: 'dashboard', exp: null };
   if (path === '/host') return { view: 'create-experience', exp: null };
   if (path === '/sessions') return { view: 'manage-sessions', exp: null };
-  if (path === '/auth') return { view: 'auth', exp: null };
   if (path.startsWith('/experience/')) {
     const id = decodeURIComponent(path.replace('/experience/', ''));
     const match = list.find((item) => item.id === id) || list[0];
@@ -30,18 +48,28 @@ const resolveRouteState = (pathname, list = EXPERIENCES) => {
   return { view: 'landing', exp: null };
 };
 
-const getPathForView = (view, exp) => {
+const getPathForView = (view, exp, authMode = 'signin', authRole = 'USER', discoverCategory = 'all') => {
   switch (view) {
     case 'discover':
-      return '/discover';
+      return discoverCategory && discoverCategory !== 'all'
+        ? `/discover?category=${encodeURIComponent(discoverCategory)}`
+        : '/discover';
+    case 'community':
+      return '/community';
+    case 'passes':
+      return '/my-passes';
+    case 'profile':
+      return '/profile';
     case 'dashboard':
       return '/organizer';
     case 'create-experience':
       return '/host';
     case 'manage-sessions':
       return '/sessions';
-    case 'auth':
-      return '/auth';
+    case 'auth': {
+      const base = authMode === 'signup' ? '/signup' : '/login';
+      return authRole === 'HOST' ? `${base}?role=host` : base;
+    }
     case 'detail':
       return exp?.id ? `/experience/${encodeURIComponent(exp.id)}` : '/discover';
     default:
@@ -50,41 +78,92 @@ const getPathForView = (view, exp) => {
 };
 
 export function App() {
+  const { user: currentUser, setAuthNotice, switchRole, logoutUser } = useAuth();
   const [experiences, setExperiences] = useState(EXPERIENCES);
+
   const initialRoute = resolveRouteState(
     typeof window !== 'undefined' ? window.location.pathname : '/',
+    typeof window !== 'undefined' ? window.location.search : '',
     EXPERIENCES
   );
-  const [currentView, setCurrentView] = useState(initialRoute.view);
+
+  // Enforce logged-out route guard immediately on initial mount
+  const isInitialHostRestricted = !currentUser && HOST_ONLY_VIEWS.includes(initialRoute.view);
+  const isInitialAuthRestricted = !currentUser && AUTH_REQUIRED_VIEWS.includes(initialRoute.view);
+
+  const [currentView, setCurrentView] = useState(
+    isInitialAuthRestricted ? 'auth' : initialRoute.view
+  );
+  const [authMode, setAuthMode] = useState(
+    isInitialAuthRestricted ? 'signin' : initialRoute.authMode || 'signin'
+  );
+  const [authRole, setAuthRole] = useState(
+    isInitialHostRestricted ? 'HOST' : initialRoute.authRole || 'USER'
+  );
+
   const [selectedExperience, setSelectedExperience] = useState(initialRoute.exp || EXPERIENCES[0]);
   const [selectedSession, setSelectedSession] = useState(() => {
     const exp = initialRoute.exp || EXPERIENCES[0];
     return exp.sessions && exp.sessions.length > 0 ? exp.sessions[0] : null;
   });
   const [selectedGuestCount, setSelectedGuestCount] = useState(1);
-  const [currentUser, setCurrentUser] = useState({
-    id: 'user-101',
-    name: 'Parth Deshmukh',
-    role: 'USER',
-    phone: '+91 98221 44021',
-    email: 'deshmukhparth080@gmail.com',
-    avatarInitials: 'PD'
-  });
+  const [discoverCategory, setDiscoverCategory] = useState(initialRoute.category || 'all');
+  const [dashboardInitialTab, setDashboardInitialTab] = useState('overview');
   const [toastMessage, setToastMessage] = useState(null);
 
-  // Sync browser URL path cleanly with currentView
+  useEffect(() => {
+    if (isInitialHostRestricted) {
+      setAuthNotice('Sign in with a Host account to access Organizer Studio');
+    } else if (isInitialAuthRestricted) {
+      setAuthNotice('Please sign in to access your Weekend passes and profile.');
+    }
+  }, [isInitialHostRestricted, isInitialAuthRestricted, setAuthNotice]);
+
+  // Sync browser URL path + query cleanly with currentView
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const nextPath = getPathForView(currentView, selectedExperience);
-    if (currentView !== 'booking' && window.location.pathname !== nextPath) {
+    const nextPath = getPathForView(
+      currentView,
+      selectedExperience,
+      authMode,
+      authRole,
+      discoverCategory
+    );
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+    if (currentView !== 'booking' && currentFull !== nextPath) {
       window.history.pushState({ view: currentView }, '', nextPath);
     }
-  }, [currentView, selectedExperience]);
+  }, [currentView, selectedExperience, authMode, authRole, discoverCategory]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
-      const next = resolveRouteState(window.location.pathname, experiences);
+      const next = resolveRouteState(
+        window.location.pathname,
+        window.location.search,
+        experiences
+      );
+      if (!currentUser && HOST_ONLY_VIEWS.includes(next.view)) {
+        setAuthNotice('Sign in with a Host account to access Organizer Studio');
+        setAuthMode('signin');
+        setAuthRole('HOST');
+        setCurrentView('auth');
+        return;
+      }
+      if (!currentUser && AUTH_REQUIRED_VIEWS.includes(next.view)) {
+        setAuthNotice('Please sign in to access your Weekend passes and profile.');
+        setAuthMode('signin');
+        setAuthRole('USER');
+        setCurrentView('auth');
+        return;
+      }
+      if (next.view === 'auth') {
+        setAuthMode(next.authMode || 'signin');
+        setAuthRole(next.authRole || 'USER');
+      }
+      if (next.view === 'discover') {
+        setDiscoverCategory(next.category || 'all');
+      }
       setCurrentView(next.view);
       if (next.exp) {
         setSelectedExperience(next.exp);
@@ -93,11 +172,56 @@ export function App() {
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [experiences]);
+  }, [experiences, currentUser, setAuthNotice]);
+
+  const handleUpdateExperienceSessions = (expId, nextSessions) => {
+    setExperiences((prev) =>
+      prev.map((exp) => (exp.id === expId ? { ...exp, sessions: nextSessions } : exp))
+    );
+    setSelectedExperience((prev) =>
+      prev && prev.id === expId ? { ...prev, sessions: nextSessions } : prev
+    );
+  };
 
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4500);
+  };
+
+  const openAuthView = ({ mode = 'signin', role = 'USER', notice = '' } = {}) => {
+    setAuthNotice(notice);
+    setAuthMode(mode);
+    setAuthRole(role);
+    setCurrentView('auth');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToView = (view, tab = 'overview') => {
+    if (!currentUser && HOST_ONLY_VIEWS.includes(view)) {
+      openAuthView({
+        mode: 'signin',
+        role: 'HOST',
+        notice: 'Sign in with a Host account to access Organizer Studio'
+      });
+      return;
+    }
+    if (!currentUser && AUTH_REQUIRED_VIEWS.includes(view)) {
+      openAuthView({
+        mode: 'signin',
+        role: 'USER',
+        notice: 'Please sign in to access your Weekend passes and profile.'
+      });
+      return;
+    }
+    if (view === 'auth') {
+      openAuthView({ mode: 'signin', role: 'USER' });
+      return;
+    }
+    if (view === 'dashboard') {
+      setDashboardInitialTab(tab);
+    }
+    setCurrentView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectExperience = (exp) => {
@@ -125,17 +249,11 @@ export function App() {
   };
 
   const handleLoginSuccess = (userData) => {
-    setCurrentUser({
-      ...userData,
-      avatarInitials: userData.name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase()
-    });
-    showToast(`Signed in as ${userData.name} (${userData.role === 'HOST' ? 'Superhost' : 'Experience Seeker'})`);
+    showToast(
+      `Signed in as ${userData.name} (${userData.role === 'HOST' ? 'Host Studio' : 'Guest'})`
+    );
     if (userData.role === 'HOST') {
+      setDashboardInitialTab('overview');
       setCurrentView('dashboard');
     } else {
       setCurrentView('discover');
@@ -143,20 +261,82 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSwitchToHostAccount = () => {
+    switchRole('HOST');
+    setDashboardInitialTab('overview');
+    setCurrentView('dashboard');
+    showToast('Switched to Host Account — welcome to Organizer Studio!');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBrowseAsGuest = () => {
+    setCurrentView('discover');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleLogout = () => {
-    setCurrentUser(null);
+    logoutUser();
+    setAuthMode('signin');
+    setAuthRole('USER');
     setCurrentView('auth');
     showToast('Signed out successfully');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const renderGuestOnHostGuard = () => (
+    <div className="w-full max-w-4xl mx-auto px-5 sm:px-8 py-12 sm:py-16">
+      <div className="bg-[#F7E7C8] rounded-[32px] p-8 sm:p-12 space-y-6">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-xs font-bold text-[#1A1816]">
+          <Sparkles className="w-3.5 h-3.5 text-[#00A8C6]" />
+          <span>Host Studio Access</span>
+        </div>
+
+        <div className="space-y-3 max-w-xl">
+          <h1 className="font-hero-display text-3xl sm:text-4xl font-extrabold text-[#1A1816]">
+            Ready to host your own weekend cohort<span className="text-[#00A8C6]">?</span>
+          </h1>
+          <p className="text-sm sm:text-base text-[#5C564E] leading-relaxed">
+            You&apos;re currently signed in with a Guest account. Switch to a Host account in one click to launch experiences, schedule weekend slots, and manage guest check-ins.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={handleSwitchToHostAccount}
+            className="inline-flex items-center gap-2 bg-[#1A1816] hover:bg-[#2C2825] text-white rounded-full px-6 py-3.5 text-sm font-semibold transition-colors cursor-pointer"
+          >
+            <span>Switch to Host Account</span>
+            <ArrowRight className="w-4 h-4 text-[#F7E7C8]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateToView('discover')}
+            className="px-5 py-3.5 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] text-sm font-semibold transition-colors cursor-pointer"
+          >
+            Back to Discover
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   const renderPage = () => {
+    if (HOST_ONLY_VIEWS.includes(currentView) && currentUser?.role !== 'HOST') {
+      return renderGuestOnHostGuard();
+    }
+
     switch (currentView) {
       case 'landing':
         return (
           <LandingPage
             onSelectExperience={handleSelectExperience}
-            onViewChange={setCurrentView}
+            onSelectCategory={(catId) => {
+              setDiscoverCategory(catId || 'all');
+              navigateToView('discover');
+            }}
+            onViewChange={(view) => navigateToView(view, 'overview')}
             experiences={experiences}
           />
         );
@@ -165,6 +345,16 @@ export function App() {
           <DiscoverPage
             onSelectExperience={handleSelectExperience}
             experiences={experiences}
+            initialCategory={discoverCategory}
+            onCategoryChange={setDiscoverCategory}
+          />
+        );
+      case 'community':
+        return (
+          <CommunityPage
+            experiences={experiences}
+            onSelectExperience={handleSelectExperience}
+            showToast={showToast}
           />
         );
       case 'detail':
@@ -173,7 +363,7 @@ export function App() {
             experience={selectedExperience}
             currentUser={currentUser}
             showToast={showToast}
-            onBack={() => setCurrentView('discover')}
+            onBack={() => navigateToView('discover')}
             onBookSession={handleBookSession}
           />
         );
@@ -184,7 +374,27 @@ export function App() {
             session={selectedSession}
             initialGuestCount={selectedGuestCount}
             onBack={() => setCurrentView('detail')}
-            onComplete={() => setCurrentView('landing')}
+            onComplete={() => navigateToView('passes')}
+          />
+        );
+      case 'passes':
+        return (
+          <MyPassesPage
+            experiences={experiences}
+            showToast={showToast}
+            onExplore={() => navigateToView('discover')}
+            onOpenExperience={(expId) => {
+              const match = experiences.find((e) => e.id === expId);
+              if (match) handleSelectExperience(match);
+            }}
+          />
+        );
+      case 'profile':
+        return (
+          <ProfileSettingsPage
+            onSwitchToHost={handleSwitchToHostAccount}
+            onSwitchToGuest={handleBrowseAsGuest}
+            onLogout={handleLogout}
           />
         );
       case 'dashboard':
@@ -192,30 +402,35 @@ export function App() {
           <OrganizerDashboardPage
             currentUser={currentUser}
             showToast={showToast}
-            onViewChange={(view) => {
-              setCurrentView(view);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            initialTab={dashboardInitialTab}
+            onViewChange={(view) => navigateToView(view, 'overview')}
             onSelectExperience={(exp) => {
               setSelectedExperience(exp);
-              setCurrentView('manage-sessions');
+              navigateToView('manage-sessions');
             }}
           />
         );
       case 'create-experience':
         return (
           <CreateExperiencePage
-            onBack={() => setCurrentView('dashboard')}
-            onViewChange={setCurrentView}
+            currentUser={currentUser}
+            onBack={() => navigateToView('dashboard', 'overview')}
+            onViewChange={(view) => navigateToView(view, 'overview')}
             onExperienceCreated={handleExperienceCreated}
           />
         );
       case 'manage-sessions':
         return (
           <ManageSessionsPage
+            experiences={experiences}
             selectedExperience={selectedExperience}
-            onBack={() => setCurrentView('dashboard')}
-            onViewChange={setCurrentView}
+            currentUser={currentUser}
+            showToast={showToast}
+            onSelectExperience={setSelectedExperience}
+            onUpdateSessions={handleUpdateExperienceSessions}
+            onBack={() => navigateToView('dashboard', 'overview')}
+            onViewChange={(view) => navigateToView(view, 'overview')}
+            onOpenCheckIn={() => navigateToView('dashboard', 'attendees')}
             onNavigateToExperience={(exp) => {
               setSelectedExperience(exp);
               setCurrentView('detail');
@@ -225,8 +440,17 @@ export function App() {
       case 'auth':
         return (
           <AuthPage
-            onBack={() => setCurrentView('landing')}
+            initialRole={authRole}
+            initialMode={authMode}
+            onBack={() => {
+              setAuthNotice('');
+              setCurrentView('landing');
+            }}
             onLoginSuccess={handleLoginSuccess}
+            onAuthRouteSync={(nextMode, nextRole) => {
+              setAuthMode(nextMode);
+              setAuthRole(nextRole);
+            }}
           />
         );
       default:
@@ -236,8 +460,8 @@ export function App() {
 
   const isAuthView = currentView === 'auth';
   const isLandingView = currentView === 'landing';
-  const isDashboardView = currentView === 'dashboard';
-  const hasSandHeader = isLandingView || isDashboardView;
+  const isHostDashboardActive = currentView === 'dashboard' && currentUser?.role === 'HOST';
+  const hasSandHeader = isLandingView || isHostDashboardActive;
   const backdropVariant =
     currentView === 'create-experience' || currentView === 'manage-sessions'
       ? 'host'
@@ -260,9 +484,9 @@ export function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-            className="fixed top-20 right-4 sm:right-6 z-50 bg-[#0F172A] text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-white/10 text-xs sm:text-sm"
+            className="fixed top-20 right-4 sm:right-6 z-50 bg-[#1A1816] text-white px-4 py-3 rounded-2xl flex items-center gap-3 text-xs sm:text-sm"
           >
-            <CheckCircle2 className="w-4 h-4 text-[#06B6D4] shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#00A8C6] shrink-0" />
             <span>{toastMessage}</span>
           </motion.div>
         )}
@@ -272,17 +496,29 @@ export function App() {
       {!isAuthView && (
         <Navbar
           currentView={currentView}
-          onViewChange={(view) => {
-            setCurrentView(view);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onViewChange={(view) => navigateToView(view, 'overview')}
+          onOpenAuth={openAuthView}
           currentUser={currentUser}
+          onSwitchToHost={handleSwitchToHostAccount}
+          onBrowseAsGuest={handleBrowseAsGuest}
           onLogout={handleLogout}
         />
       )}
 
       {/* Main Page Viewport — animated page transitions */}
-      <main className={`flex-1 ${isAuthView || isLandingView ? '' : isDashboardView ? 'bg-[#FAF9F6] pb-12' : 'pb-12'}`}>
+      <main
+        className={`flex-1 ${
+          isAuthView || isLandingView
+            ? ''
+            : currentView === 'detail' || currentView === 'booking'
+              ? 'pb-0'
+              : currentView === 'create-experience' || currentView === 'manage-sessions'
+                ? 'pb-6'
+                : isHostDashboardActive
+                  ? 'bg-[#FAF9F6] pb-12'
+                  : 'pb-12'
+        }`}
+      >
         <AnimatePresence mode="wait">
           <motion.div
             key={currentView}
@@ -297,7 +533,17 @@ export function App() {
       </main>
 
       {/* Universal Footer (Hidden on Dedicated Full-Screen Auth View) */}
-      {!isAuthView && <Footer onViewChange={setCurrentView} flushTop={hasSandHeader} />}
+      {!isAuthView && (
+        <Footer
+          onViewChange={(view) => navigateToView(view, 'overview')}
+          flushTop={
+            hasSandHeader ||
+            currentView === 'create-experience' ||
+            currentView === 'manage-sessions' ||
+            currentView === 'booking'
+          }
+        />
+      )}
     </div>
   );
 }

@@ -1,46 +1,134 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Clock, Users, MapPin, ShieldCheck, ArrowLeft,
-  CheckCircle2, PackageCheck, Sparkles, Check, ArrowRight
+  CheckCircle2, PackageCheck, Sparkles, Check, ArrowRight,
+  Minus, Plus, Calendar
 } from 'lucide-react';
-import { Stepper } from '../components/watermelon/Stepper';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { CarouselSlider } from '../components/watermelon/CarouselSlider';
-import { CalendarWidget } from '../components/watermelon/CalendarWidget';
 import { SaveButton } from '../components/watermelon/SaveButton';
+import { CustomSelect } from '../components/CustomSelect';
+import { useAuth } from '../context/AuthContext';
 
-export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
+const formatCompactSessionLabel = (sess) => {
+  if (!sess) return 'Select session';
+  const match = String(sess.date || '').match(/^([A-Za-z]{3})[a-z]*,\s*(\d{1,2})\s+([A-Za-z]{3})/);
+  const shortDate = match ? `${match[1]}, ${match[2]} ${match[3]}` : sess.date;
+  const isSoldOut =
+    sess.status === 'SOLD_OUT' ||
+    sess.status === 'CLOSED' ||
+    (typeof sess.availableSpots === 'number' && sess.availableSpots <= 0);
+  const tail = isSoldOut ? 'Waitlist' : `${sess.availableSpots} left`;
+  return `${shortDate} · ${sess.startTime} (${tail})`;
+};
+
+const buildPassSerial = (dateStr, guestCount) => {
+  const match = String(dateStr || '').match(/(\d{1,2})\s+([A-Za-z]{3})/);
+  const token = match ? `${match[1].padStart(2, '0')}${match[2].toUpperCase()}` : 'WKND';
+  return `PASS #WKD-${token}-01 · ADMIT ${guestCount}`;
+};
+
+export const ExperienceDetailPage = ({ experience, showToast, onBack, onBookSession }) => {
   if (!experience) return null;
 
-  const [selectedSession, setSelectedSession] = useState(
-    experience.sessions && experience.sessions.length > 0 ? experience.sessions[0] : null
-  );
+  const { savedExperienceIds, toggleSavedExperience } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
+  const sessions = experience.sessions || [];
+  const defaultSession = sessions.find((s) => s.status === 'OPEN' && s.availableSpots > 0) || sessions[0] || null;
+  const isSaved = savedExperienceIds.includes(experience.id);
+
+  const [selectedSession, setSelectedSession] = useState(defaultSession);
   const [guestCount, setGuestCount] = useState(1);
 
-  const maxSpots = selectedSession?.availableSpots || 6;
+  const sessionOptions = sessions.map((sess) => {
+    const isSoldOut =
+      sess.status === 'SOLD_OUT' ||
+      sess.status === 'CLOSED' ||
+      (typeof sess.availableSpots === 'number' && sess.availableSpots <= 0);
+    return {
+      value: sess.id,
+      label: formatCompactSessionLabel(sess),
+      subtitle: isSoldOut
+        ? `${sess.date} · Waitlist available`
+        : `${sess.date} · ${sess.startTime} – ${sess.endTime} (${sess.availableSpots} spots left)`
+    };
+  });
+
+  useEffect(() => {
+    const list = experience.sessions || [];
+    const firstOpen = list.find((s) => s.status === 'OPEN' && s.availableSpots > 0) || list[0] || null;
+    setSelectedSession(firstOpen);
+    setGuestCount(1);
+  }, [experience]);
+
+  const isSelectedSoldOut =
+    !selectedSession ||
+    selectedSession.status === 'SOLD_OUT' ||
+    selectedSession.status === 'CLOSED' ||
+    (typeof selectedSession.availableSpots === 'number' && selectedSession.availableSpots <= 0);
+
+  const maxSpots = isSelectedSoldOut ? 1 : Math.min(selectedSession?.availableSpots || 6, 6);
+
+  useEffect(() => {
+    if (guestCount > maxSpots) {
+      setGuestCount(Math.max(1, maxSpots));
+    }
+  }, [maxSpots, guestCount]);
+
   const platformFeePerGuest = 49;
   const passSubtotal = experience.price * guestCount;
   const platformTotal = platformFeePerGuest * guestCount;
   const grandTotal = passSubtotal + platformTotal;
 
+  const handlePrimaryTicketAction = () => {
+    if (isSelectedSoldOut) {
+      showToast?.(
+        `Added to priority waitlist for ${selectedSession?.date || experience.title}. We'll notify you if a spot opens.`
+      );
+      return;
+    }
+    onBookSession?.(experience, selectedSession, guestCount);
+  };
+
+  const revealMotion = (delay = 0) =>
+    prefersReducedMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 8 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.3, delay, ease: 'easeOut' }
+        };
+
   return (
-    <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-8">
+    <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 pt-6 sm:pt-8 pb-12 space-y-8">
       {/* Top Navigation */}
       <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#EFECE6] hover:bg-[#F7E7C8] text-xs font-bold text-[#1A1816] transition-colors duration-150"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#EFECE6] hover:bg-[#F7E7C8] text-xs font-bold text-[#1A1816] transition-colors duration-150 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" /> Back to experiences
         </button>
 
         <div className="flex items-center gap-2">
-          <SaveButton />
+          <SaveButton
+            key={`${experience.id}-${isSaved}`}
+            initialSaved={isSaved}
+            onToggle={(nextSaved) => {
+              toggleSavedExperience(experience.id);
+              showToast?.(
+                nextSaved
+                  ? `Saved "${experience.title}" to My Passes`
+                  : `Removed "${experience.title}" from Saved`
+              );
+            }}
+          />
         </div>
       </div>
 
       {/* Header & Title Section */}
-      <div className="space-y-3 pb-2">
+      <motion.div {...revealMotion(0)} className="space-y-3 pb-1">
         <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#5C564E]">
           <span className="font-bold uppercase tracking-wider text-[#00A8C6]">
             {experience.categoryLabel}
@@ -72,18 +160,19 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
             {experience.tagline}
           </span>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Gallery Showcase */}
-      <CarouselSlider images={experience.images} title={experience.title} />
+      {/* Immersive Gallery + Lightbox Viewer */}
+      <motion.div {...revealMotion(0.05)}>
+        <CarouselSlider images={experience.images} title={experience.title} />
+      </motion.div>
 
-      {/* TWO-COLUMN EDITORIAL LAYOUT */}
+      {/* TWO-COLUMN EDITORIAL LAYOUT (Sticky Weekend Pass beside Left Details) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        {/* Left Column: Alternating Borderless White & Warm Stone Blocks */}
+        {/* LEFT COLUMN (lg:col-span-7) */}
         <div className="lg:col-span-7 space-y-6">
-
-          {/* 1. Meet Your Host (bg-white borderless rounded-[28px]) */}
-          <div className="p-6 sm:p-7 rounded-[28px] bg-white space-y-4">
+          {/* 1. Meet Your Host */}
+          <motion.div {...revealMotion(0.1)} className="p-6 sm:p-7 rounded-[28px] bg-white space-y-4">
             <div className="flex items-center gap-4">
               <div className="relative shrink-0">
                 <img
@@ -107,17 +196,19 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
                     Vetted Host
                   </span>
                 </div>
-                <p className="text-xs text-[#5C564E]">{experience.host.title} • {experience.location.city} host community</p>
+                <p className="text-xs text-[#5C564E]">
+                  {experience.host.title} • {experience.location.city} host community
+                </p>
               </div>
             </div>
 
             <p className="text-xs sm:text-sm text-[#5C564E] leading-relaxed italic pt-3 border-t border-[#EFECE6]">
-              "{experience.host.bio}"
+              &ldquo;{experience.host.bio}&rdquo;
             </p>
-          </div>
+          </motion.div>
 
-          {/* 2. Solo-Friendly Guarantee (bg-[#EFECE6] borderless rounded-[28px]) */}
-          <div className="p-6 sm:p-7 rounded-[28px] bg-[#EFECE6] flex items-start gap-4">
+          {/* 2. Solo-Friendly Guarantee */}
+          <motion.div {...revealMotion(0.14)} className="p-6 sm:p-7 rounded-[28px] bg-[#EFECE6] flex items-start gap-4">
             <div className="w-10 h-10 rounded-full bg-white text-[#1A1816] flex items-center justify-center shrink-0">
               <Users className="w-4 h-4 text-[#00A8C6]" />
             </div>
@@ -132,10 +223,10 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
                 Most attendees arrive solo. Your host greets everyone personally and leads an easy, zero-awkwardness icebreaker before things kick off.
               </p>
             </div>
-          </div>
+          </motion.div>
 
-          {/* 3. Session Highlights (bg-white borderless rounded-[28px]) */}
-          <div className="p-6 sm:p-7 rounded-[28px] bg-white space-y-4">
+          {/* 3. Session Highlights */}
+          <motion.div {...revealMotion(0.18)} className="p-6 sm:p-7 rounded-[28px] bg-white space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#5C564E]">
               Session Highlights
             </h3>
@@ -197,9 +288,9 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
 
-          {/* 4. What to Expect (bg-[#EFECE6] borderless rounded-[28px]) */}
+          {/* 4. What to Expect */}
           <div className="p-6 sm:p-7 rounded-[28px] bg-[#EFECE6] space-y-3">
             <h3 className="font-display text-xl font-extrabold text-[#1A1816] tracking-tight">
               What to expect
@@ -209,157 +300,297 @@ export const ExperienceDetailPage = ({ experience, onBack, onBookSession }) => {
             </div>
           </div>
 
-          {/* 5. Curated Itinerary (bg-white borderless rounded-[28px]) */}
+          {/* 5. Visual Activity Itinerary (Vertical Timeline) */}
           {experience.itinerary && experience.itinerary.length > 0 && (
-            <div className="bg-white p-6 sm:p-7 rounded-[28px] space-y-4">
-              <h3 className="font-display text-xl font-extrabold text-[#1A1816] tracking-tight">
-                Activity Itinerary
-              </h3>
-              <div className="space-y-4">
+            <div className="bg-white p-6 sm:p-7 rounded-[28px] space-y-5">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-display text-xl font-extrabold text-[#1A1816] tracking-tight">
+                  Activity Itinerary
+                </h3>
+                <span className="px-3 py-1 rounded-full bg-[#EFECE6] text-[11px] font-bold text-[#5C564E]">
+                  {experience.duration} flow
+                </span>
+              </div>
+
+              <div className="relative pl-6 ml-2 border-l-2 border-[#EFECE6] space-y-6">
                 {experience.itinerary.map((step, idx) => (
-                  <div key={idx} className="flex items-start gap-4 text-xs sm:text-sm">
-                    <span className="font-mono font-bold text-[#00A8C6] text-xs pt-0.5 w-16 shrink-0">
-                      {step.time}
-                    </span>
-                    <div className="space-y-0.5 border-l-2 border-[#EFECE6] pl-3.5 pb-1">
-                      <h4 className="font-bold text-[#1A1816]">{step.title}</h4>
-                      <p className="text-xs text-[#5C564E]">{step.desc}</p>
+                  <div key={idx} className="relative">
+                    {/* Circular Timeline Node */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[31px] top-1 w-3 h-3 rounded-full bg-[#00A8C6] ring-4 ring-white"
+                    />
+                    <div className="space-y-1.5">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#F7E7C8] text-[#1A1816] font-mono text-[11px] font-bold">
+                        {step.time}
+                      </span>
+                      <h4 className="text-sm sm:text-base font-extrabold text-[#1A1816]">
+                        {step.title}
+                      </h4>
+                      <p className="text-xs sm:text-sm text-[#5C564E] leading-relaxed">
+                        {step.desc}
+                      </p>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
-
-          {/* 6. What's Included & Good to Know (Alternating Stone & White) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div className="p-6 rounded-[28px] bg-[#EFECE6] space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1816] flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#00A8C6]" />
-                What&apos;s included
-              </h4>
-              <ul className="space-y-2 text-xs text-[#5C564E]">
-                {experience.location.amenities.map((item, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#1A1816]" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="p-6 rounded-[28px] bg-white space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1816] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#00A8C6]" />
-                Good to know
-              </h4>
-              <ul className="space-y-2 text-xs text-[#5C564E]">
-                {experience.requirements.map((req, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#1A1816]" />
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          {/* 7. Location & Timing (bg-white borderless rounded-[28px]) */}
-          <div className="p-6 sm:p-7 rounded-[28px] bg-white space-y-2">
-            <div className="flex items-center gap-2 font-bold text-sm text-[#1A1816]">
-              <MapPin className="w-4 h-4 text-[#00A8C6]" />
-              <span>Location &amp; Timing</span>
-            </div>
-            <div className="pl-6 space-y-1 text-xs sm:text-sm">
-              <p className="font-bold text-[#1A1816]">{experience.location.venueName}</p>
-              <p className="text-[#5C564E]">{experience.location.address}, {experience.location.city}</p>
-            </div>
-          </div>
         </div>
 
-        {/* Right Column: Borderless Warm Sunlit Sand Booking Card (#F7E7C8) */}
-        <div className="lg:col-span-5">
-          <div className="sticky top-24 bg-[#F7E7C8] rounded-[32px] p-7 space-y-6">
-            {/* Header: Price & Trust */}
-            <div className="flex items-baseline justify-between pb-4 border-b border-[#1A1816]/12">
-              <div>
-                <span className="text-[11px] text-[#5C564E] block uppercase font-bold tracking-wider">
-                  Price per guest
+        {/* RIGHT COLUMN (lg:col-span-5): COMPACT STICKY "WEEKEND PASS" TICKET */}
+        <motion.div
+          {...revealMotion(0.12)}
+          className="lg:col-span-5 lg:sticky lg:top-20 self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-scrollbar"
+        >
+          <div className="overflow-visible">
+            {/* TICKET TOP HALF (Compact so CTA always sits above the fold) */}
+            <div className="bg-[#F7E7C8] rounded-t-[28px] p-5 space-y-3.5">
+              {/* Top Meta Row */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#5C564E]">
+                  Weekend Pass · {experience.location.city}
                 </span>
-                <div className="flex items-baseline gap-1.5 mt-0.5">
-                  <span className="font-hero-display text-3xl sm:text-4xl text-[#1A1816]">
-                    ₹{experience.price}
-                  </span>
-                  <span className="text-xs text-[#5C564E] font-medium">all-inclusive</span>
-                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-white text-[#1A1816] text-[10px] font-bold">
+                  Zero-scalp pricing
+                </span>
               </div>
-              <span className="px-3 py-1 rounded-full bg-white text-[#1A1816] text-[11px] font-bold">
-                Zero-scalp pricing
-              </span>
-            </div>
 
-            {/* Session Selector */}
-            <CalendarWidget
-              sessions={experience.sessions}
-              selectedSessionId={selectedSession?.id}
-              onSelectSession={setSelectedSession}
-            />
+              {/* Price Display */}
+              <div className="flex items-baseline gap-2 pb-3 border-b border-[#1A1816]/12">
+                <span className="font-hero-display text-3xl sm:text-[34px] font-extrabold text-[#1A1816]">
+                  ₹{experience.price}
+                </span>
+                <span className="text-xs font-semibold text-[#5C564E]">per pass</span>
+              </div>
 
-            {/* Guest Count Stepper */}
-            {selectedSession && (
-              <div className="flex items-center justify-between py-3.5 border-y border-[#1A1816]/12">
-                <div>
-                  <span className="text-xs font-bold text-[#1A1816] block">Guest Count</span>
-                  <span className="text-[11px] text-[#5C564E] font-medium">
-                    {selectedSession.availableSpots} of {selectedSession.totalCapacity} spots left
-                  </span>
-                </div>
-                <Stepper
-                  value={guestCount}
-                  min={1}
-                  max={Math.min(maxSpots, 6)}
-                  onChange={setGuestCount}
-                  label={guestCount === 1 ? 'Guest' : 'Guests'}
+              {/* Single-Row Custom Session Dropdown */}
+              <div className="space-y-1.5">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
+                  Choose Date &amp; Session
+                </label>
+                <CustomSelect
+                  ariaLabel="Choose date and session"
+                  icon={Calendar}
+                  options={sessionOptions}
+                  value={selectedSession?.id || ''}
+                  onChange={(nextId) => {
+                    const match = sessions.find((s) => s.id === nextId);
+                    if (match) setSelectedSession(match);
+                  }}
+                  variant="white"
+                  shape="field"
+                  size="md"
+                  triggerClassName="py-2.5 px-3.5 font-bold"
+                  menuClassName="w-full"
                 />
               </div>
-            )}
 
-            {/* Price Breakdown */}
-            {selectedSession && (
-              <div className="p-4 rounded-[22px] bg-white text-xs space-y-2 select-none">
-                <div className="flex justify-between text-[#5C564E]">
-                  <span>{guestCount}× Weekend Pass (₹{experience.price} ea)</span>
-                  <span className="font-mono text-[#1A1816] font-semibold">₹{passSubtotal}.00</span>
+              {/* Compact Animated Guest Count Stepper */}
+              {selectedSession && !isSelectedSoldOut && (
+                <div className="flex items-center justify-between pt-0.5">
+                  <div>
+                    <span className="text-xs font-bold text-[#1A1816] block">Guest Count</span>
+                    <span className="text-[11px] text-[#5C564E] font-medium">
+                      {selectedSession.availableSpots} of {selectedSession.totalCapacity} spots left
+                    </span>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1.5 bg-white/80 rounded-full p-1">
+                    <button
+                      type="button"
+                      onClick={() => setGuestCount((c) => Math.max(1, c - 1))}
+                      disabled={guestCount <= 1}
+                      aria-label="Decrease guest count"
+                      className="w-7 h-7 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+
+                    <div className="w-7 text-center overflow-hidden">
+                      <AnimatePresence mode="popLayout">
+                        <motion.span
+                          key={guestCount}
+                          initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.82 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.82 }}
+                          transition={{ duration: 0.14 }}
+                          className="inline-block text-sm font-extrabold text-[#1A1816] tabular-nums"
+                        >
+                          {guestCount}
+                        </motion.span>
+                      </AnimatePresence>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setGuestCount((c) => Math.min(maxSpots, c + 1))}
+                      disabled={guestCount >= maxSpots}
+                      aria-label="Increase guest count"
+                      className="w-7 h-7 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex justify-between text-[#5C564E]">
-                  <span>Platform &amp; safety cover</span>
-                  <span className="font-mono text-[#1A1816] font-semibold">₹{platformTotal}.00</span>
+              )}
+            </div>
+
+            {/* PERFORATED TEAR-LINE DIVIDER WITH SEMICIRCULAR NOTCHES */}
+            <div className="relative bg-[#F7E7C8] py-0.5">
+              <span
+                aria-hidden="true"
+                className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#FAF9F6]"
+              />
+              <div className="border-t-2 border-dashed border-[#1A1816]/15 mx-4" />
+              <span
+                aria-hidden="true"
+                className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#FAF9F6]"
+              />
+            </div>
+
+            {/* TICKET BOTTOM STUB */}
+            <div className="bg-[#F7E7C8] rounded-b-[28px] p-5 pt-3.5 space-y-3">
+              {/* Inset White Breakdown */}
+              {selectedSession && !isSelectedSoldOut && (
+                <div className="bg-white/80 rounded-2xl p-3 text-xs space-y-1.5 select-none">
+                  <div className="flex justify-between text-[#5C564E]">
+                    <span>
+                      {guestCount}× Weekend Pass (₹{experience.price} ea)
+                    </span>
+                    <span className="font-mono text-[#1A1816] font-semibold">
+                      ₹{passSubtotal}.00
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[#5C564E]">
+                    <span>Platform &amp; safety cover</span>
+                    <span className="font-mono text-[#1A1816] font-semibold">
+                      ₹{platformTotal}.00
+                    </span>
+                  </div>
+                  <div className="pt-1.5 border-t border-[#EFECE6] flex justify-between items-baseline font-bold text-sm text-[#1A1816]">
+                    <span>Total Due</span>
+                    <span className="font-mono text-base font-extrabold text-[#1A1816]">
+                      ₹{grandTotal}.00
+                    </span>
+                  </div>
                 </div>
-                <div className="pt-2 border-t border-[#EFECE6] flex justify-between items-baseline font-bold text-sm text-[#1A1816]">
-                  <span>Total Due</span>
-                  <span className="font-mono text-base font-extrabold text-[#1A1816]">₹{grandTotal}.00</span>
-                </div>
+              )}
+
+              {/* Dynamic Pass Serial Strip + Clean SVG Barcode */}
+              <div className="flex items-center justify-between gap-3 px-1">
+                <span className="font-mono text-[10px] font-bold tracking-wider text-[#1A1816]/65 truncate">
+                  {buildPassSerial(selectedSession?.date, guestCount)}
+                </span>
+
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 92 22"
+                  className="w-20 h-4 shrink-0 opacity-25 text-[#1A1816]"
+                  fill="currentColor"
+                >
+                  <rect x="0" y="2" width="2" height="18" />
+                  <rect x="4" y="2" width="1" height="18" />
+                  <rect x="7" y="2" width="3" height="18" />
+                  <rect x="12" y="2" width="1.5" height="18" />
+                  <rect x="16" y="2" width="2.5" height="18" />
+                  <rect x="21" y="2" width="1" height="18" />
+                  <rect x="24" y="2" width="3.5" height="18" />
+                  <rect x="30" y="2" width="1" height="18" />
+                  <rect x="33" y="2" width="2" height="18" />
+                  <rect x="38" y="2" width="1.5" height="18" />
+                  <rect x="42" y="2" width="3" height="18" />
+                  <rect x="47" y="2" width="1" height="18" />
+                  <rect x="51" y="2" width="2.5" height="18" />
+                  <rect x="56" y="2" width="1.5" height="18" />
+                  <rect x="60" y="2" width="3" height="18" />
+                  <rect x="65" y="2" width="1" height="18" />
+                  <rect x="69" y="2" width="2" height="18" />
+                  <rect x="73" y="2" width="3.5" height="18" />
+                  <rect x="79" y="2" width="1.5" height="18" />
+                  <rect x="83" y="2" width="2" height="18" />
+                  <rect x="88" y="2" width="3" height="18" />
+                </svg>
               </div>
-            )}
 
-            {/* Primary Action CTA */}
-            <button
-              type="button"
-              onClick={() => onBookSession?.(experience, selectedSession, guestCount)}
-              className="group w-full h-[60px] rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors"
-            >
-              <span>Book Your Spot — ₹{grandTotal}</span>
-              <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-0.5 transition-transform" />
-            </button>
+              {/* Primary CTA Pill Button */}
+              <button
+                type="button"
+                onClick={handlePrimaryTicketAction}
+                className="group w-full py-3.5 px-6 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer"
+              >
+                <span>
+                  {isSelectedSoldOut
+                    ? 'Join Priority Waitlist'
+                    : `Claim Your Pass — ₹${grandTotal}`}
+                </span>
+                <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
+              </button>
 
-            {/* Reassurance Micro-Copy */}
-            <div className="space-y-1 text-center text-[11px] text-[#5C564E]">
-              <p className="flex items-center justify-center gap-1.5 font-semibold text-[#1A1816]">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#00A8C6]" />
-                Instant confirmation · Free cancellation up to 24h prior
+              {/* Reassurance Micro-Copy */}
+              <p className="text-center text-[11px] font-semibold text-[#5C564E] flex items-center justify-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#00A8C6] shrink-0" />
+                <span>Instant digital pass · Free cancellation up to 24h prior</span>
               </p>
             </div>
           </div>
+        </motion.div>
+      </div>
+
+      {/* FULL-WIDTH 3-COLUMN BOTTOM BENTO ROW */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="p-6 sm:p-7 rounded-[28px] bg-[#EFECE6] space-y-3">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1816] flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4 text-[#00A8C6]" />
+            What&apos;s included
+          </h4>
+          <ul className="space-y-2.5 text-xs sm:text-sm text-[#5C564E]">
+            {experience.location.amenities.map((item, i) => (
+              <li key={i} className="flex items-start gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1A1816] mt-1.5 shrink-0" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="p-6 sm:p-7 rounded-[28px] bg-white space-y-3">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1816] flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[#00A8C6]" />
+            Good to know
+          </h4>
+          <ul className="space-y-2.5 text-xs sm:text-sm text-[#5C564E]">
+            {experience.requirements.map((req, i) => (
+              <li key={i} className="flex items-start gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1A1816] mt-1.5 shrink-0" />
+                <span>{req}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="p-6 sm:p-7 rounded-[28px] bg-white space-y-3 flex flex-col justify-between">
+          <div className="space-y-2.5">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1816] flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-[#00A8C6]" />
+              Location &amp; Timing
+            </h4>
+            <p className="text-sm font-extrabold text-[#1A1816]">
+              {experience.location.venueName}
+            </p>
+            <p className="text-xs sm:text-sm text-[#5C564E] leading-relaxed">
+              {experience.location.address}, {experience.location.city}
+            </p>
+          </div>
+
+          {selectedSession && (
+            <div className="pt-3 border-t border-[#EFECE6] flex items-center gap-2 text-xs font-bold text-[#1A1816]">
+              <Calendar className="w-3.5 h-3.5 text-[#00A8C6] shrink-0" />
+              <span>
+                {selectedSession.date} · {selectedSession.startTime} – {selectedSession.endTime}
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>

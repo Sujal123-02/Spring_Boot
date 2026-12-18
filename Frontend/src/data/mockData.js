@@ -209,9 +209,8 @@ Enjoy handcrafted pour-overs, artisanal Italian gelato cups, and meet fellow Pun
     images: [
       '/media/exp-trek.jpg',
       '/media/exp-coffee-walk.jpg',
-      '/media/hero-poster.jpg',
-      '/media/host-community.jpg',
-      '/media/exp-photowalk.jpg'
+      '/media/exp-photowalk.jpg',
+      '/media/host-community.jpg'
     ],
     urgencyBadge: 'Small Cohort (10 Max)',
     sessions: [

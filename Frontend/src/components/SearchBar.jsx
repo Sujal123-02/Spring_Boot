@@ -1,6 +1,19 @@
 import React, { useState } from 'react';
 import { Search, MapPin, Calendar, Compass } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { CustomSelect } from './CustomSelect';
+
+const LOCATION_OPTIONS = [
+  { value: 'All Cities', label: 'Pune & Mumbai' },
+  { value: 'Pune', label: 'Pune, Maharashtra' },
+  { value: 'Mumbai', label: 'Mumbai, Maharashtra' }
+];
+
+const DATE_OPTIONS = [
+  { value: 'This Weekend', label: 'This Weekend' },
+  { value: 'Sat', label: 'Saturday Slots' },
+  { value: 'Sun', label: 'Sunday Slots' }
+];
 
 export const SearchBar = ({ onSearch, initialQuery = '' }) => {
   const [location, setLocation] = useState('All Cities');
@@ -12,7 +25,7 @@ export const SearchBar = ({ onSearch, initialQuery = '' }) => {
       onSearch({
         location: nextLocation,
         date: nextDate,
-        query: nextQuery,
+        query: nextQuery
       });
     }
   };
@@ -28,49 +41,45 @@ export const SearchBar = ({ onSearch, initialQuery = '' }) => {
       className="w-full bg-white p-1.5 sm:p-2 rounded-full flex items-center justify-between gap-2 focus-within:ring-2 focus-within:ring-[#1A1816]/20 transition-all duration-200"
     >
       <div className="flex-1 flex items-center divide-x divide-[#EFECE6] text-xs sm:text-sm min-w-0">
-        {/* Location selector */}
-        <label className="px-3 sm:px-4 py-1 flex items-center gap-2 text-[#1A1816] font-medium flex-1 min-w-0 cursor-pointer">
-          <MapPin className="w-4 h-4 text-[#00A8C6] shrink-0" />
-          <div className="text-left min-w-0 flex-1">
-            <span className="block text-[10px] text-[#5C564E] uppercase tracking-wider font-semibold">Where</span>
-            <select
-              value={location}
-              onChange={(e) => {
-                const next = e.target.value;
-                setLocation(next);
-                triggerChange(next, date, query);
-              }}
-              aria-label="Filter by city"
-              className="w-full bg-transparent font-semibold text-xs sm:text-sm text-[#1A1816] focus:outline-none cursor-pointer truncate"
-            >
-              <option value="All Cities">Pune &amp; Mumbai</option>
-              <option value="Pune">Pune, Maharashtra</option>
-              <option value="Mumbai">Mumbai, Maharashtra</option>
-            </select>
-          </div>
-        </label>
+        {/* Location Custom Selector */}
+        <div className="flex-1 min-w-0 px-1 sm:px-2">
+          <CustomSelect
+            ariaLabel="Filter by city"
+            prefixLabel="Where"
+            icon={MapPin}
+            options={LOCATION_OPTIONS}
+            value={location}
+            onChange={(next) => {
+              setLocation(next);
+              triggerChange(next, date, query);
+            }}
+            variant="transparent"
+            shape="pill"
+            size="sm"
+            triggerClassName="font-semibold"
+            menuClassName="min-w-[230px]"
+          />
+        </div>
 
-        {/* Date selector */}
-        <label className="px-3 sm:px-4 py-1 hidden sm:flex items-center gap-2 text-[#1A1816] font-medium flex-1 min-w-0 cursor-pointer">
-          <Calendar className="w-4 h-4 text-[#00A8C6] shrink-0" />
-          <div className="text-left min-w-0 flex-1">
-            <span className="block text-[10px] text-[#5C564E] uppercase tracking-wider font-semibold">When</span>
-            <select
-              value={date}
-              onChange={(e) => {
-                const next = e.target.value;
-                setDate(next);
-                triggerChange(location, next, query);
-              }}
-              aria-label="Filter by weekend day"
-              className="w-full bg-transparent font-semibold text-xs sm:text-sm text-[#1A1816] focus:outline-none cursor-pointer truncate"
-            >
-              <option value="This Weekend">This Weekend</option>
-              <option value="Sat">Saturday Slots</option>
-              <option value="Sun">Sunday Slots</option>
-            </select>
-          </div>
-        </label>
+        {/* Date Custom Selector */}
+        <div className="hidden sm:block flex-1 min-w-0 px-1 sm:px-2">
+          <CustomSelect
+            ariaLabel="Filter by weekend day"
+            prefixLabel="When"
+            icon={Calendar}
+            options={DATE_OPTIONS}
+            value={date}
+            onChange={(next) => {
+              setDate(next);
+              triggerChange(location, next, query);
+            }}
+            variant="transparent"
+            shape="pill"
+            size="sm"
+            triggerClassName="font-semibold"
+            menuClassName="min-w-[220px]"
+          />
+        </div>
 
         {/* Keyword / Activity */}
         <div className="px-3 sm:px-4 py-1 flex items-center gap-2 text-[#5C564E] flex-[1.2] min-w-0">

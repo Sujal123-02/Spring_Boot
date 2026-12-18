@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users, Calendar, Clock, PlusCircle, Search,
   MapPin, Phone, Mail, Copy, Check, ArrowRight, ExternalLink
@@ -10,9 +10,14 @@ export const OrganizerDashboardPage = ({
   currentUser,
   showToast,
   onViewChange,
-  onSelectExperience
+  onSelectExperience,
+  initialTab = 'overview'
 }) => {
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
   const [attendees, setAttendees] = useState(MOCK_ORGANIZER_DATA.attendeesList);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'checked_in' | 'awaiting'

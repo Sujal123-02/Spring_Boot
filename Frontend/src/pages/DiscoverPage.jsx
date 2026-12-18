@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Map, Search, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SearchBar } from '../components/SearchBar';
@@ -9,8 +9,22 @@ import { ViewOnMap } from '../components/watermelon/ViewOnMap';
 import { EXPERIENCES } from '../data/mockData';
 import { staggerContainer, staggerItem } from '../lib/motion';
 
-export const DiscoverPage = ({ onSelectExperience, experiences = EXPERIENCES }) => {
-  const [selectedCategory, setSelectedCategory] = useState('all');
+export const DiscoverPage = ({
+  onSelectExperience,
+  experiences = EXPERIENCES,
+  initialCategory = 'all',
+  onCategoryChange
+}) => {
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory || 'all');
+
+  useEffect(() => {
+    setSelectedCategory(initialCategory || 'all');
+  }, [initialCategory]);
+
+  const handleCategorySelect = (catId) => {
+    setSelectedCategory(catId);
+    onCategoryChange?.(catId);
+  };
   const [selectedPriceFilter, setSelectedPriceFilter] = useState('all');
   const [selectedLocation, setSelectedLocation] = useState('All Cities');
   const [selectedDateFilter, setSelectedDateFilter] = useState('This Weekend');
@@ -24,7 +38,7 @@ export const DiscoverPage = ({ onSelectExperience, experiences = EXPERIENCES }) 
   };
 
   const resetAllFilters = () => {
-    setSelectedCategory('all');
+    handleCategorySelect('all');
     setSelectedPriceFilter('all');
     setSelectedLocation('All Cities');
     setSelectedDateFilter('This Weekend');
@@ -140,7 +154,7 @@ export const DiscoverPage = ({ onSelectExperience, experiences = EXPERIENCES }) 
       <div className="-mx-5 sm:-mx-8 lg:-mx-10">
         <CategoryBar
           selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
+          onSelectCategory={handleCategorySelect}
         />
       </div>
 

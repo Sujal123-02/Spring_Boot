@@ -42,7 +42,7 @@ export const ContinuousTabs = ({
               key={tab.id}
               type="button"
               onClick={() => handleSelect(tab.id)}
-              className="relative px-4 py-1.5 sm:px-5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold outline-none transition-colors duration-150 flex items-center gap-2"
+              className="relative px-4 py-1.5 sm:px-5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold outline-none transition-colors duration-150 flex items-center gap-2 whitespace-nowrap shrink-0"
             >
               {/* Flat spring sliding background pill */}
               {isActive && (
@@ -67,7 +67,7 @@ export const ContinuousTabs = ({
 
               {/* Label */}
               <span
-                className={`relative z-10 transition-colors duration-200 ${
+                className={`relative z-10 whitespace-nowrap transition-colors duration-200 ${
                   isActive ? activeTextColor : `${inactiveTextColor} hover:text-[#1A1816]`
                 }`}
               >

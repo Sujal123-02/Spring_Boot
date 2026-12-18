@@ -1,12 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-  MapPin, Clock, ShieldCheck, CheckCircle2, Eye, Users,
-  Image as ImageIcon, AlertCircle, ArrowRight, ArrowLeft, Plus, Link2, ChevronDown
+  MapPin, Clock, ShieldCheck, CheckCircle2, Users,
+  Image as ImageIcon, AlertCircle, ArrowRight, ArrowLeft, Plus, Link2, ChevronDown, ArrowUpRight, X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '../components/Button';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
-import { LabeledProgressIndicator } from '../components/watermelon/LabeledProgressIndicator';
 import { MorphingButton } from '../components/watermelon/MorphingButton';
 import { CATEGORIES } from '../data/mockData';
 
@@ -32,6 +31,7 @@ const DEFAULT_PERKS = [
 ];
 
 const PRICE_PRESETS = ['499', '799', '999', '1299'];
+const GROUP_CAP_OPTIONS = [6, 8, 10, 12, 14, 16, 18];
 const DURATION_PRESETS = ['2 Hours', '3 Hours', '3.5 Hours', 'Half Day'];
 
 const VISIBILITY_OPTIONS = [
@@ -46,8 +46,9 @@ const GUIDE_STEPS = [
   { id: 3, num: '03', title: 'Pass & Publish' }
 ];
 
-export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated }) => {
+export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated, currentUser }) => {
   const [activeStep, setActiveStep] = useState(1);
+  const hostDisplayName = currentUser?.name || 'You · Founding Host';
 
   // Step 1: The Vibe
   const [title, setTitle] = useState('');
@@ -72,10 +73,38 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
   // Step 3: Pass & Publish
   const [price, setPrice] = useState('799');
   const [groupSize, setGroupSize] = useState(12);
+  const [customGroupInput, setCustomGroupInput] = useState('');
   const [duration, setDuration] = useState('3.5 Hours');
+  const [customDurationInput, setCustomDurationInput] = useState('');
   const [visibility, setVisibility] = useState('PUBLIC');
 
   const [formError, setFormError] = useState('');
+  const [showFullPreviewModal, setShowFullPreviewModal] = useState(false);
+  const [isSyncReacting, setIsSyncReacting] = useState(false);
+  const hasMountedRef = useRef(false);
+
+  // Trigger a single natural eye blink + Live Sync dot flash on key live-preview edits
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    setIsSyncReacting(true);
+    const timer = setTimeout(() => {
+      setIsSyncReacting(false);
+    }, 240);
+    return () => clearTimeout(timer);
+  }, [title, categoryId, coverImage, price, groupSize, duration]);
+
+  // Allow Escape key to dismiss the Full Guest Preview modal
+  useEffect(() => {
+    if (!showFullPreviewModal) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setShowFullPreviewModal(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showFullPreviewModal]);
 
   const hostNavTabs = [
     { id: 'dashboard', label: 'Command Center' },
@@ -177,11 +206,11 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
         amenities: selectedPerks.length > 0 ? selectedPerks : ['Verified Venue']
       },
       host: {
-        id: 'host-1',
-        name: 'Anand Kulkarni',
+        id: currentUser?.id || 'host-1',
+        name: hostDisplayName,
         title: 'Founding Local Host',
         avatar: '/media/host-community.jpg',
-        bio: 'Local outdoor educator and community host.',
+        bio: 'Local weekend creator and community host.',
         isVerified: true,
         badge: 'Verified Host'
       },
@@ -203,7 +232,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
   const readinessPercent = Math.round((readinessFields.filter(Boolean).length / 5) * 100);
 
   return (
-    <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 py-5 space-y-5">
+    <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 pt-4 pb-4 space-y-4">
       {/* Host Sub-Navigation Pill */}
       {onViewChange && (
         <div className="flex justify-start">
@@ -216,76 +245,103 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
         </div>
       )}
 
-      {/* Compact Warm Sand + Host Photo Hero Banner */}
-      <div className="rounded-[32px] bg-[#F7E7C8] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-8 p-6 sm:px-8 sm:py-6 flex flex-col justify-between gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C564E]">
-                  Host Studio
-                </span>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white text-[10px] font-bold text-[#1A1816]">
-                  Draft Auto-saved
-                </span>
-              </div>
-              <h1 className="font-hero-display text-2xl sm:text-4xl text-[#1A1816]">
-                Create a New Weekend Experience<span className="text-[#00A8C6]">.</span>
-              </h1>
-              <p className="text-xs sm:text-sm text-[#5C564E] max-w-xl">
-                Three calm steps from concept to booking. Watch your live guest card update on the left.
-              </p>
-            </div>
-
-            <div className="w-full sm:w-56 shrink-0">
-              <LabeledProgressIndicator
-                percent={readinessPercent}
-                label="Setup Readiness"
-                valueLabel={`${readinessPercent}%`}
-                color="#00A8C6"
-              />
-            </div>
+      {/* Sleek Single-Row Warm Sand Studio Header */}
+      <div className="bg-[#F7E7C8] rounded-[24px] px-7 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#5C564E]">
+            <span>Host Studio</span>
+            <span aria-hidden="true">·</span>
+            <span className="text-[#1A1816]">Draft Auto-saved</span>
           </div>
+          <h1 className="font-hero-display text-2xl sm:text-3xl font-extrabold text-[#1A1816] tracking-tight">
+            Create a New Weekend Experience<span className="text-[#00A8C6]">.</span>
+          </h1>
         </div>
 
-        <div className="lg:col-span-4 relative min-h-[140px] sm:min-h-[168px] overflow-hidden bg-[#1A1816]">
-          <img
-            src="/media/host-community.jpg"
-            alt="Local weekend host welcoming guests"
-            className="w-full h-full object-cover"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#1A1816]/75 via-[#1A1816]/15 to-transparent"
-          />
-          <div className="absolute bottom-3.5 left-4 right-4 text-white">
-            <span className="inline-block px-2.5 py-0.5 rounded-full bg-white text-[#1A1816] text-[10px] font-bold uppercase tracking-wider mb-1">
-              Local Host Spotlight
-            </span>
-            <p className="text-xs font-semibold leading-snug text-white">
-              Intimate cohorts of 8–14 guests fill fastest and feel warmest.
-            </p>
+        <div className="w-full md:w-56 shrink-0 bg-white/75 rounded-2xl px-4 py-3 space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-bold">
+            <span className="text-[#5C564E]">Setup Readiness:</span>
+            <span className="text-[#1A1816]">{readinessPercent}%</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-[#1A1816]/10 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#00A8C6] transition-all duration-300"
+              style={{ width: `${readinessPercent}%` }}
+            />
           </div>
         </div>
       </div>
 
       {/* SPLIT WORKSPACE: STICKY LEFT PREVIEW / RIGHT 3-STEP GUIDED STUDIO */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* ============================================================== */}
         {/* LEFT COLUMN (lg:col-span-5): LIVE CARD PREVIEW & ECONOMICS      */}
         {/* ============================================================== */}
-        <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <Eye className="w-4 h-4 text-[#00A8C6]" />
-              <span className="text-xs font-bold uppercase tracking-wider text-[#1A1816]">
+        <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-24 self-start">
+          <div className="flex items-center justify-between px-1 gap-2">
+            <button
+              type="button"
+              onClick={() => setShowFullPreviewModal(true)}
+              className="flex items-center gap-2 cursor-pointer group text-left rounded-full py-1 pr-2 transition-colors"
+              title="Open full guest view preview"
+            >
+              <span className="inline-flex items-center justify-center w-5 h-5 transition-transform duration-200 ease-out group-hover:scale-110 group-hover:scale-x-[1.14]">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="w-4 h-4 overflow-visible"
+                  aria-hidden="true"
+                >
+                  <g
+                    className={isSyncReacting ? 'weekend-eye-react' : 'weekend-eye-idle'}
+                    style={{ transformOrigin: '12px 12px' }}
+                  >
+                    <path
+                      d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5-9.5-6.5-9.5-6.5Z"
+                      stroke="#00A8C6"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="2.75"
+                      stroke="#00A8C6"
+                      strokeWidth="2"
+                      style={{
+                        transformOrigin: '12px 12px',
+                        transform: isSyncReacting ? 'scale(1.08)' : 'scale(1)',
+                        transition: 'transform 180ms cubic-bezier(0.4, 0, 0.2, 1)'
+                      }}
+                    />
+                  </g>
+                </svg>
+              </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#1A1816] group-hover:text-[#00A8C6] transition-colors">
                 Live Guest Card Preview
               </span>
+            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowFullPreviewModal(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white hover:bg-[#F7E7C8] text-[10px] font-bold text-[#1A1816] transition-colors cursor-pointer"
+              >
+                <span>Full Preview</span>
+                <ArrowUpRight className="w-3 h-3 text-[#00A8C6]" />
+              </button>
+
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EFECE6] text-[10px] font-bold text-[#1A1816]">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full bg-[#00A8C6] transition-opacity duration-200 ${
+                    isSyncReacting ? 'opacity-25' : 'opacity-100'
+                  }`}
+                />
+                Live Sync
+              </span>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EFECE6] text-[10px] font-bold text-[#1A1816]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00A8C6]" />
-              Live Sync
-            </span>
           </div>
 
           {/* LIVE BORDERLESS CARD PREVIEW */}
@@ -349,7 +405,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                   />
                   <div>
                     <span className="text-xs text-[#1A1816] font-semibold block leading-tight">
-                      Anand Kulkarni
+                      {hostDisplayName}
                     </span>
                     <span className="text-[10px] text-[#00A8C6] font-medium">Verified Host</span>
                   </div>
@@ -368,7 +424,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
           </div>
 
           {/* PROJECTED COHORT ECONOMICS CARD */}
-          <div className="bg-[#F7E7C8] p-6 rounded-[28px] space-y-3">
+          <div className="bg-[#F7E7C8] p-5 rounded-[24px] space-y-2.5">
             <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#1A1816]">
               <span>Projected Cohort Payout</span>
               <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-white text-[#1A1816] font-bold">
@@ -397,7 +453,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
         {/* RIGHT COLUMN (lg:col-span-7): 3-STEP GUIDED STUDIO             */}
         {/* ============================================================== */}
         <div className="lg:col-span-7">
-          <div className="bg-white rounded-[32px] p-6 sm:p-8 space-y-7">
+          <div className="bg-white rounded-[32px] p-6 sm:p-7 space-y-5">
             {/* Calm Top Step Bar */}
             <div className="bg-[#EFECE6] rounded-[22px] p-1.5 grid grid-cols-3 gap-1.5">
               {GUIDE_STEPS.map((st) => {
@@ -426,7 +482,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
               })}
             </div>
 
-            <form onSubmit={(e) => handleSubmit(e, 'PUBLISHED')} className="space-y-6">
+            <form onSubmit={(e) => handleSubmit(e, 'PUBLISHED')} className="space-y-5">
               <AnimatePresence mode="wait">
                 {/* ---------------------------------------------------------- */}
                 {/* STEP 1: THE VIBE (CONCEPT, STORY & COVER PHOTO)            */}
@@ -438,7 +494,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.2 }}
-                    className="space-y-6"
+                    className="space-y-5"
                   >
                     <div>
                       <label className={labelClass}>Experience Title *</label>
@@ -447,7 +503,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                         placeholder="e.g. Sunrise Bouldering & Pour-Over Coffee Lab"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        className={`${inputClass} text-base font-bold py-4`}
+                        className={`${inputClass} text-base font-bold py-3`}
                       />
                     </div>
 
@@ -484,7 +540,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                               key={opt}
                               type="button"
                               onClick={() => setDifficulty(opt)}
-                              className={`px-3 py-2.5 rounded-full text-xs font-semibold transition-colors text-center ${
+                              className={`px-3 py-2 rounded-full text-xs font-semibold transition-colors text-center ${
                                 isSelected
                                   ? 'bg-[#00A8C6] text-white'
                                   : 'bg-[#EFECE6]/80 hover:bg-[#EFECE6] text-[#1A1816]'
@@ -500,16 +556,16 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                     <div>
                       <label className={labelClass}>Story &amp; What Guests Will Do *</label>
                       <textarea
-                        rows={4}
+                        rows={3}
                         placeholder="What happens in the first 10 minutes? What makes your session special?"
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        className={`${inputClass} resize-none leading-relaxed`}
+                        className={`${inputClass} resize-none leading-relaxed py-3`}
                       />
                     </div>
 
-                    {/* Cover Photo Picker (3x2 Grid + Collapsible URL Toggle) */}
-                    <div className="space-y-3">
+                    {/* Cover Photo Picker (Compact Horizontal 6-Thumbnail Strip) */}
+                    <div className="space-y-2.5">
                       <div className="flex items-center justify-between">
                         <label className={`${labelClass} mb-0 flex items-center gap-1.5`}>
                           <ImageIcon className="w-3.5 h-3.5 text-[#00A8C6]" />
@@ -525,7 +581,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
                         {PHOTO_PRESETS.map((preset) => {
                           const isSelected = coverImage === preset.url;
                           return (
@@ -536,7 +592,8 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                                 setCoverImage(preset.url);
                                 setCategoryId(preset.id);
                               }}
-                              className={`group relative rounded-2xl overflow-hidden aspect-[4/3] text-left transition-all ${
+                              title={preset.name}
+                              className={`group relative rounded-xl overflow-hidden aspect-[4/3] text-left transition-all ${
                                 isSelected ? 'ring-2 ring-[#00A8C6] ring-offset-2' : 'opacity-90 hover:opacity-100'
                               }`}
                             >
@@ -545,14 +602,14 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                                 alt={preset.name}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent flex items-end p-2.5">
-                                <span className="text-[11px] font-bold text-white leading-tight line-clamp-1">
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent flex items-end p-1.5">
+                                <span className="text-[10px] font-bold text-white leading-tight line-clamp-1">
                                   {preset.name}
                                 </span>
                               </div>
                               {isSelected && (
-                                <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#00A8C6] text-white flex items-center justify-center">
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#00A8C6] text-white flex items-center justify-center">
+                                  <CheckCircle2 className="w-3 h-3" />
                                 </div>
                               )}
                             </button>
@@ -566,7 +623,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                           placeholder="Paste image URL (https://...)"
                           value={coverImage}
                           onChange={(e) => setCoverImage(e.target.value)}
-                          className={`${inputClass} font-mono text-xs`}
+                          className={`${inputClass} font-mono text-xs py-3`}
                         />
                       )}
                     </div>
@@ -583,7 +640,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.2 }}
-                    className="space-y-6"
+                    className="space-y-5"
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
                       <div className="sm:col-span-7">
@@ -735,7 +792,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.2 }}
-                    className="space-y-6"
+                    className="space-y-5"
                   >
                     {/* Pass Price + Quick Presets */}
                     <div className="space-y-3">
@@ -764,48 +821,107 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                           <input
                             type="number"
                             min="0"
-                            value={price}
-                            onChange={(e) => setPrice(e.target.value)}
-                            className="w-full pl-7 pr-3 py-2.5 rounded-full bg-[#EFECE6]/70 focus:bg-white border border-transparent focus:border-[#1A1816]/30 focus:outline-none text-xs font-extrabold text-[#1A1816]"
+                            placeholder="Custom"
+                            value={PRICE_PRESETS.includes(String(price)) ? '' : price}
+                            onChange={(e) => setPrice(e.target.value || '799')}
+                            className={`w-full pl-7 pr-4 py-2 rounded-full bg-white border ${
+                              !PRICE_PRESETS.includes(String(price))
+                                ? 'border-[#1A1816]'
+                                : 'border-[#1A1816]/15 focus:border-[#1A1816]'
+                            } focus:outline-none text-sm font-bold text-[#1A1816] placeholder:font-semibold placeholder:text-[#5C564E]/70 transition-colors`}
                           />
                         </div>
                       </div>
                     </div>
 
-                    {/* Group Size Cap Interactive Slider */}
-                    <div className="bg-[#EFECE6]/60 rounded-[24px] p-5 space-y-3">
+                    {/* Group Size Cap One-Tap Pills + Inline Custom Input */}
+                    <div className="space-y-2.5">
                       <div className="flex items-center justify-between">
                         <label className={`${labelClass} mb-0`}>Group Size Cap</label>
-                        <span className="px-3 py-1 rounded-full bg-white text-xs font-extrabold text-[#1A1816]">
+                        <span className="px-3 py-1 rounded-full bg-[#EFECE6] text-xs font-extrabold text-[#1A1816]">
                           Max {groupSize} guests
                         </span>
                       </div>
-                      <input
-                        type="range"
-                        min="6"
-                        max="16"
-                        value={groupSize}
-                        onChange={(e) => setGroupSize(parseInt(e.target.value, 10))}
-                        className="w-full accent-[#00A8C6] cursor-pointer"
-                      />
-                      <div className="flex justify-between text-[11px] font-medium text-[#5C564E]">
-                        <span>6 (Ultra intimate)</span>
-                        <span>12 (Sweet spot)</span>
-                        <span>16 max</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {GROUP_CAP_OPTIONS.map((cap) => {
+                          const isSelected = customGroupInput === '' && groupSize === cap;
+                          const isSweetSpot = cap === 12;
+                          return (
+                            <button
+                              key={cap}
+                              type="button"
+                              onClick={() => {
+                                setGroupSize(cap);
+                                setCustomGroupInput('');
+                              }}
+                              className={`px-4 py-2.5 rounded-full text-xs font-bold transition-colors ${
+                                isSelected
+                                  ? isSweetSpot
+                                    ? 'bg-[#00A8C6] text-white'
+                                    : 'bg-[#1A1816] text-white'
+                                  : 'bg-[#EFECE6] text-[#1A1816] hover:bg-[#E5DDD0]'
+                              }`}
+                            >
+                              {isSweetSpot ? '12 (Sweet spot)' : cap}
+                            </button>
+                          );
+                        })}
+
+                        <div className="relative w-32">
+                          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#5C564E]">
+                            Max
+                          </span>
+                          <input
+                            type="number"
+                            min={2}
+                            max={100}
+                            placeholder="Custom"
+                            value={customGroupInput}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              setCustomGroupInput(raw);
+                              if (raw === '') {
+                                setGroupSize(12);
+                                return;
+                              }
+                              const parsed = parseInt(raw, 10);
+                              if (!Number.isNaN(parsed)) {
+                                setGroupSize(Math.min(100, Math.max(2, parsed)));
+                              }
+                            }}
+                            onBlur={() => {
+                              if (customGroupInput === '') return;
+                              const parsed = parseInt(customGroupInput, 10);
+                              const clamped = Number.isNaN(parsed)
+                                ? 12
+                                : Math.min(100, Math.max(2, parsed));
+                              setGroupSize(clamped);
+                              setCustomGroupInput(String(clamped));
+                            }}
+                            className={`w-full pl-11 pr-3 py-2 rounded-full bg-white border ${
+                              customGroupInput !== ''
+                                ? 'border-[#1A1816]'
+                                : 'border-[#1A1816]/15 focus:border-[#1A1816]'
+                            } focus:outline-none text-sm font-bold text-[#1A1816] placeholder:font-semibold placeholder:text-[#5C564E]/70 transition-colors`}
+                          />
+                        </div>
                       </div>
                     </div>
 
-                    {/* Session Duration Pills */}
+                    {/* Session Duration Pills + Inline Custom Input */}
                     <div className="space-y-2.5">
                       <label className={labelClass}>Session Duration</label>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {DURATION_PRESETS.map((dur) => {
-                          const isSelected = duration === dur;
+                          const isSelected = customDurationInput === '' && duration === dur;
                           return (
                             <button
                               key={dur}
                               type="button"
-                              onClick={() => setDuration(dur)}
+                              onClick={() => {
+                                setDuration(dur);
+                                setCustomDurationInput('');
+                              }}
                               className={`px-4 py-2.5 rounded-full text-xs font-bold transition-colors ${
                                 isSelected
                                   ? 'bg-[#00A8C6] text-white'
@@ -816,6 +932,22 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                             </button>
                           );
                         })}
+
+                        <input
+                          type="text"
+                          placeholder="e.g. 90 mins"
+                          value={customDurationInput}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setCustomDurationInput(raw);
+                            setDuration(raw.trim() ? raw.trim() : '3.5 Hours');
+                          }}
+                          className={`w-36 px-4 py-2 rounded-full bg-white border ${
+                            customDurationInput !== ''
+                              ? 'border-[#00A8C6]'
+                              : 'border-[#1A1816]/15 focus:border-[#00A8C6]'
+                          } focus:outline-none text-sm font-bold text-[#1A1816] placeholder:font-semibold placeholder:text-[#5C564E]/70 transition-colors`}
+                        />
                       </div>
                     </div>
 
@@ -906,6 +1038,193 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
           </div>
         </div>
       </div>
+
+      {/* FULL GUEST VIEW PREVIEW MODAL */}
+      <AnimatePresence>
+        {showFullPreviewModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            onClick={() => setShowFullPreviewModal(false)}
+            className="fixed inset-0 z-50 bg-[#1A1816]/40 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Full Guest Experience Preview"
+              className="bg-[#FAF9F6] rounded-[32px] w-full max-w-4xl max-h-[88vh] overflow-y-auto p-5 sm:p-7 space-y-6"
+            >
+              {/* Modal Top Bar */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#5C564E]">
+                  <span className="w-2 h-2 rounded-full bg-[#00A8C6]" />
+                  <span>Full Guest View Preview</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-[#1A1816]">Live Draft</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowFullPreviewModal(false)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <span>Close Preview</span>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Cover Hero Image */}
+              <div className="relative h-56 sm:h-72 rounded-[24px] overflow-hidden bg-[#EFECE6]">
+                <img
+                  src={coverImage || '/media/exp-trek.jpg'}
+                  alt={title || 'Weekend Experience'}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1A1816]/65 via-transparent to-transparent" />
+                <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
+                  <span className="px-3 py-1 rounded-full bg-white text-[11px] font-bold text-[#00A8C6] uppercase tracking-wider">
+                    {currentCategory}
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-[#1A1816]/80 text-[11px] font-semibold text-white">
+                    {difficulty}
+                  </span>
+                </div>
+                <div className="absolute bottom-4 left-5 right-5 text-white">
+                  <div className="flex items-center gap-1.5 text-xs text-white/90 font-medium mb-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#F7E7C8]" />
+                    <span>
+                      {venueName ? `${venueName}, ${city}` : `${city}, Maharashtra`}
+                      {address ? ` · ${address}` : ''}
+                    </span>
+                  </div>
+                  <h2 className="font-hero-display text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+                    {title || 'Untitled Weekend Experience'}
+                  </h2>
+                </div>
+              </div>
+
+              {/* Experience Detail Split Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Left Story + Perks + Host */}
+                <div className="lg:col-span-7 space-y-4">
+                  <div className="bg-white rounded-[24px] p-5 space-y-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C564E]">
+                      What You&apos;ll Do
+                    </span>
+                    <p className="text-sm text-[#1A1816] leading-relaxed">
+                      {description.trim() ||
+                        'Add your story in Step 1 so guests know what happens in the first 10 minutes and what makes this session special.'}
+                    </p>
+                  </div>
+
+                  <div className="bg-white rounded-[24px] p-5 space-y-3">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C564E] block">
+                      What&apos;s Included &amp; Perks
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {(selectedPerks.length > 0 ? selectedPerks : ['Verified Venue']).map((perk) => (
+                        <span
+                          key={perk}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EFECE6] text-xs font-semibold text-[#1A1816]"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#00A8C6]" />
+                          <span>{perk}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-[#EFECE6]/75 rounded-[24px] p-5 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      <img
+                        src="/media/host-community.jpg"
+                        alt={hostDisplayName}
+                        className="w-11 h-11 rounded-full object-cover shrink-0"
+                      />
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] block">
+                          Hosted By
+                        </span>
+                        <span className="text-sm font-extrabold text-[#1A1816] block">
+                          {hostDisplayName}
+                        </span>
+                        <span className="text-xs text-[#00A8C6] font-semibold">
+                          Verified Founding Host
+                        </span>
+                      </div>
+                    </div>
+                    <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[11px] font-bold text-[#1A1816]">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#00A8C6]" />
+                      Solo-Friendly
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right Warm Sand Booking Summary Card */}
+                <div className="lg:col-span-5 bg-[#F7E7C8] rounded-[28px] p-6 space-y-5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div>
+                      <span className="font-hero-display text-3xl font-extrabold text-[#1A1816]">
+                        ₹{priceNum.toLocaleString('en-IN')}
+                      </span>
+                      <span className="text-xs font-semibold text-[#5C564E] ml-1.5">/ pass</span>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-white text-[11px] font-extrabold text-[#1A1816]">
+                      Max {groupSize} guests
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5 text-xs border-t border-[#1A1816]/10 pt-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#5C564E]">Summary</span>
+                      <span className="font-bold text-[#1A1816]">
+                        ₹{priceNum.toLocaleString('en-IN')} · Max {groupSize} guests
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#5C564E]">Duration</span>
+                      <span className="font-bold text-[#1A1816]">{duration}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#5C564E]">Meeting Point</span>
+                      <span className="font-bold text-[#1A1816] truncate max-w-[180px]">
+                        {venueName ? `${venueName}, ${city}` : city}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#5C564E]">Visibility</span>
+                      <span className="font-bold text-[#1A1816]">
+                        {VISIBILITY_OPTIONS.find((v) => v.id === visibility)?.label || 'Public'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 pt-1">
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full py-3.5 px-6 rounded-full bg-[#1A1816] text-white text-sm font-bold opacity-90 cursor-not-allowed flex items-center justify-center gap-2"
+                    >
+                      <span>Book Your Spot</span>
+                      <ArrowRight className="w-4 h-4 text-[#F7E7C8]" />
+                    </button>
+                    <p className="text-[11px] text-center text-[#5C564E]">
+                      Preview mode — live sessions open here after you publish.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
