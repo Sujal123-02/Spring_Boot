@@ -166,23 +166,23 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#F8FAFC] selection:bg-[#06B6D4] selection:text-white">
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#FAF9F6] selection:bg-[#00A8C6] selection:text-white">
 
       {/* ========================================================= */}
       {/* LEFT COLUMN: Editorial Brand Showcase (Desktop)           */}
       {/* ========================================================= */}
-      <div className="hidden lg:flex lg:w-[46%] xl:w-[44%] relative bg-[#151311] text-white flex-col justify-between p-10 xl:p-14 min-h-screen shrink-0 overflow-hidden">
+      <div className="hidden lg:flex lg:w-[46%] xl:w-[44%] relative bg-[#1A1816] text-white flex-col justify-between p-10 xl:p-14 min-h-screen shrink-0 overflow-hidden">
         {/* Atmospheric Photography Background */}
         <img
           src={
             role === 'HOST'
-              ? 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1600&q=80'
-              : 'https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=1600&q=80'
+              ? '/media/host-community.jpg'
+              : '/media/exp-trek.jpg'
           }
           alt="Weekend Gatherings"
-          className="absolute inset-0 w-full h-full object-cover opacity-35 filter brightness-90 transition-all duration-700 pointer-events-none"
+          className="absolute inset-0 w-full h-full object-cover opacity-35 transition-all duration-700 pointer-events-none"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#151311] via-[#151311]/85 to-[#151311]/45 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1A1816] via-[#1A1816]/85 to-[#1A1816]/45 pointer-events-none" />
 
         {/* Top Header */}
         <div className="relative z-10 flex items-center justify-between">
@@ -190,59 +190,51 @@ export const AuthPage = ({ onBack, onLoginSuccess }) => {
             <BrandLogo variant="light" size="lg" />
           </div>
 
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-[#F8FAFC]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4]"></span>
-            Pune & Mumbai
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold text-[#FAF9F6]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#00A8C6]" />
+            Pune &amp; Mumbai
           </span>
         </div>
 
         {/* Middle Editorial Typography */}
         <div className="relative z-10 my-auto py-8 space-y-5 max-w-lg">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-[#E5A8B2] block">
-            {role === 'HOST' ? 'Superhost Guild Command' : 'Intimate Weekend Gathering Club'}
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[#F7E7C8] block">
+            {role === 'HOST' ? 'Founding Host Studio' : 'Small-Group Weekend Gatherings'}
           </span>
 
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-tight tracking-tight">
+          <h2 className="font-hero-display text-3xl sm:text-4xl lg:text-5xl text-white">
             {role === 'HOST'
-              ? 'Monetize your craft. Curate real gatherings.'
+              ? 'Host your craft. Curate real gatherings.'
               : 'The antidote to passive screen time.'}
           </h2>
 
           <p className="text-sm sm:text-base text-[#D4CFC7] leading-relaxed">
             {role === 'HOST'
-              ? 'Run 10–12 guest weekend sessions with 0% commission. Automated waitlists, pass ticketing, and on-site QR gate included.'
-              : 'Join small cohorts of 8 to 12 people for outdoor bouldering, artisan pour-over labs, and tabletop socials led by vetted locals.'}
+              ? 'Run 8–14 guest weekend cohorts with automated waitlists, transparent passes, and on-site guest check-in included.'
+              : 'Join small cohorts of 8 to 14 people for outdoor bouldering, artisan pour-over labs, and tabletop socials led by vetted locals.'}
           </p>
 
           {/* 3 Value Pillars */}
           <div className="space-y-3 pt-2 text-sm text-[#EAE5DA]">
             <div className="flex items-center gap-3">
-              <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#E5A8B2] shrink-0 font-bold text-xs">✓</span>
-              <span><strong>Closed-Loop Cohorts</strong> — Strictly 8–12 guests max</span>
+              <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#F7E7C8] shrink-0 font-bold text-xs">✓</span>
+              <span><strong>Intentionally Small Circles</strong> — Capped at 8–14 guests max</span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#E5A8B2] shrink-0 font-bold text-xs">✓</span>
-              <span><strong>100% Vetted Local Hosts</strong> — Safety protocols & verified guides</span>
+              <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#F7E7C8] shrink-0 font-bold text-xs">✓</span>
+              <span><strong>Vetted Local Hosts</strong> — Verified venues &amp; local guides</span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#E5A8B2] shrink-0 font-bold text-xs">✓</span>
-              <span><strong>Zero-Awkwardness Rituals</strong> — Facilitated group icebreakers</span>
+              <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#F7E7C8] shrink-0 font-bold text-xs">✓</span>
+              <span><strong>Solo-Friendly Icebreakers</strong> — Easy conversation in the first 5 minutes</span>
             </div>
           </div>
         </div>
 
-        {/* Bottom Social Proof */}
-        <div className="relative z-10 pt-6 border-t border-white/10 space-y-3">
-          <div className="flex items-start gap-3">
-            <Quote className="w-4 h-4 text-[#E5A8B2] shrink-0 mt-0.5" />
-            <p className="text-xs text-[#B8B2A9] italic leading-relaxed">
-              "Joined the ARAI sunrise bouldering as a solo attendee. Two hours later, we were sharing pour-over coffee by the ridge. It completely reset my workweek."
-            </p>
-          </div>
-          <div className="flex items-center justify-between text-xs text-white/80">
-            <span className="font-bold text-white">Tanvi M. • Product Designer @ Pune</span>
-            <span className="text-[11px] text-[#D4CFC7] font-semibold">4.98 ★ (650+ Pune Guests)</span>
-          </div>
+        {/* Bottom Honest Brand Promise */}
+        <div className="relative z-10 pt-6 border-t border-white/10 flex items-center justify-between text-xs text-white/75">
+          <span className="font-semibold text-white">Saturday &amp; Sunday Cohorts · Pune &amp; Mumbai</span>
+          <span>Zero-Scalp Fair Pricing</span>
         </div>
       </div>
 

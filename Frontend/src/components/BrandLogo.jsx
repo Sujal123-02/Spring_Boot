@@ -1,57 +1,72 @@
 import React from 'react';
 
 /**
- * Weekend Brand Logo Component
- * Features a custom vector emblem representing the Golden Hour Sunrise over Trail Peaks,
- * paired with a distinctive, warm, personality-rich wordmark.
+ * Flat, sharp brand mark (Twin Peaks W + Horizon Sun on solid #06B6D4 aqua)
  */
-export const BrandLogo = ({ variant = 'default', size = 'md', className = '' }) => {
+export const BrandMark = ({ className = 'w-9 h-9 p-1.5', shape = 'rounded-full' }) => (
+  <div
+    className={`relative ${shape} bg-[#06B6D4] flex items-center justify-center shrink-0 ${className}`}
+  >
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="w-full h-full text-white"
+    >
+      <circle cx="16" cy="7.5" r="2.6" fill="white" />
+      <path
+        d="M4.5 23.5L10.2 12.5L16 20.5L21.8 12.5L27.5 23.5"
+        stroke="white"
+        strokeWidth="3.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="16" cy="25.5" r="1.4" fill="white" />
+    </svg>
+  </div>
+);
+
+/**
+ * Weekend Brand Logo Component
+ * Flat matte #06B6D4 emblem paired with consumer lifestyle wordmark and trailing aqua dot.
+ */
+export const BrandLogo = ({ variant = 'default', size = 'md', showSubtitle = true, className = '' }) => {
   const sizeConfig = {
-    sm: { icon: 'w-7 h-7', text: 'text-base', sub: 'text-[9px]' },
-    md: { icon: 'w-9 h-9', text: 'text-xl', sub: 'text-[10px]' },
-    lg: { icon: 'w-11 h-11', text: 'text-2xl', sub: 'text-xs' },
+    sm: { icon: 'w-7 h-7 p-1', text: 'text-base tracking-[-0.045em]', sub: 'text-[9px]', dot: 'w-1.5 h-1.5 ml-0.5 mb-0.5' },
+    md: { icon: 'w-9 h-9 p-1.5', text: 'text-xl tracking-[-0.045em]', sub: 'text-[10px]', dot: 'w-1.5 h-1.5 ml-0.5 mb-0.5' },
+    nav: { icon: 'w-[42px] h-[42px] p-2', text: 'text-[26px] tracking-[-0.04em]', sub: 'text-[10px]', dot: 'w-2 h-2 ml-0.5 mb-0.5' },
+    lg: { icon: 'w-11 h-11 p-1.5', text: 'text-2xl tracking-[-0.045em]', sub: 'text-xs', dot: 'w-2 h-2 ml-0.5 mb-0.5' },
   };
 
-  const { icon, text, sub } = sizeConfig[size] || sizeConfig.md;
+  const { icon, text, sub, dot } = sizeConfig[size] || sizeConfig.md;
 
   return (
-    <div className={`flex items-center gap-2.5 group cursor-pointer select-none ${className}`}>
-      {/* Custom Vector Emblem: Bold Twin Peaks W + Horizon Sun (Deep Navy & Aqua) */}
-      <div className={`relative ${icon} rounded-2xl bg-gradient-to-br from-[#06B6D4] via-[#0891B2] to-[#0F172A] p-1 shadow-sm group-hover:shadow-md group-hover:scale-105 transition-all duration-200 flex items-center justify-center shrink-0`}>
-        <svg
-          viewBox="0 0 32 32"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-full h-full text-white"
-        >
-          {/* Horizon Sun */}
-          <circle cx="16" cy="7.5" r="2.6" fill="#E0F2FE" />
-          
-          {/* Bold Full-Width W Ribbon */}
-          <path
-            d="M4.5 23.5L10.2 12.5L16 20.5L21.8 12.5L27.5 23.5"
-            stroke="white"
-            strokeWidth="3.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          {/* Trail Spark */}
-          <circle cx="16" cy="25.5" r="1.4" fill="#E0F2FE" />
-        </svg>
-      </div>
+    <div className={`flex items-center gap-3 group cursor-pointer select-none ${className}`}>
+      <BrandMark
+        className={`${icon} transition-transform duration-150 group-hover:scale-105`}
+        shape="rounded-full"
+      />
 
-      {/* Styled Wordmark */}
       <div className="flex flex-col">
         <div className="flex items-baseline">
-          <span className={`${text} font-black tracking-[-0.035em] ${variant === 'light' ? 'text-[#F8FAFC]' : 'text-[#0F172A]'} leading-none`}>
+          <span
+            className={`${text} font-display font-extrabold ${
+              variant === 'light' ? 'text-[#FAF9F6]' : 'text-[#1A1816]'
+            } leading-none`}
+          >
             weekend
           </span>
-          {/* Velvet Maroon dot accent */}
-          <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4] ml-0.5 mb-0.5 inline-block"></span>
+          <span className={`${dot} rounded-full bg-[#06B6D4] inline-block`} />
         </div>
-        <span className={`${sub} font-semibold ${variant === 'light' ? 'text-[#A8A29E]' : 'text-[#64748B]'} tracking-[0.12em] uppercase leading-none mt-1`}>
-          experiences
-        </span>
+        {showSubtitle && (
+          <span
+            className={`${sub} font-semibold ${
+              variant === 'light' ? 'text-[#FAF9F6]/65' : 'text-[#1A1816]/55'
+            } tracking-[0.14em] uppercase leading-none mt-1`}
+          >
+            experiences
+          </span>
+        )}
       </div>
     </div>
   );

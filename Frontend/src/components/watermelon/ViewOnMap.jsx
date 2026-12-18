@@ -16,19 +16,19 @@ export const ViewOnMap = ({
   const [activePin, setActivePin] = useState(experiences[0] || null);
 
   return (
-    <div className={`relative h-[640px] bg-[#EFECE6] rounded-3xl border border-[#E2E8F0] overflow-hidden flex flex-col justify-between p-4 shadow-sm select-none ${className}`}>
+    <div className={`relative h-[640px] bg-[#EFECE6] rounded-[32px] overflow-hidden flex flex-col justify-between p-4 select-none ${className}`}>
       {/* Map Header Status */}
       <div className="flex items-center justify-between z-10">
-        <div className="px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#E2E8F0] text-xs font-bold text-[#0F172A] shadow-xs flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[#06B6D4] animate-pulse" />
-          <span>Pune Live Geographic Feed</span>
+        <div className="px-3.5 py-1.5 rounded-full bg-white text-xs font-bold text-[#1A1816] flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[#00A8C6]" />
+          <span>Pune Live Activity Map</span>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-white/95 backdrop-blur-md p-1 rounded-xl border border-[#E2E8F0] shadow-xs">
+        <div className="flex items-center gap-1.5 bg-white p-1 rounded-full">
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(z + 0.15, 1.45))}
-            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#F8FAFC] text-[#0F172A] transition-colors"
+            className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-[#EFECE6] text-[#1A1816] transition-colors"
             aria-label="Zoom in"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -36,7 +36,7 @@ export const ViewOnMap = ({
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(z - 0.15, 0.85))}
-            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#F8FAFC] text-[#0F172A] transition-colors"
+            className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-[#EFECE6] text-[#1A1816] transition-colors"
             aria-label="Zoom out"
           >
             <Minus className="w-3.5 h-3.5" />
@@ -80,10 +80,10 @@ export const ViewOnMap = ({
                 onClick={() => setActivePin(exp)}
               >
                 <div
-                  className={`px-3 py-1.5 rounded-full font-bold text-xs shadow-md flex items-center gap-1.5 transition-all duration-200 ${
+                  className={`px-3.5 py-1.5 rounded-full font-bold text-xs flex items-center gap-1.5 transition-transform duration-200 ${
                     isActive
-                      ? 'bg-[#0F172A] text-white shadow-md scale-105'
-                      : 'bg-[#0F172A] text-white hover:bg-[#2E2C28]'
+                      ? 'bg-[#00A8C6] text-white scale-105'
+                      : 'bg-[#1A1816] text-white hover:bg-[#2C2825]'
                   }`}
                 >
                   <MapPin className="w-3 h-3 text-white/80" />
@@ -104,22 +104,22 @@ export const ViewOnMap = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-            className="z-10 bg-white p-3.5 rounded-2xl border border-[#E2E8F0] shadow-lg flex items-center justify-between gap-3"
+            className="z-10 bg-white p-3.5 rounded-[24px] flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-3">
               <img
                 src={activePin.images[0]}
                 alt={activePin.title}
-                className="w-12 h-12 rounded-xl object-cover shrink-0 border border-[#E2E8F0]"
+                className="w-12 h-12 rounded-[14px] object-cover shrink-0"
               />
               <div className="text-left">
-                <span className="text-[10px] font-bold text-[#06B6D4] uppercase block">
+                <span className="text-[10px] font-bold text-[#00A8C6] uppercase block">
                   {activePin.location.venueName}
                 </span>
-                <h4 className="font-bold text-xs text-[#0F172A] line-clamp-1 max-w-[180px] sm:max-w-[220px]">
+                <h4 className="font-bold text-xs text-[#1A1816] line-clamp-1 max-w-[180px] sm:max-w-[220px]">
                   {activePin.title}
                 </h4>
-                <span className="text-[11px] text-[#64748B]">
+                <span className="text-[11px] text-[#5C564E]">
                   ₹{activePin.price} • {activePin.duration}
                 </span>
               </div>
@@ -128,7 +128,7 @@ export const ViewOnMap = ({
             <button
               type="button"
               onClick={() => onSelectExperience?.(activePin)}
-              className="px-3.5 py-2 rounded-xl bg-[#0F172A] text-white font-bold text-xs hover:bg-[#2E2C28] transition-colors shrink-0 shadow-xs"
+              className="px-4 py-2 rounded-full bg-[#1A1816] text-white font-bold text-xs hover:bg-[#2C2825] transition-colors shrink-0"
             >
               View Pass →
             </button>

@@ -2,11 +2,6 @@ import React, { useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar as CalendarIcon, Clock } from 'lucide-react';
 
-/**
- * Watermelon UI - Calendar Widget
- * Animated horizontal date selector with progressive depth blur and spring selection.
- * Source: https://ui.watermelon.sh/animated-components/calendar-widget
- */
 export const CalendarWidget = ({
   sessions = [],
   selectedSessionId,
@@ -17,13 +12,13 @@ export const CalendarWidget = ({
   if (!sessions || sessions.length === 0) return null;
 
   return (
-    <div className="space-y-2 select-none">
+    <div className="space-y-2.5 select-none">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-bold uppercase tracking-wider text-[#0F172A] flex items-center gap-1.5">
-          <CalendarIcon className="w-3.5 h-3.5 text-[#06B6D4]" />
-          Choose Date & Session:
+        <span className="font-bold uppercase tracking-wider text-[#1A1816] flex items-center gap-1.5">
+          <CalendarIcon className="w-3.5 h-3.5 text-[#1A1816]" />
+          Choose Date &amp; Session
         </span>
-        <span className="text-[11px] text-[#64748B]">Pune Local Time</span>
+        <span className="text-[11px] text-[#5C564E] font-medium">Local Time</span>
       </div>
 
       <div
@@ -40,40 +35,44 @@ export const CalendarWidget = ({
               whileTap={!isSoldOut ? { scale: 0.97 } : {}}
               onClick={() => !isSoldOut && onSelectSession?.(sess)}
               className={`
-                relative flex-1 min-w-[130px] sm:min-w-[140px] p-3.5 rounded-2xl border text-left cursor-pointer transition-all duration-150 flex flex-col justify-between
+                relative flex-1 min-w-[132px] sm:min-w-[144px] p-3.5 rounded-[20px] text-left cursor-pointer transition-colors duration-150 flex flex-col justify-between
                 ${isSoldOut
-                  ? 'opacity-40 bg-[#F1F5F9] border-[#E2E8F0] cursor-not-allowed'
+                  ? 'opacity-45 bg-[#EFECE6] cursor-not-allowed text-[#5C564E]'
                   : isSelected
-                    ? 'bg-[#F8FAFC] text-[#0F172A] border-2 border-[#0F172A] shadow-sm'
-                    : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-[#94A3B8] hover:bg-[#F8FAFC]'
+                    ? 'bg-[#1A1816] text-white'
+                    : 'bg-white text-[#1A1816] hover:bg-[#FAF9F6]'
                 }
               `}
             >
               <div>
                 <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
-                  <span className={isSelected ? 'text-[#0F172A] font-bold' : 'text-[#64748B]'}>
+                  <span className={isSelected ? 'text-white/75' : 'text-[#5C564E]'}>
                     {sess.date.split(',')[0]}
                   </span>
                   {isSoldOut ? (
                     <span className="text-[#C53030] font-bold">SOLD OUT</span>
                   ) : (
                     <span
-                      className={`text-[10px] font-semibold ${isSelected ? 'text-[#0891B2] font-bold' : 'text-[#64748B]'
-                        }`}
+                      className={`text-[10px] font-bold ${
+                        isSelected ? 'text-[#F7E7C8]' : 'text-[#00A8C6]'
+                      }`}
                     >
                       {sess.availableSpots <= 2 ? `${sess.availableSpots} left` : `${sess.availableSpots} open`}
                     </span>
                   )}
                 </div>
 
-                <div className="font-extrabold text-xs sm:text-sm mt-1.5">
+                <div className="font-display font-extrabold text-xs sm:text-sm mt-1.5">
                   {sess.date.split(',')[1] || sess.date}
                 </div>
               </div>
 
               <div
-                className={`flex items-center gap-1.5 text-[11px] mt-2.5 pt-2 border-t ${isSelected ? 'border-[#E2E8F0] text-[#0F172A] font-semibold' : 'border-[#F1F5F9] text-[#64748B]'
-                  }`}
+                className={`flex items-center gap-1.5 text-[11px] mt-2.5 pt-2 border-t ${
+                  isSelected
+                    ? 'border-white/15 text-white/90 font-semibold'
+                    : 'border-[#EFECE6] text-[#5C564E]'
+                }`}
               >
                 <Clock className="w-3 h-3 shrink-0" />
                 <span className="font-medium">{sess.startTime}</span>

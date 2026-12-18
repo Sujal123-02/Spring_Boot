@@ -19,10 +19,10 @@
   }
 
   body {
-    background-color: #F8FAFC;
+    background-color: #FAF9F6;
     color: #0F172A;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, sans-serif;
-    letter-spacing: -0.012em;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    letter-spacing: -0.01em;
     overflow-x: hidden;
   }
 
@@ -31,7 +31,14 @@
   h3,
   .font-display {
     font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.035em;
+  }
+
+  .font-hero-display {
+    font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
   }
 
   .tabular-nums {
@@ -81,44 +88,83 @@
   transition-delay: 320ms;
 }
 
-/* Ambient Float for Hero Capsules with Silky Hover Pause */
-@keyframes heroFloatLeft {
-
+/* GPU-Composited Morning Light Drift (Home Backdrop) */
+@keyframes morningDriftA {
   0%,
   100% {
-    transform: translateY(0px) rotate(-2.2deg);
+    transform: translate3d(0, 0, 0) scale(1);
   }
-
   50% {
-    transform: translateY(-8px) rotate(-1.5deg);
+    transform: translate3d(24px, 16px, 0) scale(1.04);
   }
 }
 
-@keyframes heroFloatRight {
-
+@keyframes morningDriftB {
   0%,
   100% {
-    transform: translateY(0px) rotate(-2.2deg);
+    transform: translate3d(0, 0, 0) scale(1);
   }
-
   50% {
-    transform: translateY(8px) rotate(2deg);
+    transform: translate3d(-22px, 18px, 0) scale(1.03);
   }
 }
 
-.hero-float-left {
-  animation: heroFloatLeft 6s ease-in-out infinite;
+.morning-drift-a {
+  animation: morningDriftA 20s ease-in-out infinite;
   will-change: transform;
 }
 
-.hero-float-right {
-  animation: heroFloatRight 6.8s ease-in-out infinite;
-  animation-delay: 0.5s;
+.morning-drift-b {
+  animation: morningDriftB 24s ease-in-out infinite;
   will-change: transform;
 }
 
-.hero-float-left:hover,
-.hero-float-right:hover {
+@media (prefers-reduced-motion: reduce) {
+  .morning-drift-a,
+  .morning-drift-b,
+  .marquee-track-left,
+  .marquee-track-right,
+  .animate-pulse {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Dual-Row Brand Visual Marquee */
+@keyframes marqueeScrollLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marqueeScrollRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: marqueeScrollLeft 38s linear infinite;
+  will-change: transform;
+}
+
+.marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: marqueeScrollRight 44s linear infinite;
+  will-change: transform;
+}
+
+.marquee-row:hover .marquee-track-left,
+.marquee-row:hover .marquee-track-right {
   animation-play-state: paused;
 }
 

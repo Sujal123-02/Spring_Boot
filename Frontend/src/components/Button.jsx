@@ -11,20 +11,20 @@ export const Button = ({
   onClick,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center justify-center font-semibold disabled:opacity-50 disabled:pointer-events-none rounded-lg transition-colors duration-150';
+  const baseStyles = 'inline-flex items-center justify-center font-semibold disabled:opacity-50 disabled:pointer-events-none rounded-full transition-colors duration-150';
 
   const sizeStyles = {
-    sm: 'text-xs px-3 py-1.5 gap-1.5 h-8',
-    md: 'text-sm px-4 py-2 gap-2 h-10',
-    lg: 'text-sm sm:text-base px-5 py-2.5 gap-2.5 h-12',
+    sm: 'text-xs px-4 py-1.5 gap-1.5 h-8',
+    md: 'text-sm px-5 py-2 gap-2 h-10',
+    lg: 'text-sm sm:text-base px-6 py-2.5 gap-2.5 h-12',
   };
 
   const variantStyles = {
-    primary: 'bg-[#06B6D4] text-white hover:bg-[#0891B2] shadow-sm hover:shadow-md border border-transparent',
-    secondary: 'bg-white text-[#0F172A] border border-[#06B6D4]/50 hover:bg-[#ECFEFF] hover:border-[#06B6D4] shadow-xs',
-    alpine: 'bg-[#10B981] text-white hover:bg-[#059669] shadow-sm border border-transparent',
-    ghost: 'bg-transparent text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] border border-transparent',
-    destructive: 'bg-[#FDF2F2] text-[#C53030] border border-[#FECACA] hover:bg-[#C53030] hover:text-white',
+    primary: 'bg-[#1A1816] text-white hover:bg-[#2C2825] border border-transparent',
+    secondary: 'bg-white text-[#1A1816] border border-[#1A1816]/20 hover:bg-[#EFECE6]',
+    alpine: 'bg-[#00A8C6] text-white hover:bg-[#0090AA] border border-transparent',
+    ghost: 'bg-transparent text-[#5C564E] hover:text-[#1A1816] hover:bg-[#EFECE6] border border-transparent',
+    destructive: 'bg-[#FDF2F2] text-[#C53030] border border-transparent hover:bg-[#C53030] hover:text-white',
   };
 
   return (

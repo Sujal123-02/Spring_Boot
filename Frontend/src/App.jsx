@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { LandingPage } from './pages/LandingPage';
@@ -13,15 +13,54 @@ import { EXPERIENCES } from './data/mockData';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2 } from 'lucide-react';
 import { pageVariants } from './lib/motion';
-import { AppBackground } from './components/AppBackground';
+import { PageBackdrop } from './components/PageBackdrop';
+
+const resolveRouteState = (pathname, list = EXPERIENCES) => {
+  const path = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (path === '/discover') return { view: 'discover', exp: null };
+  if (path === '/organizer') return { view: 'dashboard', exp: null };
+  if (path === '/host') return { view: 'create-experience', exp: null };
+  if (path === '/sessions') return { view: 'manage-sessions', exp: null };
+  if (path === '/auth') return { view: 'auth', exp: null };
+  if (path.startsWith('/experience/')) {
+    const id = decodeURIComponent(path.replace('/experience/', ''));
+    const match = list.find((item) => item.id === id) || list[0];
+    return { view: 'detail', exp: match };
+  }
+  return { view: 'landing', exp: null };
+};
+
+const getPathForView = (view, exp) => {
+  switch (view) {
+    case 'discover':
+      return '/discover';
+    case 'dashboard':
+      return '/organizer';
+    case 'create-experience':
+      return '/host';
+    case 'manage-sessions':
+      return '/sessions';
+    case 'auth':
+      return '/auth';
+    case 'detail':
+      return exp?.id ? `/experience/${encodeURIComponent(exp.id)}` : '/discover';
+    default:
+      return '/';
+  }
+};
 
 export function App() {
   const [experiences, setExperiences] = useState(EXPERIENCES);
-  const [currentView, setCurrentView] = useState('landing');
-  const [selectedExperience, setSelectedExperience] = useState(EXPERIENCES[0]);
-  const [selectedSession, setSelectedSession] = useState(
-    EXPERIENCES[0].sessions && EXPERIENCES[0].sessions.length > 0 ? EXPERIENCES[0].sessions[0] : null
+  const initialRoute = resolveRouteState(
+    typeof window !== 'undefined' ? window.location.pathname : '/',
+    EXPERIENCES
   );
+  const [currentView, setCurrentView] = useState(initialRoute.view);
+  const [selectedExperience, setSelectedExperience] = useState(initialRoute.exp || EXPERIENCES[0]);
+  const [selectedSession, setSelectedSession] = useState(() => {
+    const exp = initialRoute.exp || EXPERIENCES[0];
+    return exp.sessions && exp.sessions.length > 0 ? exp.sessions[0] : null;
+  });
   const [selectedGuestCount, setSelectedGuestCount] = useState(1);
   const [currentUser, setCurrentUser] = useState({
     id: 'user-101',
@@ -32,6 +71,29 @@ export function App() {
     avatarInitials: 'PD'
   });
   const [toastMessage, setToastMessage] = useState(null);
+
+  // Sync browser URL path cleanly with currentView
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const nextPath = getPathForView(currentView, selectedExperience);
+    if (currentView !== 'booking' && window.location.pathname !== nextPath) {
+      window.history.pushState({ view: currentView }, '', nextPath);
+    }
+  }, [currentView, selectedExperience]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      const next = resolveRouteState(window.location.pathname, experiences);
+      setCurrentView(next.view);
+      if (next.exp) {
+        setSelectedExperience(next.exp);
+        setSelectedSession(next.exp.sessions && next.exp.sessions.length > 0 ? next.exp.sessions[0] : null);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [experiences]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -128,6 +190,8 @@ export function App() {
       case 'dashboard':
         return (
           <OrganizerDashboardPage
+            currentUser={currentUser}
+            showToast={showToast}
             onViewChange={(view) => {
               setCurrentView(view);
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -171,11 +235,22 @@ export function App() {
   };
 
   const isAuthView = currentView === 'auth';
+  const isLandingView = currentView === 'landing';
+  const isDashboardView = currentView === 'dashboard';
+  const hasSandHeader = isLandingView || isDashboardView;
+  const backdropVariant =
+    currentView === 'create-experience' || currentView === 'manage-sessions'
+      ? 'host'
+      : 'discover';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] relative selection:bg-[#06B6D4] selection:text-white">
-      {/* Global Dribbble Atmospheric Background Theme (Across Every Page) */}
-      {!isAuthView && <AppBackground currentView={currentView} />}
+    <div
+      className={`min-h-screen flex flex-col text-[#1A1816] relative selection:bg-[#0891B2] selection:text-white ${
+        hasSandHeader ? 'bg-[#F7E7C8]' : 'bg-[#FAF9F6]'
+      }`}
+    >
+      {/* Sunlit Editorial Craft Background System (Discover / Host) */}
+      {!isAuthView && !hasSandHeader && <PageBackdrop variant={backdropVariant} />}
 
       {/* Toast Notification — Framer Motion enter/exit */}
       <AnimatePresence>
@@ -207,7 +282,7 @@ export function App() {
       )}
 
       {/* Main Page Viewport — animated page transitions */}
-      <main className={`flex-1 ${isAuthView ? '' : 'pb-12'}`}>
+      <main className={`flex-1 ${isAuthView || isLandingView ? '' : isDashboardView ? 'bg-[#FAF9F6] pb-12' : 'pb-12'}`}>
         <AnimatePresence mode="wait">
           <motion.div
             key={currentView}
@@ -222,7 +297,7 @@ export function App() {
       </main>
 
       {/* Universal Footer (Hidden on Dedicated Full-Screen Auth View) */}
-      {!isAuthView && <Footer onViewChange={setCurrentView} />}
+      {!isAuthView && <Footer onViewChange={setCurrentView} flushTop={hasSandHeader} />}
     </div>
   );
 }
