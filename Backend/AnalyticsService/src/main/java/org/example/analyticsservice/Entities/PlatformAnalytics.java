@@ -1,4 +1,4 @@
-package org.example.analyticsservice.entity;
+package org.example.analyticsservice.Entities;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Digits;
@@ -9,7 +9,6 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 
 @Entity
 @Table(name = "platform_analytics")
