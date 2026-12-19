@@ -309,10 +309,13 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <span className="px-3.5 py-1 rounded-full bg-white/90 text-xs font-semibold text-[#1A1816]">
-                    Icebreaker-led
+                    Pull up solo
                   </span>
                   <span className="px-3.5 py-1 rounded-full bg-white/90 text-xs font-semibold text-[#1A1816]">
                     Zero cliques
+                  </span>
+                  <span className="px-3.5 py-1 rounded-full bg-white/90 text-xs font-semibold text-[#1A1816]">
+                    No small talk
                   </span>
                 </div>
               </div>
@@ -524,6 +527,17 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
               <p className="text-base sm:text-lg text-white/90 max-w-lg">
                 Small groups. Vetted hosts. Zero awkwardness.
               </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-3.5 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">
+                  Touch grass IRL
+                </span>
+                <span className="px-3.5 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">
+                  Pull up solo
+                </span>
+                <span className="px-3.5 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">
+                  Zero gatekeeping
+                </span>
+              </div>
               <div className="pt-2">
                 <button
                   type="button"

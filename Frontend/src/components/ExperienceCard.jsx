@@ -15,6 +15,7 @@ export const ExperienceCard = ({ experience, onSelect, showToast }) => {
     location,
     host,
     urgencyBadge,
+    vibeTags,
     sessions
   } = experience;
 
@@ -84,6 +85,20 @@ export const ExperienceCard = ({ experience, onSelect, showToast }) => {
           <h3 className="font-display font-extrabold text-base sm:text-[17px] text-[#1A1816] leading-snug line-clamp-2 min-h-[2.5rem] sm:min-h-[2.75rem] group-hover:text-[#00A8C6] transition-colors duration-200">
             {title}
           </h3>
+
+          {/* Meaningful Vibe Tags (max 2) */}
+          {Array.isArray(vibeTags) && vibeTags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {vibeTags.slice(0, 2).map((tag) => (
+                <span
+                  key={tag}
+                  className="px-2.5 py-0.5 rounded-full bg-[#EFECE6]/75 text-[#5C564E] text-[10px] font-semibold"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
 
           {/* Session Timing & Live Spots Left Pill */}
           {nextSession && (

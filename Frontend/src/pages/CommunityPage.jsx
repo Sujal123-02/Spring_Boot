@@ -20,6 +20,7 @@ const LOCAL_CLUBS = [
     host: 'Anand Kulkarni',
     cadence: 'Every Saturday · 6:30 AM',
     city: 'Pune',
+    clubTag: 'Solo-first circle',
     neighborhood: 'ARAI Hills Trailhead',
     description: 'First-light volcanic rock climbs followed by hand-ground Araku pour-overs under the banyan grove.',
     hostNote: 'Bring grippy closed-toe shoes this Saturday — the morning dew clears by 6:45 AM and the basalt friction is awesome right now.',
@@ -36,6 +37,7 @@ const LOCAL_CLUBS = [
     host: 'Rishi & Tanya',
     cadence: 'Every Saturday · 6:00 PM',
     city: 'Pune',
+    clubTag: 'Zero gatekeeping',
     neighborhood: 'Lane 6, Koregaon Park',
     description: 'Strategy & social deduction tables with 5-minute rule coaching and cold brew pairings. 70% join solo.',
     hostNote: 'We added two fresh copies of Cascadia and Wavelength to the vault this week. Come 10 mins early for iced pour-overs!',
@@ -52,6 +54,7 @@ const LOCAL_CLUBS = [
     host: 'Tanvi Deshpande',
     cadence: 'Every Sunday · 10:30 AM',
     city: 'Pune',
+    clubTag: 'Slow craft & yap',
     neighborhood: 'Aundh Ceramic Studio',
     description: 'Unhurried wheel-throwing mornings paired with warm masala chai and acoustic studio playlists.',
     hostNote: 'Trim your nails short before Sunday morning if possible — makes centering terracotta clay on the wheel way easier.',
@@ -68,6 +71,7 @@ const LOCAL_CLUBS = [
     host: 'Meera & Dev',
     cadence: 'Every Saturday · 7:30 AM',
     city: 'Pune',
+    clubTag: 'Sunday reset',
     neighborhood: 'Kasba Peth & Shaniwar Wada',
     description: 'Early morning architectural alleys, wada courtyards, and specialty roast flights before traffic wakes.',
     hostNote: 'We are finishing Saturday’s walk inside a 140-year-old courtyard for cold brew and warm bun maska.',
@@ -83,6 +87,7 @@ const LOCAL_CLUBS = [
     host: 'Vikram & Sana',
     cadence: 'Every Sunday · 6:15 AM',
     city: 'Mumbai',
+    clubTag: 'Film + phone friendly',
     neighborhood: 'Pali Hill & Carter Promenade',
     description: 'Framing early-morning street life and coastal light across analog, mirrorless, and phone cameras.',
     hostNote: 'Sunrise hits Carter Road around 6:35 AM this week — meet near the amphitheatre steps for a quick 5-min lens briefing.',
@@ -98,6 +103,7 @@ const LOCAL_CLUBS = [
     host: 'Kabir Mehta',
     cadence: 'Every Saturday · 5:00 PM',
     city: 'Pune',
+    clubTag: 'Zero-ego rallies',
     neighborhood: 'Baner Pickleball Courts',
     description: 'Friendly rotating doubles rallies for beginners and intermediates followed by iced electrolytes.',
     hostNote: 'Extra Selkirk paddles and court balls are already packed — just wear non-marking sneakers and bring water.',
@@ -500,6 +506,11 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onSelectExperience, s
                         <span className="px-3 py-1 rounded-full bg-[#1A1816]/80 text-white text-[11px] font-semibold">
                           {club.cadence}
                         </span>
+                        {club.clubTag && (
+                          <span className="px-3 py-1 rounded-full bg-[#F7E7C8] text-[#1A1816] text-[11px] font-bold">
+                            {club.clubTag}
+                          </span>
+                        )}
                       </div>
                     </div>
 

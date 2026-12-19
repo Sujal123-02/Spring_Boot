@@ -7,6 +7,13 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
 import { useAuth } from '../context/AuthContext';
+import { bookingApi } from '../server';
+import {
+  isUuid,
+  toBackendUuid,
+  generateUuid,
+  isNetworkOfflineError
+} from '../lib/backendSync';
 
 const UPI_APPS = [
   { id: 'gpay', label: 'Google Pay', handle: '@okicici' },
@@ -54,8 +61,8 @@ export const BookingFlowPage = ({
   const [kycOtp, setKycOtp] = useState('');
   const [kycError, setKycError] = useState('');
 
-  // Fixed verification pass code for this booking ticket
-  const [passVerificationCode] = useState(
+  // Fixed verification pass code for this booking ticket (updated with backend booking ID if live)
+  const [passVerificationCode, setPassVerificationCode] = useState(
     () => `WKD-${Math.floor(1000 + Math.random() * 9000)}-PNE`
   );
 
@@ -142,34 +149,46 @@ export const BookingFlowPage = ({
     setIsSubmitting(true);
     setFormError('');
     try {
-      // Attempt Spring Boot booking API if available locally; fall back gracefully to local pass issuance
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 1600);
-        await fetch('/api/bookings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            experienceId: experience?.id,
-            sessionId: session?.id,
-            guestCount,
-            attendeeName: attendeeName.trim(),
-            attendeeEmail: attendeeEmail.trim(),
-            attendeePhone: attendeePhone.trim(),
-            emergencyContact: emergencyContact.trim(),
-            paymentMethod,
-            totalAmount: total
-          }),
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-      } catch {
-        // Spring Boot backend offline or unavailable — proceed with local demo booking
+      let createdBookingId = null;
+      let resolvedPassCode = passVerificationCode;
+
+      if (session?.id && isUuid(session.id)) {
+        try {
+          const created = await bookingApi.create({
+            sessionId: session.id,
+            userId: toBackendUuid(user?.id, 'USER'),
+            seatNumber: `PASS-${guestCount}`,
+            amount: total
+          });
+
+          const paymentUuid = generateUuid();
+          const confirmed = await bookingApi.update(created.bookingId, {
+            bookingStatus: 'CONFIRMED',
+            paymentId: paymentUuid
+          });
+
+          createdBookingId = confirmed?.bookingId || created.bookingId;
+          const shortId = String(createdBookingId || '')
+            .replace(/[^a-zA-Z0-9]/g, '')
+            .slice(0, 6)
+            .toUpperCase();
+          if (shortId) {
+            resolvedPassCode = `WKD-${shortId}`;
+            setPassVerificationCode(resolvedPassCode);
+          }
+        } catch (err) {
+          if (!isNetworkOfflineError(err)) {
+            setFormError(err.message || 'Could not complete booking on backend.');
+            return;
+          }
+        }
       }
 
-      await new Promise((res) => setTimeout(res, 550));
+      await new Promise((res) => setTimeout(res, 450));
       addPass({
-        code: passVerificationCode,
+        bookingId: createdBookingId,
+        sessionId: session?.id || null,
+        code: resolvedPassCode,
         experienceId: experience?.id,
         experienceTitle: experience?.title || 'Weekend Experience',
         coverImage: experience?.images?.[0] || '/media/exp-boardgames.jpg',
@@ -178,7 +197,8 @@ export const BookingFlowPage = ({
         venue: venueSummary,
         guestCount,
         attendeeName: attendeeName.trim(),
-        totalPaid: total
+        totalPaid: total,
+        bookingStatus: 'CONFIRMED'
       });
       setStep(2);
       window.scrollTo({ top: 0, behavior: 'smooth' });
