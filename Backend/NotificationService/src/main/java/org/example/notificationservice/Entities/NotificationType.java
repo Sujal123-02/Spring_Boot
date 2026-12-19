@@ -5,5 +5,6 @@ public enum NotificationType {
     PAYMENT,
     CANCELLATION,
     ACTIVITY,
+    OTP,
     GENERAL
 }

@@ -23,8 +23,8 @@ public class Notification {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID notificationId;
 
-    @NotNull(message = "User ID is required")
-    @Column(nullable = false)
+//    @NotNull(message = "User ID is required")
+//    @Column(nullable = false)
     private UUID userId;
 
     private UUID bookingId;
@@ -51,7 +51,10 @@ public class Notification {
     @NotNull(message = "Notification status is required")
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private NotificationStatus status;
+    private NotificationStatus status = NotificationStatus.PENDING;
+
+    @Column(nullable = false, length = 150)
+    private String recipient;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
