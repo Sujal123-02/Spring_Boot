@@ -1,8 +1,11 @@
 import React from 'react';
 import { Users, MapPin, Calendar } from 'lucide-react';
 import { SaveButton } from './watermelon/SaveButton';
+import { useWishlist } from '../context/WishlistContext';
 
-export const ExperienceCard = ({ experience, onSelect }) => {
+export const ExperienceCard = ({ experience, onSelect, showToast }) => {
+  const { isWishlisted, toggleWishlist } = useWishlist();
+  const saved = isWishlisted(experience.id);
   const {
     title,
     images,
@@ -41,7 +44,13 @@ export const ExperienceCard = ({ experience, onSelect }) => {
 
         {/* Top-Right: Save Toggle */}
         <div className="absolute top-3 right-3 z-10">
-          <SaveButton />
+          <SaveButton
+            saved={saved}
+            onToggle={() => {
+              const nowSaved = toggleWishlist(experience.id);
+              showToast?.(nowSaved ? 'Saved to My Passes' : 'Removed from Saved');
+            }}
+          />
         </div>
       </div>
 

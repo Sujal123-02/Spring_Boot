@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft, ShieldCheck, Check, Clock, QrCode, Calendar,
   MapPin, Download, PhoneCall, AlertCircle, CheckCircle2,
-  CreditCard, Smartphone, Sparkles, Lock, ArrowRight
+  CreditCard, Smartphone, Sparkles, Lock, ArrowRight, Loader2, X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
@@ -22,7 +22,7 @@ export const BookingFlowPage = ({
   onBack,
   onComplete
 }) => {
-  const { user, addPass } = useAuth();
+  const { user, addPass, verifyIdentity } = useAuth();
   const [step, setStep] = useState(1);
   const guestCount = initialGuestCount;
 
@@ -46,6 +46,13 @@ export const BookingFlowPage = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [calendarSaved, setCalendarSaved] = useState(false);
+
+  // One-Time Aadhaar / DigiLocker Safety Verification Modal State
+  const [showKycModal, setShowKycModal] = useState(false);
+  const [kycStep, setKycStep] = useState(1); // 1: 12-digit Aadhaar, 2: 6-digit OTP
+  const [aadhaarInput, setAadhaarInput] = useState('');
+  const [kycOtp, setKycOtp] = useState('');
+  const [kycError, setKycError] = useState('');
 
   // Fixed verification pass code for this booking ticket
   const [passVerificationCode] = useState(
@@ -102,38 +109,65 @@ export const BookingFlowPage = ({
     setUpiId(`${handlePrefix}${app.handle}`);
   };
 
-  const handlePay = async (e) => {
-    if (e && e.preventDefault) e.preventDefault();
+  const validateCheckoutForm = () => {
     setFormError('');
-
     if (!attendeeName.trim() || !attendeeEmail.trim() || !attendeePhone.trim() || !emergencyContact.trim()) {
       setFormError('Please fill in all required (*) attendee and emergency contact fields.');
-      return;
+      return false;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(attendeeEmail.trim())) {
       setFormError('Please enter a valid email address.');
-      return;
+      return false;
     }
     if (attendeePhone.replace(/\D/g, '').length < 10 || emergencyContact.replace(/\D/g, '').length < 10) {
       setFormError('Please enter valid 10-digit phone numbers for attendee and emergency contact.');
-      return;
+      return false;
     }
     if (paymentMethod === 'upi' && !upiId.trim()) {
       setFormError('Please enter a valid UPI ID (e.g. name@okaxis).');
-      return;
+      return false;
     }
     if (paymentMethod === 'card' && (!cardNumber.trim() || !cardExpiry.trim() || !cardCvv.trim())) {
       setFormError('Please enter your card number, expiry date, and CVV.');
-      return;
+      return false;
     }
     if (!acceptedWaiver) {
       setFormError('Please accept the Weekend Community Safety Guidelines & 24-hour free cancellation policy.');
-      return;
+      return false;
     }
+    return true;
+  };
 
+  const executeBookingAndPayment = async () => {
     setIsSubmitting(true);
+    setFormError('');
     try {
-      await new Promise((res) => setTimeout(res, 650));
+      // Attempt Spring Boot booking API if available locally; fall back gracefully to local pass issuance
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 1600);
+        await fetch('/api/bookings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            experienceId: experience?.id,
+            sessionId: session?.id,
+            guestCount,
+            attendeeName: attendeeName.trim(),
+            attendeeEmail: attendeeEmail.trim(),
+            attendeePhone: attendeePhone.trim(),
+            emergencyContact: emergencyContact.trim(),
+            paymentMethod,
+            totalAmount: total
+          }),
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+      } catch {
+        // Spring Boot backend offline or unavailable — proceed with local demo booking
+      }
+
+      await new Promise((res) => setTimeout(res, 550));
       addPass({
         code: passVerificationCode,
         experienceId: experience?.id,
@@ -148,9 +182,62 @@ export const BookingFlowPage = ({
       });
       setStep(2);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      setFormError('Could not complete payment right now. Please check your details and try again.');
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handlePay = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!validateCheckoutForm()) return;
+
+    if (!user?.isVerified) {
+      setKycStep(1);
+      setKycOtp('');
+      setKycError('');
+      setShowKycModal(true);
+      return;
+    }
+
+    await executeBookingAndPayment();
+  };
+
+  const handleAadhaarChange = (raw) => {
+    const digits = raw.replace(/\D/g, '').slice(0, 12);
+    const formatted = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+    setAadhaarInput(formatted);
+    if (kycError) setKycError('');
+  };
+
+  const handleSendKycOtp = (e) => {
+    e.preventDefault();
+    const digits = aadhaarInput.replace(/\D/g, '');
+    if (digits.length !== 12) {
+      setKycError('Please enter a valid 12-digit Aadhaar number.');
+      return;
+    }
+    setKycError('');
+    setKycStep(2);
+  };
+
+  const handleVerifyAndComplete = async (e) => {
+    e.preventDefault();
+    const otpDigits = kycOtp.replace(/\D/g, '');
+    if (otpDigits.length !== 6) {
+      setKycError('Please enter a 6-digit verification OTP.');
+      return;
+    }
+    const aadhaarDigits = aadhaarInput.replace(/\D/g, '');
+    const last4 = aadhaarDigits.slice(-4);
+    // Never store raw Aadhaar number; clear transient input and persist only masked suffix + isVerified
+    verifyIdentity({ maskedLast4: last4 });
+    setAadhaarInput('');
+    setKycOtp('');
+    setKycError('');
+    setShowKycModal(false);
+    await executeBookingAndPayment();
   };
 
   const handleAddToCalendar = () => {
@@ -255,16 +342,28 @@ export const BookingFlowPage = ({
             <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 {/* LEFT COLUMN (lg:col-span-7): WARM TACTILE CHECKOUT FORM */}
-                <form onSubmit={handlePay} className="lg:col-span-7 space-y-6">
+                <form onSubmit={handlePay} noValidate className="lg:col-span-7 space-y-6">
                   {/* Card 1: Attendee & Safety Details */}
                   <div className="bg-white rounded-[28px] p-6 sm:p-7 space-y-4">
-                    <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3">
+                    <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3 gap-2">
                       <span className="text-xs font-extrabold uppercase tracking-wider text-[#1A1816]">
                         01. Attendee &amp; Safety Details
                       </span>
-                      <span className="text-[11px] text-[#5C564E]">
-                        <span className="text-[#EA580C] font-bold">*</span> Required
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {user?.isVerified ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#00A8C6]/15 text-[#007B91] text-[11px] font-bold">
+                            <ShieldCheck className="w-3 h-3" />
+                            ✓ Verified
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#EFECE6] text-[#5C564E] text-[10px] font-bold">
+                            KYC at payment
+                          </span>
+                        )}
+                        <span className="text-[11px] text-[#5C564E]">
+                          <span className="text-[#EA580C] font-bold">*</span> Required
+                        </span>
+                      </div>
                     </div>
 
                     <div>
@@ -519,12 +618,19 @@ export const BookingFlowPage = ({
                     disabled={isSubmitting}
                     className="group w-full py-4 px-6 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                   >
-                    <span>
-                      {isSubmitting
-                        ? 'Confirming & Issuing Pass...'
-                        : `Pay ₹${total} via ${paymentMethod === 'upi' ? 'UPI' : 'Card'} & Get Pass`}
-                    </span>
-                    <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-[#F7E7C8]" />
+                        <span>Processing payment...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>
+                          {`Pay ₹${total} via ${paymentMethod === 'upi' ? 'UPI' : 'Card'} & Get Pass`}
+                        </span>
+                        <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
+                      </>
+                    )}
                   </button>
                 </form>
 
@@ -854,6 +960,143 @@ export const BookingFlowPage = ({
                 </div>
               </div>
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ONE-TIME SAFETY VERIFICATION (AADHAAR / DIGILOCKER KYC MODAL) */}
+      <AnimatePresence>
+        {showKycModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setShowKycModal(false)}
+            className="fixed inset-0 z-50 bg-[#1A1816]/40 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="One-time Safety Verification"
+              className="bg-white rounded-[32px] p-7 w-full max-w-md space-y-5"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7E7C8] text-[#1A1816] text-[10px] font-extrabold uppercase tracking-wider">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#00A8C6]" />
+                    DigiLocker / Aadhaar KYC
+                  </span>
+                  <h2 className="font-hero-display text-2xl font-extrabold text-[#1A1816]">
+                    One-time Safety Verification
+                  </h2>
+                  <p className="text-xs text-[#5C564E] leading-relaxed">
+                    To keep Weekend cohorts safe and zero-scalp, verify your identity once via Aadhaar / DigiLocker.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowKycModal(false)}
+                  aria-label="Close verification"
+                  className="w-8 h-8 rounded-full bg-[#EFECE6] hover:bg-[#E5DDD0] text-[#1A1816] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {kycStep === 1 ? (
+                <form onSubmit={handleSendKycOtp} noValidate className="space-y-4">
+                  <div>
+                    <label className={labelClass}>12-Digit Aadhaar Number</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="XXXX XXXX XXXX"
+                      value={aadhaarInput}
+                      onChange={(e) => handleAadhaarChange(e.target.value)}
+                      className={`${inputClass} font-mono text-base tracking-wider`}
+                    />
+                    <span className="text-[11px] text-[#5C564E] mt-1.5 block">
+                      We never store your full Aadhaar number — only a verified status token.
+                    </span>
+                  </div>
+
+                  {kycError && (
+                    <div className="p-3 rounded-2xl bg-[#FFF7ED] text-xs font-semibold text-[#EA580C] flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{kycError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="w-full py-3.5 px-6 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <span>Send Verification OTP</span>
+                    <ArrowRight className="w-4 h-4 text-[#F7E7C8]" />
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyAndComplete} noValidate className="space-y-4">
+                  <div className="bg-[#EFECE6]/70 rounded-2xl px-4 py-3 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#1A1816]">
+                      Aadhaar ending in <strong className="font-mono">{aadhaarInput.replace(/\D/g, '').slice(-4)}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setKycStep(1);
+                        setKycOtp('');
+                        setKycError('');
+                      }}
+                      className="text-[#00A8C6] font-bold hover:underline cursor-pointer"
+                    >
+                      Change
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>Enter 6-Digit OTP</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="• • • • • •"
+                      value={kycOtp}
+                      onChange={(e) => {
+                        setKycOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
+                        if (kycError) setKycError('');
+                      }}
+                      className={`${inputClass} font-mono text-center text-lg tracking-[0.4em]`}
+                    />
+                    <span className="text-[11px] text-[#007B91] font-semibold mt-1.5 block">
+                      Demo mode: enter any 6 digits, e.g., 123456
+                    </span>
+                  </div>
+
+                  {kycError && (
+                    <div className="p-3 rounded-2xl bg-[#FFF7ED] text-xs font-semibold text-[#EA580C] flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{kycError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="w-full py-3.5 px-6 rounded-full bg-[#00A8C6] hover:bg-[#0092AD] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <span>Verify &amp; Complete Payment</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+              )}
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

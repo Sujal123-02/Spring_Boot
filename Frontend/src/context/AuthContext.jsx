@@ -20,6 +20,8 @@ const normalizeUser = (rawUser) => {
     email: rawUser.email || 'deshmukhparth080@gmail.com',
     phone: rawUser.phone || '+91 98221 44021',
     role,
+    isVerified: Boolean(rawUser.isVerified),
+    verifiedSuffix: rawUser.verifiedSuffix || null,
     token: rawUser.token || null,
     avatarInitials: rawUser.avatarInitials || buildInitials(name)
   };
@@ -182,6 +184,24 @@ export const AuthProvider = ({ children }) => {
     );
   };
 
+  const verifyIdentity = ({ maskedLast4 }) => {
+    const safeLast4 = String(maskedLast4 || '').replace(/\D/g, '').slice(-4) || '0000';
+    const maskedToken = `XXXX XXXX ${safeLast4}`;
+    setUser((prev) =>
+      prev
+        ? normalizeUser({
+            ...prev,
+            isVerified: true,
+            verifiedSuffix: maskedToken
+          })
+        : normalizeUser({
+            ...DEFAULT_USER,
+            isVerified: true,
+            verifiedSuffix: maskedToken
+          })
+    );
+  };
+
   const logoutUser = () => {
     setUser(null);
     setAuthNotice('');
@@ -219,6 +239,7 @@ export const AuthProvider = ({ children }) => {
         authenticateWithBackend,
         loginAsDemo,
         switchRole,
+        verifyIdentity,
         logoutUser,
         addPass,
         toggleSavedExperience

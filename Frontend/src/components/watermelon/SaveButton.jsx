@@ -3,21 +3,24 @@ import { motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
 
 /**
- * Watermelon UI - Spring Animated Save / Favorite Heart Toggle
- * Bounces smoothly with physical spring dynamics on save.
- * Source: https://ui.watermelon.sh/animated-components/save-toggle
+ * Spring-animated Save / Wishlist heart toggle.
+ * Supports controlled (`saved`) or uncontrolled (`initialSaved`) usage.
  */
 export const SaveButton = ({
+  saved: controlledSaved,
   initialSaved = false,
   onToggle,
   className = ''
 }) => {
-  const [saved, setSaved] = useState(initialSaved);
+  const [internalSaved, setInternalSaved] = useState(initialSaved);
+  const isControlled = typeof controlledSaved === 'boolean';
+  const saved = isControlled ? controlledSaved : internalSaved;
 
   const handleClick = (e) => {
+    e.preventDefault();
     e.stopPropagation();
     const next = !saved;
-    setSaved(next);
+    if (!isControlled) setInternalSaved(next);
     if (onToggle) onToggle(next);
   };
 
@@ -25,25 +28,19 @@ export const SaveButton = ({
     <motion.button
       type="button"
       onClick={handleClick}
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.85 }}
-      animate={saved ? { scale: [1, 1.25, 1] } : { scale: 1 }}
-      transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+      whileHover={{ scale: 1.08 }}
+      whileTap={{ scale: 0.9 }}
+      animate={saved ? { scale: [1, 1.2, 1] } : { scale: 1 }}
+      transition={{ duration: 0.24, ease: 'easeOut' }}
       aria-label={saved ? 'Remove from saved' : 'Save experience'}
-      className={`
-        w-8 h-8 rounded-full flex items-center justify-center transition-colors
-        backdrop-blur-md shadow-xs
-        ${
-          saved
-            ? 'bg-[#06B6D4] text-white'
-            : 'bg-black/40 hover:bg-black/60 text-white'
-        }
-        ${className}
-      `}
+      aria-pressed={saved}
+      className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors bg-white/95 hover:bg-white cursor-pointer ${className}`}
     >
       <Heart
         className={`w-4 h-4 transition-all duration-200 ${
-          saved ? 'fill-current stroke-current scale-105' : 'stroke-white fill-transparent'
+          saved
+            ? 'fill-[#00A8C6] text-[#00A8C6]'
+            : 'text-[#1A1816]/60 fill-transparent'
         }`}
       />
     </motion.button>

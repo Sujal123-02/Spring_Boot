@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ArrowLeft, ArrowRight, AlertCircle, Check, Eye, EyeOff, Sparkles
+  ArrowLeft, ArrowRight, AlertCircle, Eye, EyeOff, Sparkles
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { BrandLogo } from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 
@@ -14,6 +14,7 @@ export const AuthPage = ({
   onAuthRouteSync
 }) => {
   const { authNotice, authenticateWithBackend, loginAsDemo } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
   const [role, setRole] = useState(initialRole === 'HOST' ? 'HOST' : 'USER');
   const [authMode, setAuthMode] = useState(initialMode === 'signup' ? 'signup' : 'signin');
 
@@ -87,354 +88,400 @@ export const AuthPage = ({
   };
 
   const inputClass =
-    'w-full px-4 py-3.5 rounded-2xl bg-[#EFECE6]/70 border border-transparent focus:border-[#1A1816]/30 focus:bg-white focus:outline-none text-sm text-[#1A1816] font-medium transition-colors';
+    'w-full bg-white border border-[#1A1816]/12 focus:border-[#1A1816] rounded-2xl px-4 py-3.5 text-sm text-[#1A1816] font-medium focus:outline-none transition-colors placeholder:text-[#5C564E]/60';
   const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-[#5C564E] mb-1.5';
+
+  const headlineText =
+    authMode === 'signup'
+      ? 'Create your account.'
+      : isHost
+        ? 'Enter Host Studio.'
+        : 'Welcome back.';
 
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#FAF9F6] selection:bg-[#00A8C6] selection:text-white">
       {/* ================================================================= */}
-      {/* LEFT COLUMN (lg:col-span-6): DYNAMIC ROLE SHOWCASE                */}
+      {/* LEFT COLUMN (lg:col-span-6): FULL-BLEED PHOTO + COMPASS STAMP     */}
       {/* ================================================================= */}
-      <div
-        className={`hidden lg:flex lg:col-span-6 relative flex-col justify-between p-10 xl:p-14 overflow-hidden transition-colors duration-300 ${
-          isHost ? 'bg-[#00A8C6] text-white' : 'bg-[#F7E7C8] text-[#1A1816]'
-        }`}
-      >
-        {/* Subtle tonal sculptural W wave motif in Host Mode */}
-        {isHost && (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 640 320"
-            fill="none"
-            className="pointer-events-none absolute -right-12 -bottom-10 w-[560px] h-auto opacity-20"
-          >
-            <path
-              d="M16 40C72 220 120 276 168 276C216 276 254 110 310 110C366 110 398 276 452 276C506 276 558 140 624 44"
-              stroke="#FFFFFF"
-              strokeWidth="62"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )}
+      <div className="hidden lg:flex lg:col-span-6 relative flex-col justify-between p-10 overflow-hidden bg-[#1A1816] text-white">
+        {/* Full-Bleed Crossfading Candid Photography */}
+        <AnimatePresence mode="wait">
+          <motion.img
+            key={role}
+            src={isHost ? '/media/host-community.jpg' : '/media/exp-boardgames.jpg'}
+            alt={
+              isHost
+                ? 'Local host preparing a pottery and coffee workshop table'
+                : 'Friends gathered over coffee and weekend board games'
+            }
+            initial={prefersReducedMotion ? false : { opacity: 0.45, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0.4 }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+          />
+        </AnimatePresence>
 
-        {/* Top Header */}
+        {/* Clean Warm Bottom-Only Scrim (Upper photo stays bright & sunlit) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#1A1816]/85 via-[#1A1816]/25 to-transparent pointer-events-none"
+        />
+
+        {/* Top Bar: Single White Brand Mark + Rotating Circular Compass Stamp */}
         <div className="relative z-10 flex items-center justify-between gap-4">
           <button type="button" onClick={onBack} className="cursor-pointer">
-            <BrandLogo variant={isHost ? 'light' : 'default'} size="lg" showSubtitle={false} />
+            <BrandLogo variant="light" size="lg" showSubtitle={false} />
           </button>
 
-          <span
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold ${
-              isHost ? 'bg-white/20 text-white' : 'bg-white text-[#1A1816]'
-            }`}
+          {/* Rotating Circular Compass / Stamp Badge */}
+          <div
+            className="relative w-16 h-16 rounded-full bg-[#1A1816]/35 backdrop-blur-xs flex items-center justify-center shrink-0"
+            aria-label="Pune and Mumbai Saturday and Sunday"
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${isHost ? 'bg-[#F7E7C8]' : 'bg-[#00A8C6]'}`} />
-            {isHost ? 'Founding Hosts · Pune & Mumbai' : 'Pune & Mumbai'}
-          </span>
+            <svg
+              viewBox="0 0 64 64"
+              className={`w-16 h-16 ${
+                prefersReducedMotion ? '' : 'animate-[spin_18s_linear_infinite]'
+              }`}
+              aria-hidden="true"
+            >
+              <defs>
+                <path
+                  id="weekend-compass-ring"
+                  d="M 32, 32 m -23, 0 a 23,23 0 1,1 46,0 a 23,23 0 1,1 -46,0"
+                />
+              </defs>
+              <text
+                fill="rgba(255,255,255,0.9)"
+                fontSize="5.8"
+                fontWeight="700"
+                letterSpacing="1.65"
+              >
+                <textPath href="#weekend-compass-ring" startOffset="0%">
+                  PUNE • MUMBAI • SAT &amp; SUN •
+                </textPath>
+              </text>
+            </svg>
+
+            {/* Center Compass Needle (Rotates 180deg on Guest <-> Host switch) */}
+            <svg
+              viewBox="0 0 24 24"
+              className={`w-5 h-5 absolute transition-transform duration-500 ease-out ${
+                isHost ? 'rotate-180' : 'rotate-0'
+              }`}
+              aria-hidden="true"
+            >
+              <polygon points="12,3 15,12 12,10.5 9,12" fill="#00A8C6" />
+              <polygon points="12,21 15,12 12,13.5 9,12" fill="#F7E7C8" />
+              <circle cx="12" cy="12" r="1.4" fill="#FFFFFF" />
+            </svg>
+          </div>
         </div>
 
-        {/* Center Photo + Headline + 3 Perks */}
-        <div className="relative z-10 my-auto py-8 space-y-6 max-w-xl">
+        {/* Bottom Bold Typography */}
+        <div className="relative z-10 max-w-xl">
           <AnimatePresence mode="wait">
             <motion.div
-              key={role}
-              initial={{ opacity: 0, y: 8 }}
+              key={`hero-copy-${role}`}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="space-y-6"
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
             >
-              <div className="rounded-[28px] overflow-hidden aspect-[16/9] bg-[#EFECE6]/40">
-                <img
-                  src={isHost ? '/media/host-community.jpg' : '/media/exp-boardgames.jpg'}
-                  alt={isHost ? 'Local host preparing a weekend table' : 'Friends laughing over weekend board games'}
-                  className="w-full h-full object-cover"
-                />
+              <h2 className="font-hero-display text-4xl xl:text-5xl font-extrabold tracking-[-0.03em] leading-[1.05] text-white">
+                {isHost ? (
+                  <>
+                    Turn your craft into
+                    <br />
+                    <span className="text-[#00A8C6]">a weekend ritual.</span>
+                  </>
+                ) : (
+                  <>
+                    Your weekends,
+                    <br />
+                    <span className="text-[#F7E7C8]">offline &amp; real.</span>
+                  </>
+                )}
+              </h2>
+
+              <div className="text-white/85 text-sm font-medium mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                {isHost ? (
+                  <>
+                    <span>₹0 Founding fee</span>
+                    <span className="text-white/40">·</span>
+                    <span>1-tap check-in</span>
+                    <span className="text-white/40">·</span>
+                    <span>Monday UPI payouts</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Small circles (8–14)</span>
+                    <span className="text-white/40">·</span>
+                    <span>Solo-friendly</span>
+                    <span className="text-white/40">·</span>
+                    <span>Vetted hosts</span>
+                  </>
+                )}
               </div>
-
-              <div className="space-y-3">
-                <span
-                  className={`inline-block text-[11px] font-bold uppercase tracking-widest ${
-                    isHost ? 'text-[#F7E7C8]' : 'text-[#5C564E]'
-                  }`}
-                >
-                  {isHost ? 'Organizer Studio' : 'Weekend Experiences'}
-                </span>
-
-                <h2 className="font-hero-display text-3xl xl:text-5xl font-extrabold leading-[1.04] tracking-tight">
-                  {isHost ? (
-                    <>Turn your craft into a weekend ritual.</>
-                  ) : (
-                    <>
-                      Your weekends,{' '}
-                      <span className="text-[#00A8C6]">offline &amp; real.</span>
-                    </>
-                  )}
-                </h2>
-              </div>
-
-              <ul className="space-y-2.5 text-sm font-semibold">
-                {(isHost
-                  ? [
-                      '₹0 platform fee for Founding Hosts',
-                      'One-tap check-in & waitlist tools',
-                      'Direct Monday UPI/Bank payouts'
-                    ]
-                  : [
-                      'Small circles (8–14 guests)',
-                      'Solo-friendly icebreakers',
-                      'Vetted local hosts in Pune & Mumbai'
-                    ]
-                ).map((perk) => (
-                  <li key={perk} className="flex items-center gap-3">
-                    <span
-                      className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
-                        isHost ? 'bg-white text-[#00A8C6]' : 'bg-[#1A1816] text-white'
-                      }`}
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                    </span>
-                    <span>{perk}</span>
-                  </li>
-                ))}
-              </ul>
             </motion.div>
           </AnimatePresence>
-        </div>
-
-        {/* Bottom Honest Note */}
-        <div
-          className={`relative z-10 pt-5 border-t text-xs font-medium flex items-center justify-between ${
-            isHost ? 'border-white/20 text-white/90' : 'border-[#1A1816]/10 text-[#5C564E]'
-          }`}
-        >
-          <span>Every Saturday &amp; Sunday</span>
-          <span>Pune &amp; Mumbai Cohorts</span>
         </div>
       </div>
 
       {/* ================================================================= */}
-      {/* RIGHT COLUMN (lg:col-span-6): CLEAN AUTH FORM ON #FAF9F6          */}
+      {/* RIGHT COLUMN (lg:col-span-6): INTERACTIVE COMPASS SWITCH FORM     */}
       {/* ================================================================= */}
-      <div className="lg:col-span-6 flex flex-col justify-between p-6 sm:p-10 min-h-screen bg-[#FAF9F6]">
-        {/* Top Row: Wordmark + Back Link */}
+      <div className="lg:col-span-6 min-h-screen flex flex-col justify-between px-6 sm:px-12 py-8 bg-[#FAF9F6]">
+        {/* Top Bar: Mobile-only logo + Back pill */}
         <div className="flex items-center justify-between gap-4">
-          <button type="button" onClick={onBack} className="cursor-pointer">
+          <button type="button" onClick={onBack} className="lg:hidden cursor-pointer">
             <BrandLogo variant="default" size="sm" showSubtitle={false} />
           </button>
+          <div className="hidden lg:block" />
 
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5C564E] hover:text-[#1A1816] px-3.5 py-2 rounded-full bg-[#EFECE6]/80 hover:bg-[#EFECE6] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-[#EFECE6] hover:bg-[#E5DDD0] text-[#1A1816] rounded-full px-4 py-2 text-sm font-medium transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" />
             <span>Back to exploring</span>
           </button>
         </div>
 
-        {/* Form Container */}
-        <div className="w-full max-w-[460px] mx-auto my-auto py-8 space-y-6">
-          {/* Redirect / Route Guard Notice */}
+        {/* Centered Form Container */}
+        <div className="w-full max-w-[420px] mx-auto my-auto py-8">
           {authNotice && (
-            <div className="bg-[#F7E7C8] rounded-2xl px-4 py-3 text-xs font-bold text-[#1A1816] flex items-center gap-2.5">
+            <div className="bg-[#F7E7C8] rounded-2xl px-4 py-3 text-xs font-bold text-[#1A1816] flex items-center gap-2.5 mb-5">
               <Sparkles className="w-4 h-4 text-[#00A8C6] shrink-0" />
               <span>{authNotice}</span>
             </div>
           )}
 
-          {/* Header */}
-          <div className="space-y-1">
-            <h1 className="font-hero-display text-2xl sm:text-3xl font-extrabold text-[#1A1816] tracking-tight">
-              {authMode === 'signin'
-                ? isHost
-                  ? 'Host Studio Sign In'
-                  : 'Welcome Back'
-                : isHost
-                  ? 'Create a Host Account'
-                  : 'Join Weekend'}
-              <span className="text-[#00A8C6]">.</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-[#5C564E]">
-              {isHost
-                ? 'Schedule cohorts, track seat fills, and run smooth check-ins.'
-                : 'Book small-group Saturday & Sunday experiences near you.'}
-            </p>
-          </div>
+          {/* Crossfading Headline + Subtitle */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${authMode}-${role}`}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className="space-y-1.5 mb-6"
+            >
+              <h1 className="font-hero-display text-3xl sm:text-4xl font-extrabold text-[#1A1816] tracking-tight">
+                {headlineText}
+              </h1>
+              <p className="text-sm text-[#5C564E]">
+                {isHost
+                  ? 'Run cohorts, waitlists, and on-site check-ins in one studio.'
+                  : 'Discover small-group Saturday & Sunday gatherings in your city.'}
+              </p>
+            </motion.div>
+          </AnimatePresence>
 
-          {/* Prominent Role Switcher Pill */}
-          <div className="bg-[#EFECE6] rounded-full p-1.5 grid grid-cols-2 gap-1.5">
+          {/* Interactive Animated Compass Role Switcher */}
+          <div
+            role="tablist"
+            aria-label="Account Type"
+            className="bg-[#EFECE6] rounded-full p-1.5 relative grid grid-cols-2 items-center mb-7"
+          >
+            {/* Spring-like Sliding Active Pill */}
+            <span
+              aria-hidden="true"
+              className={`absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-6px)] rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                isHost ? 'translate-x-full bg-[#00A8C6]' : 'translate-x-0 bg-[#1A1816]'
+              }`}
+            />
+
+            {/* Center Rotating Compass Needle Badge */}
+            <span
+              aria-hidden="true"
+              className="w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className={`w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                  isHost ? 'rotate-[135deg]' : 'rotate-[-45deg]'
+                }`}
+              >
+                <polygon points="12,3 15,12 12,10.5 9,12" fill="#00A8C6" />
+                <polygon points="12,21 15,12 12,13.5 9,12" fill="#1A1816" />
+                <circle cx="12" cy="12" r="1.4" fill="#FFFFFF" />
+              </svg>
+            </span>
+
             <button
               type="button"
+              role="tab"
+              aria-selected={!isHost}
               onClick={() => handleRoleSwitch('USER')}
-              className={`py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-                !isHost ? 'bg-[#1A1816] text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
+              className={`relative z-10 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold text-center transition-colors duration-200 cursor-pointer ${
+                !isHost ? 'text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
               }`}
             >
-              I want to Join (Guest)
+              Join as Guest
             </button>
+
             <button
               type="button"
+              role="tab"
+              aria-selected={isHost}
               onClick={() => handleRoleSwitch('HOST')}
-              className={`py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-                isHost ? 'bg-[#00A8C6] text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
+              className={`relative z-10 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold text-center transition-colors duration-200 cursor-pointer ${
+                isHost ? 'text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
               }`}
             >
-              I want to Host (Organizer)
+              Host Studio
             </button>
           </div>
 
-          {/* Auth Card */}
-          <div className="bg-white rounded-[28px] p-6 sm:p-7 space-y-5">
-            {/* Sign In / Create Account Switcher */}
-            <div className="bg-[#EFECE6]/70 rounded-full p-1 grid grid-cols-2 gap-1">
-              <button
-                type="button"
-                onClick={() => handleModeSwitch('signin')}
-                className={`py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                  authMode === 'signin'
-                    ? 'bg-white text-[#1A1816]'
-                    : 'text-[#5C564E] hover:text-[#1A1816]'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => handleModeSwitch('signup')}
-                className={`py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                  authMode === 'signup'
-                    ? 'bg-white text-[#1A1816]'
-                    : 'text-[#5C564E] hover:text-[#1A1816]'
-                }`}
-              >
-                Create Account
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              {authMode === 'signup' && (
-                <div>
-                  <label className={labelClass}>Full Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Parth Deshmukh"
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      if (errors.name) setErrors((prev) => ({ ...prev, name: null }));
-                    }}
-                    className={inputClass}
-                  />
-                  {errors.name && (
-                    <p className="mt-1 text-[11px] font-semibold text-[#C53030] flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      {errors.name}
-                    </p>
-                  )}
-                </div>
-              )}
-
+          {/* Form Fields */}
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            {authMode === 'signup' && (
               <div>
-                <label className={labelClass}>Email Address</label>
+                <label className={labelClass}>Full Name</label>
                 <input
-                  type="email"
-                  placeholder={isHost ? 'you@studio.com' : 'you@example.com'}
-                  value={email}
+                  type="text"
+                  placeholder="Parth Deshmukh"
+                  value={name}
                   onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (errors.email) setErrors((prev) => ({ ...prev, email: null }));
+                    setName(e.target.value);
+                    if (errors.name) setErrors((prev) => ({ ...prev, name: null }));
                   }}
                   className={inputClass}
                 />
-                {errors.email && (
-                  <p className="mt-1 text-[11px] font-semibold text-[#C53030] flex items-center gap-1">
+                {errors.name && (
+                  <p className="mt-1.5 text-[11px] font-semibold text-[#C53030] flex items-center gap-1">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    {errors.email}
+                    {errors.name}
                   </p>
                 )}
               </div>
+            )}
 
-              <div>
-                <label className={labelClass}>Password</label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="At least 6 characters"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (errors.password) setErrors((prev) => ({ ...prev, password: null }));
-                    }}
-                    className={`${inputClass} pr-11`}
-                  />
-                  <button
-                    type="button"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                {errors.password && (
-                  <p className="mt-1 text-[11px] font-semibold text-[#C53030] flex items-center gap-1">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    {errors.password}
-                  </p>
-                )}
+            <div>
+              <label className={labelClass}>Email Address</label>
+              <input
+                type="email"
+                placeholder={isHost ? 'you@studio.com' : 'you@example.com'}
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errors.email) setErrors((prev) => ({ ...prev, email: null }));
+                }}
+                className={inputClass}
+              />
+              {errors.email && (
+                <p className="mt-1.5 text-[11px] font-semibold text-[#C53030] flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  {errors.email}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className={labelClass}>Password</label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="At least 6 characters"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errors.password) setErrors((prev) => ({ ...prev, password: null }));
+                  }}
+                  className={`${inputClass} pr-11`}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
+              {errors.password && (
+                <p className="mt-1.5 text-[11px] font-semibold text-[#C53030] flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  {errors.password}
+                </p>
+              )}
+            </div>
 
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className={`group w-full py-4 px-6 rounded-full text-white font-semibold text-sm sm:text-base mt-2 flex items-center justify-center gap-2 transition-colors duration-200 disabled:opacity-60 cursor-pointer ${
+                isHost
+                  ? 'bg-[#00A8C6] hover:bg-[#0092AD]'
+                  : 'bg-[#1A1816] hover:bg-[#2C2825]'
+              }`}
+            >
+              <span>
+                {isSubmitting
+                  ? 'Signing in...'
+                  : isHost
+                    ? 'Enter Host Studio'
+                    : 'Continue as Guest'}
+              </span>
+              <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
+            </button>
+          </form>
+
+          {/* Natural Sign In / Create Account Link */}
+          <p className="text-center text-sm text-[#5C564E] mt-5">
+            {authMode === 'signin' ? (
+              <>
+                New to Weekend?{' '}
+                <button
+                  type="button"
+                  onClick={() => handleModeSwitch('signup')}
+                  className="font-bold text-[#1A1816] hover:text-[#00A8C6] underline underline-offset-4 cursor-pointer"
+                >
+                  Create an account
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{' '}
+                <button
+                  type="button"
+                  onClick={() => handleModeSwitch('signin')}
+                  className="font-bold text-[#1A1816] hover:text-[#00A8C6] underline underline-offset-4 cursor-pointer"
+                >
+                  Sign in
+                </button>
+              </>
+            )}
+          </p>
+
+          {/* Subtle Demo Access */}
+          <div className="border-t border-[#1A1816]/10 mt-6 pt-5 flex items-center justify-between gap-3">
+            <span className="text-xs text-[#5C564E]">Quick preview:</span>
+            <div className="flex items-center gap-2">
               <button
-                type="submit"
-                disabled={isSubmitting}
-                className={`w-full py-3.5 px-6 rounded-full text-sm font-bold text-white transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
-                  isHost
-                    ? 'bg-[#00A8C6] hover:bg-[#0092AD]'
-                    : 'bg-[#1A1816] hover:bg-[#2C2825]'
-                }`}
+                type="button"
+                onClick={() => handleDemoLogin('USER')}
+                className="px-3.5 py-1.5 rounded-full border border-[#1A1816]/15 hover:border-[#1A1816]/35 text-xs font-medium text-[#5C564E] hover:text-[#1A1816] transition-colors cursor-pointer"
               >
-                <span>
-                  {isSubmitting
-                    ? 'Signing in...'
-                    : isHost
-                      ? 'Enter Host Studio'
-                      : 'Continue as Guest'}
-                </span>
-                <ArrowRight className="w-4 h-4" />
+                Demo Guest
               </button>
-            </form>
-
-            {/* Quick Demo Access */}
-            <div className="pt-4 border-t border-[#EFECE6] space-y-2.5">
-              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
-                <span>Quick Demo Access</span>
-                <span>1-Click Role Switch</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleDemoLogin('USER')}
-                  className="py-2.5 px-4 rounded-full bg-[#F7E7C8] hover:bg-[#EED8B0] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer"
-                >
-                  Demo Guest
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDemoLogin('HOST')}
-                  className="py-2.5 px-4 rounded-full bg-[#00A8C6]/15 hover:bg-[#00A8C6]/25 text-[#007B91] text-xs font-bold transition-colors cursor-pointer"
-                >
-                  Demo Host
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('HOST')}
+                className="px-3.5 py-1.5 rounded-full border border-[#1A1816]/15 hover:border-[#00A8C6] text-xs font-medium text-[#5C564E] hover:text-[#00A8C6] transition-colors cursor-pointer"
+              >
+                Demo Host
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Footer Footnote */}
+        {/* Clean Bottom Footer */}
         <div className="text-center text-xs text-[#5C564E]">
-          Weekend Experiences · Curated Local Cohorts in Pune &amp; Mumbai
+          Weekend Experiences · Pune &amp; Mumbai
         </div>
       </div>
     </div>

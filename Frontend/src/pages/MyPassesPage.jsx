@@ -3,6 +3,7 @@ import {
   QrCode, Calendar, Clock, MapPin, ArrowRight, Ticket, Heart
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useWishlist } from '../context/WishlistContext';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
 import { EXPERIENCES } from '../data/mockData';
 
@@ -12,12 +13,13 @@ export const MyPassesPage = ({
   onOpenExperience,
   showToast
 }) => {
-  const { passes, savedExperienceIds, toggleSavedExperience, user } = useAuth();
+  const { passes, user } = useAuth();
+  const { wishlistIds, toggleWishlist } = useWishlist();
   const [activeTab, setActiveTab] = useState('upcoming');
 
   const upcomingPasses = passes.filter((p) => !p.isPast);
   const pastPasses = passes.filter((p) => p.isPast);
-  const savedExperiences = experiences.filter((exp) => savedExperienceIds.includes(exp.id));
+  const savedExperiences = experiences.filter((exp) => wishlistIds.includes(exp.id));
 
   const renderPerforatedTicket = (pass) => (
     <div key={pass.code} className="overflow-visible">
@@ -230,12 +232,13 @@ export const MyPassesPage = ({
                   <button
                     type="button"
                     onClick={() => {
-                      toggleSavedExperience(exp.id);
-                      showToast?.(`Removed "${exp.title}" from Saved`);
+                      toggleWishlist(exp.id);
+                      showToast?.('Removed from Saved');
                     }}
-                    className="px-3.5 py-2 rounded-full bg-[#EFECE6] hover:bg-[#E5DDD0] text-xs font-bold text-[#5C564E] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#EFECE6] hover:bg-[#E5DDD0] text-xs font-bold text-[#1A1816] transition-colors cursor-pointer"
                   >
-                    Remove
+                    <Heart className="w-3.5 h-3.5 fill-[#00A8C6] text-[#00A8C6]" />
+                    <span>Remove</span>
                   </button>
 
                   <button
@@ -243,7 +246,7 @@ export const MyPassesPage = ({
                     onClick={() => onOpenExperience?.(exp.id)}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
                   >
-                    <span>View &amp; Claim Pass</span>
+                    <span>Book Now</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8]" />
                   </button>
                 </div>

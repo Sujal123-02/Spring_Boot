@@ -13,7 +13,8 @@ export const DiscoverPage = ({
   onSelectExperience,
   experiences = EXPERIENCES,
   initialCategory = 'all',
-  onCategoryChange
+  onCategoryChange,
+  showToast
 }) => {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory || 'all');
 
@@ -197,6 +198,7 @@ export const DiscoverPage = ({
                   <ExperienceCard
                     experience={exp}
                     onSelect={onSelectExperience}
+                    showToast={showToast}
                   />
                 </motion.div>
               ))}

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   ArrowRight, ChevronDown, LogOut, Compass,
-  LayoutDashboard, Ticket, Settings, Sparkles, User, Users
+  LayoutDashboard, Ticket, Settings, Sparkles, User, Users, ShieldCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BrandLogo } from './BrandLogo';
@@ -69,7 +69,7 @@ export const Navbar = ({
   };
 
   const isLanding = currentView === 'landing';
-  const hasSandHeader = isLanding || (currentView === 'dashboard' && isHost);
+  const hasSandHeader = isLanding || (currentView === 'dashboard' && isHost) || currentView === 'community';
   const isBooking = currentView === 'booking';
 
   const headerSurface = hasSandHeader
@@ -189,15 +189,23 @@ export const Navbar = ({
                         <span className="text-xs font-bold text-[#1A1816] truncate">
                           {currentUser.name}
                         </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider shrink-0 ${
-                            isHost
-                              ? 'bg-[#00A8C6]/15 text-[#00A8C6]'
-                              : 'bg-[#EFECE6] text-[#5C564E]'
-                          }`}
-                        >
-                          {isHost ? 'HOST' : 'GUEST'}
-                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {currentUser.isVerified && (
+                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#00A8C6]/15 text-[#007B91] text-[10px] font-bold">
+                              <ShieldCheck className="w-3 h-3" />
+                              Verified
+                            </span>
+                          )}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
+                              isHost
+                                ? 'bg-[#00A8C6]/15 text-[#00A8C6]'
+                                : 'bg-[#EFECE6] text-[#5C564E]'
+                            }`}
+                          >
+                            {isHost ? 'HOST' : 'GUEST'}
+                          </span>
+                        </div>
                       </div>
                       <span className="text-[11px] text-[#5C564E] block truncate mt-0.5">
                         {currentUser.email || 'Signed in'}

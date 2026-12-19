@@ -15,9 +15,16 @@ export const ProfileSettingsPage = ({ onSwitchToHost, onSwitchToGuest, onLogout 
             {user?.avatarInitials || 'PD'}
           </div>
           <div className="space-y-1">
-            <span className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${isHost ? 'bg-white/20 text-white' : 'bg-white text-[#1A1816]'}`}>
-              {isHost ? 'HOST · FOUNDING ORGANIZER' : 'GUEST · MEMBER'}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${isHost ? 'bg-white/20 text-white' : 'bg-white text-[#1A1816]'}`}>
+                {isHost ? 'HOST · FOUNDING ORGANIZER' : 'GUEST · MEMBER'}
+              </span>
+              {user?.isVerified && (
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isHost ? 'bg-[#F7E7C8] text-[#1A1816]' : 'bg-[#00A8C6] text-white'}`}>
+                  ✓ Verified
+                </span>
+              )}
+            </div>
             <h1 className="font-hero-display text-2xl sm:text-3xl font-extrabold">
               {user?.name || 'Parth Deshmukh'}
             </h1>
@@ -74,7 +81,9 @@ export const ProfileSettingsPage = ({ onSwitchToHost, onSwitchToGuest, onLogout 
         <div className="pt-4 border-t border-[#EFECE6] flex flex-wrap items-center justify-between gap-3">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C564E]">
             <ShieldCheck className="w-4 h-4 text-[#00A8C6]" />
-            Verified Weekend Account · Pune &amp; Mumbai
+            {user?.isVerified
+              ? `Identity Verified (${user.verifiedSuffix || 'DigiLocker / Aadhaar'})`
+              : 'Identity Verification available at booking checkout'}
           </span>
 
           <button

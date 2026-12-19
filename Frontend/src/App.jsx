@@ -107,6 +107,7 @@ export function App() {
     return exp.sessions && exp.sessions.length > 0 ? exp.sessions[0] : null;
   });
   const [selectedGuestCount, setSelectedGuestCount] = useState(1);
+  const [pendingBooking, setPendingBooking] = useState(null);
   const [discoverCategory, setDiscoverCategory] = useState(initialRoute.category || 'all');
   const [dashboardInitialTab, setDashboardInitialTab] = useState('overview');
   const [toastMessage, setToastMessage] = useState(null);
@@ -232,6 +233,15 @@ export function App() {
   };
 
   const handleBookSession = (exp, session, count = 1) => {
+    if (!currentUser) {
+      setPendingBooking({ exp, session, count });
+      openAuthView({
+        mode: 'signin',
+        role: 'USER',
+        notice: `Sign in as a Guest to book "${exp.title}" and issue your pass.`
+      });
+      return;
+    }
     setSelectedExperience(exp);
     setSelectedSession(session);
     setSelectedGuestCount(count);
@@ -253,8 +263,15 @@ export function App() {
       `Signed in as ${userData.name} (${userData.role === 'HOST' ? 'Host Studio' : 'Guest'})`
     );
     if (userData.role === 'HOST') {
+      setPendingBooking(null);
       setDashboardInitialTab('overview');
       setCurrentView('dashboard');
+    } else if (pendingBooking) {
+      setSelectedExperience(pendingBooking.exp);
+      setSelectedSession(pendingBooking.session);
+      setSelectedGuestCount(pendingBooking.count || 1);
+      setPendingBooking(null);
+      setCurrentView('booking');
     } else {
       setCurrentView('discover');
     }
@@ -347,6 +364,7 @@ export function App() {
             experiences={experiences}
             initialCategory={discoverCategory}
             onCategoryChange={setDiscoverCategory}
+            showToast={showToast}
           />
         );
       case 'community':
@@ -461,7 +479,7 @@ export function App() {
   const isAuthView = currentView === 'auth';
   const isLandingView = currentView === 'landing';
   const isHostDashboardActive = currentView === 'dashboard' && currentUser?.role === 'HOST';
-  const hasSandHeader = isLandingView || isHostDashboardActive;
+  const hasSandHeader = isLandingView || isHostDashboardActive || currentView === 'community';
   const backdropVariant =
     currentView === 'create-experience' || currentView === 'manage-sessions'
       ? 'host'
@@ -484,7 +502,7 @@ export function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-            className="fixed top-20 right-4 sm:right-6 z-50 bg-[#1A1816] text-white px-4 py-3 rounded-2xl flex items-center gap-3 text-xs sm:text-sm"
+            className="fixed top-5 right-5 z-[110] bg-[#1A1816] text-white px-4 py-3 rounded-2xl flex items-center gap-3 text-xs sm:text-sm"
           >
             <CheckCircle2 className="w-4 h-4 text-[#00A8C6] shrink-0" />
             <span>{toastMessage}</span>
@@ -514,8 +532,8 @@ export function App() {
               ? 'pb-0'
               : currentView === 'create-experience' || currentView === 'manage-sessions'
                 ? 'pb-6'
-                : isHostDashboardActive
-                  ? 'bg-[#FAF9F6] pb-12'
+                : isHostDashboardActive || currentView === 'community'
+                  ? 'bg-[#FAF9F6] pb-0'
                   : 'pb-12'
         }`}
       >
