@@ -38,7 +38,7 @@ public class MyControllerRefund {
     }
 
     @PutMapping("/{refundId}/status")
-    public ResponseEntity<RefundResponse> updateStatus(@PathVariable UUID refundId , @RequestParam UpdateRefundStatusRequest request){
+    public ResponseEntity<RefundResponse> updateStatus(@PathVariable UUID refundId , @RequestBody UpdateRefundStatusRequest request){
         RefundResponse r = this.refundService.updateStatus(refundId,request);
         return ResponseEntity.status(HttpStatus.OK).body(r);
     }

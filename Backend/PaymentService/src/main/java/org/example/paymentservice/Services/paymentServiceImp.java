@@ -13,6 +13,7 @@ import org.example.paymentservice.Exception.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -88,6 +89,7 @@ public class paymentServiceImp implements paymentService {
         Payment p = this.paymentDao.findById(paymentId).orElseThrow(()-> new NotFoundException("Payment not Found"));
 
         p.setPaymentStatus(request.getPaymentStatus());
+        p.setPaidAt(LocalDateTime.now());
 
         Payment updatePayment = this.paymentDao.save(p);
 
