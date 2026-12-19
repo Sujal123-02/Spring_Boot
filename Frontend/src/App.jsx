@@ -67,8 +67,7 @@ const getPathForView = (view, exp, authMode = 'signin', authRole = 'USER', disco
     case 'manage-sessions':
       return '/sessions';
     case 'auth': {
-      const base = authMode === 'signup' ? '/signup' : '/login';
-      return authRole === 'HOST' ? `${base}?role=host` : base;
+      return authMode === 'signup' ? '/signup' : '/login';
     }
     case 'detail':
       return exp?.id ? `/experience/${encodeURIComponent(exp.id)}` : '/discover';
@@ -145,9 +144,9 @@ export function App() {
         experiences
       );
       if (!currentUser && HOST_ONLY_VIEWS.includes(next.view)) {
-        setAuthNotice('Sign in with a Host account to access Organizer Studio');
+        setAuthNotice('Sign in first, then switch to Host from your account menu to access Organizer Studio.');
         setAuthMode('signin');
-        setAuthRole('HOST');
+        setAuthRole('USER');
         setCurrentView('auth');
         return;
       }
@@ -201,8 +200,8 @@ export function App() {
     if (!currentUser && HOST_ONLY_VIEWS.includes(view)) {
       openAuthView({
         mode: 'signin',
-        role: 'HOST',
-        notice: 'Sign in with a Host account to access Organizer Studio'
+        role: 'USER',
+        notice: 'Sign in first, then switch to Host from your account menu to access Organizer Studio.'
       });
       return;
     }

@@ -12,4 +12,6 @@ public interface UserDao extends JpaRepository<User, UUID> {
     boolean existsByMobileNumber(String mobileNumber);
     boolean existsByEmail(String email);
     boolean existsById(UUID userId);
+    User  findByMobileNumber(String mobileNumber);
+    User findByEmail(String email);
 }

@@ -41,11 +41,17 @@ public class User {
     @Column(nullable = false, length = 50)
     private String lastName;
 
-    @Column(nullable = false, length = 150)
+    @Column(length = 150)
     private String email;
 
-    @Column(nullable = false, length = 20)
+    @Column(name = "mobile_number", length = 20)
     private String mobileNumber;
+
+    @Column(nullable = false)
+    private boolean emailVerified = false;
+
+    @Column(nullable = false)
+    private boolean mobileVerified = false;
 
     @JsonIgnore
     private String passwordHash;

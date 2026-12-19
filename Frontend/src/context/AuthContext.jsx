@@ -13,12 +13,12 @@ const buildInitials = (name = '') => {
 const normalizeUser = (rawUser) => {
   if (!rawUser) return null;
   const role = rawUser.role === 'HOST' || rawUser.role === 'ORGANIZER' ? 'HOST' : 'USER';
-  const name = rawUser.name || (role === 'HOST' ? 'Parth Deshmukh' : 'Parth Deshmukh');
+  const name = rawUser.name || 'Weekend Member';
   return {
     id: rawUser.id || (role === 'HOST' ? 'host-1' : 'user-101'),
     name,
-    email: rawUser.email || 'deshmukhparth080@gmail.com',
-    phone: rawUser.phone || '+91 98221 44021',
+    email: rawUser.email ?? '',
+    phone: rawUser.phone ?? '',
     role,
     isVerified: Boolean(rawUser.isVerified),
     verifiedSuffix: rawUser.verifiedSuffix || null,
@@ -39,15 +39,15 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    if (typeof window === 'undefined') return DEFAULT_USER;
+    if (typeof window === 'undefined') return null;
     try {
       const saved = window.localStorage.getItem(AUTH_STORAGE_KEY);
-      if (saved === 'null') return null;
-      if (saved) return normalizeUser(JSON.parse(saved));
+      if (!saved || saved === 'null') return null;
+      return normalizeUser(JSON.parse(saved));
     } catch {
       // ignore storage errors
     }
-    return DEFAULT_USER;
+    return null;
   });
 
   const [passes, setPasses] = useState(() => {
@@ -158,6 +158,145 @@ export const AuthProvider = ({ children }) => {
     return localUser;
   };
 
+  const identityApiBase = (import.meta.env.VITE_IDENTITY_API_URL || '').replace(/\/+$/, '');
+
+  const parseApiError = async (response, fallback) => {
+    const errorText = await response.text();
+    let message = errorText || fallback;
+    try {
+      const parsed = JSON.parse(errorText);
+      if (parsed?.message) {
+        message = parsed.message;
+      } else if (parsed?.error) {
+        message = parsed.error;
+      } else if (parsed?.errors && typeof parsed.errors === 'object') {
+        const firstErr = Object.values(parsed.errors)[0];
+        if (firstErr) message = String(firstErr);
+      }
+    } catch {
+      // plain text error response
+    }
+    return message;
+  };
+
+  const postAuthJson = async (path, payload, fallbackError) => {
+    try {
+      const response = await fetch(`${identityApiBase}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) {
+        throw new Error(await parseApiError(response, fallbackError));
+      }
+      return response.json();
+    } catch (err) {
+      if (err instanceof TypeError) {
+        throw new Error('Unable to reach identity-service. Please make sure it is running on port 9001.');
+      }
+      throw err;
+    }
+  };
+
+  const sendOtp = async ({ channel, target, purpose }) => {
+    if (identityApiBase) {
+      return postAuthJson(
+        '/auth/otp/send',
+        { channel, target, purpose },
+        'Failed to send verification code.'
+      );
+    }
+
+    return {
+      message: 'Verification code ready (preview mode)',
+      cooldownSeconds: 30
+    };
+  };
+
+  const verifyOtp = async ({ mode, role, channel, target, otp, firstName, lastName }) => {
+    if (identityApiBase) {
+      const endpoint = mode === 'signup' ? '/auth/register/otp' : '/auth/login/otp';
+      const payload =
+        mode === 'signup'
+          ? { firstName: firstName?.trim(), lastName: lastName?.trim(), channel, target, otp }
+          : { channel, target, otp };
+
+      const data = await postAuthJson(endpoint, payload, 'Verification failed.');
+      const backendUser = data.user || data;
+      const fullName = [backendUser.firstName, backendUser.lastName].filter(Boolean).join(' ').trim();
+      const resolvedUser = normalizeUser({
+        id: backendUser.userId || backendUser.id,
+        name: fullName || backendUser.name || 'Weekend Member',
+        email: backendUser.email ?? '',
+        phone: backendUser.mobileNumber || backendUser.phone || '',
+        role: backendUser.role || role,
+        token: data.accessToken || data.token || null
+      });
+      setUser(resolvedUser);
+      setAuthNotice('');
+      return resolvedUser;
+    }
+
+    const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
+    const fallbackName =
+      fullName ||
+      (channel === 'EMAIL' && target
+        ? target
+            .split('@')[0]
+            .replace(/[._-]+/g, ' ')
+            .replace(/\b\w/g, (c) => c.toUpperCase())
+        : 'Weekend Member');
+
+    const localUser = normalizeUser({
+      id: role === 'HOST' ? 'host-1' : 'user-101',
+      name: fallbackName,
+      email: channel === 'EMAIL' ? target : '',
+      phone: channel === 'SMS' ? `+91 ${target}` : '',
+      role
+    });
+    setUser(localUser);
+    setAuthNotice('');
+    return localUser;
+  };
+
+  const authenticateWithGoogle = async ({ role }) => {
+    const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (identityApiBase && googleClientId && window.google?.accounts?.id) {
+      return new Promise((resolve, reject) => {
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: async (credentialResponse) => {
+            try {
+              const data = await postAuthJson(
+                '/auth/oauth/google',
+                { idToken: credentialResponse.credential, role },
+                'Google authentication failed.'
+              );
+              const backendUser = data.user || data;
+              const fullName = [backendUser.firstName, backendUser.lastName].filter(Boolean).join(' ').trim();
+              const resolvedUser = normalizeUser({
+                id: backendUser.userId || backendUser.id,
+                name: fullName || backendUser.name || 'Weekend Member',
+                email: backendUser.email ?? '',
+                phone: backendUser.mobileNumber || backendUser.phone || '',
+                role: backendUser.role || role,
+                token: data.accessToken || data.token || null
+              });
+              setUser(resolvedUser);
+              setAuthNotice('');
+              resolve(resolvedUser);
+            } catch (err) {
+              reject(err);
+            }
+          }
+        });
+        window.google.accounts.id.prompt();
+      });
+    }
+
+    throw new Error('Google OAuth will trigger once Google Client ID and backend OAuth are configured.');
+  };
+
   const loginAsDemo = (role) => {
     const normalizedRole = role === 'HOST' ? 'HOST' : 'USER';
     const demoUser = normalizeUser({
@@ -237,6 +376,9 @@ export const AuthProvider = ({ children }) => {
         authNotice,
         setAuthNotice,
         authenticateWithBackend,
+        sendOtp,
+        verifyOtp,
+        authenticateWithGoogle,
         loginAsDemo,
         switchRole,
         verifyIdentity,

@@ -62,7 +62,11 @@ export const Navbar = ({
   const navigate = (view) => {
     setMenuOpen(false);
     if (view === 'become-host') {
-      onOpenAuth?.({ mode: 'signup', role: 'HOST' });
+      onOpenAuth?.({
+        mode: 'signup',
+        role: 'USER',
+        notice: 'Sign in or create a Weekend account first—you can switch to Host anytime from your profile.'
+      });
       return;
     }
     onViewChange(view);
