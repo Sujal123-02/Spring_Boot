@@ -9,6 +9,15 @@ import { ViewOnMap } from '../components/watermelon/ViewOnMap';
 import { EXPERIENCES } from '../data/mockData';
 import { staggerContainer, staggerItem } from '../lib/motion';
 
+const VIBE_FILTERS = [
+  { id: 'all', label: 'All Vibes' },
+  { id: 'solo', label: 'Pull Up Solo' },
+  { id: 'golden', label: 'Golden Hour' },
+  { id: 'beginner', label: 'Zero Experience Needed' },
+  { id: 'chill', label: 'Low-Key & Chill' },
+  { id: 'social', label: 'High-Energy Social' }
+];
+
 export const DiscoverPage = ({
   onSelectExperience,
   experiences = EXPERIENCES,
@@ -27,6 +36,7 @@ export const DiscoverPage = ({
     onCategoryChange?.(catId);
   };
   const [selectedPriceFilter, setSelectedPriceFilter] = useState('all');
+  const [selectedVibeFilter, setSelectedVibeFilter] = useState('all');
   const [selectedLocation, setSelectedLocation] = useState('All Cities');
   const [selectedDateFilter, setSelectedDateFilter] = useState('This Weekend');
   const [searchQuery, setSearchQuery] = useState('');
@@ -41,6 +51,7 @@ export const DiscoverPage = ({
   const resetAllFilters = () => {
     handleCategorySelect('all');
     setSelectedPriceFilter('all');
+    setSelectedVibeFilter('all');
     setSelectedLocation('All Cities');
     setSelectedDateFilter('This Weekend');
     setSearchQuery('');
@@ -50,6 +61,23 @@ export const DiscoverPage = ({
     if (selectedCategory !== 'all' && exp.category !== selectedCategory) return false;
     if (selectedPriceFilter === 'under600' && exp.price > 600) return false;
     if (selectedPriceFilter === '600to1000' && (exp.price < 600 || exp.price > 1000)) return false;
+
+    if (selectedVibeFilter !== 'all') {
+      const vibeBlob = [
+        exp.urgencyBadge,
+        exp.difficulty,
+        ...(exp.vibeTags || [])
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      if (selectedVibeFilter === 'solo' && !vibeBlob.includes('solo') && !vibeBlob.includes('gatekeeping')) return false;
+      if (selectedVibeFilter === 'golden' && !vibeBlob.includes('golden') && !vibeBlob.includes('dawn') && !vibeBlob.includes('sunset')) return false;
+      if (selectedVibeFilter === 'beginner' && !vibeBlob.includes('beginner') && !vibeBlob.includes('zero') && !vibeBlob.includes('all levels')) return false;
+      if (selectedVibeFilter === 'chill' && !vibeBlob.includes('low-key') && !vibeBlob.includes('quiet') && !vibeBlob.includes('chai') && !vibeBlob.includes('sunday')) return false;
+      if (selectedVibeFilter === 'social' && !vibeBlob.includes('social') && !vibeBlob.includes('high-energy') && !vibeBlob.includes('doubles')) return false;
+    }
 
     if (selectedLocation && selectedLocation !== 'All Cities') {
       const city = (exp.location?.city || exp.location?.venueName || '').toLowerCase();
@@ -85,6 +113,7 @@ export const DiscoverPage = ({
   const hasActiveFilters =
     selectedCategory !== 'all' ||
     selectedPriceFilter !== 'all' ||
+    selectedVibeFilter !== 'all' ||
     selectedLocation !== 'All Cities' ||
     selectedDateFilter !== 'This Weekend' ||
     searchQuery.trim() !== '';
@@ -125,12 +154,32 @@ export const DiscoverPage = ({
           <SearchBar onSearch={handleSearch} initialQuery={searchQuery} />
 
           <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              <span className="font-bold text-[#5C564E]">Quick Filters:</span>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-bold text-[#5C564E] mr-0.5">Quick Filters:</span>
               <FilterDisclosure
                 activeFilter={selectedPriceFilter}
                 onChange={setSelectedPriceFilter}
               />
+              <span className="text-[#1A1816]/15 hidden sm:inline">|</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {VIBE_FILTERS.map((vf) => {
+                  const isActive = selectedVibeFilter === vf.id;
+                  return (
+                    <button
+                      key={vf.id}
+                      type="button"
+                      onClick={() => setSelectedVibeFilter(vf.id)}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-[#1A1816] text-white'
+                          : 'bg-white/80 hover:bg-white text-[#5C564E] hover:text-[#1A1816]'
+                      }`}
+                    >
+                      {vf.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <AnimatePresence>
@@ -190,7 +239,7 @@ export const DiscoverPage = ({
               variants={staggerContainer(0.06)}
               initial="hidden"
               animate="show"
-              key={`${selectedCategory}-${selectedPriceFilter}-${selectedLocation}-${selectedDateFilter}-${searchQuery}`}
+              key={`${selectedCategory}-${selectedPriceFilter}-${selectedVibeFilter}-${selectedLocation}-${selectedDateFilter}-${searchQuery}`}
               className={`grid gap-6 ${showMap ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'} items-stretch`}
             >
               {filtered.map((exp) => (

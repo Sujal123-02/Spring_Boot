@@ -8,6 +8,15 @@ import { Button } from '../components/Button';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
 import { MorphingButton } from '../components/watermelon/MorphingButton';
 import { CATEGORIES } from '../data/mockData';
+import { experienceApi } from '../server';
+import {
+  resolveBackendCategoryId,
+  toBackendUuid,
+  getDefaultVenueUuid,
+  saveExperienceMeta,
+  mapExperienceFromBackend,
+  isNetworkOfflineError
+} from '../lib/backendSync';
 
 const PHOTO_PRESETS = [
   { id: 'outdoors', name: 'Bouldering & Treks', url: '/media/exp-trek.jpg' },
@@ -19,6 +28,17 @@ const PHOTO_PRESETS = [
 ];
 
 const DIFFICULTY_OPTIONS = ['Beginner Friendly', 'Moderate', 'All Levels', 'Challenging'];
+
+const VIBE_TAG_PRESETS = [
+  'Pull up solo',
+  'Zero gatekeeping',
+  'Golden hour',
+  'Low-key & chill',
+  'High-energy social',
+  'Chai & yap',
+  'Beginner safe',
+  'Phone-down vibe'
+];
 
 const DEFAULT_PERKS = [
   'Drinking Water',
@@ -54,6 +74,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('outdoors');
   const [difficulty, setDifficulty] = useState('Moderate');
+  const [vibeTags, setVibeTags] = useState(['Pull up solo', 'Zero gatekeeping']);
   const [description, setDescription] = useState('');
   const [coverImage, setCoverImage] = useState('/media/exp-trek.jpg');
   const [showCustomUrl, setShowCustomUrl] = useState(false);
@@ -133,6 +154,14 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
     );
   };
 
+  const toggleVibeTag = (tag) => {
+    setVibeTags((prev) => {
+      if (prev.includes(tag)) return prev.filter((item) => item !== tag);
+      if (prev.length >= 3) return prev;
+      return [...prev, tag];
+    });
+  };
+
   const handleAddCustomPerk = () => {
     const clean = customPerkInput.trim();
     if (!clean) return;
@@ -156,7 +185,7 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
     setActiveStep((prev) => Math.min(3, prev + 1));
   };
 
-  const handleSubmit = (e, status = 'PUBLISHED') => {
+  const handleSubmit = async (e, status = 'PUBLISHED') => {
     if (e && e.preventDefault) e.preventDefault();
     setFormError('');
 
@@ -184,10 +213,8 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
       }
     }
 
-    const newExp = {
-      id: `exp-${Date.now()}`,
-      title,
-      tagline: title,
+    const richMeta = {
+      tagline: title.trim(),
       category: categoryId,
       categoryLabel: currentCategory,
       price: priceNum || 799,
@@ -197,9 +224,11 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
       visibility,
       status,
       approvalStatus: 'APPROVED',
+      urgencyBadge: vibeTags[0] || 'Pull up solo',
+      vibeTags: vibeTags.length > 0 ? vibeTags : ['Pull up solo', 'Zero gatekeeping'],
       location: {
-        venueName: venueName || 'Trailhead Reserve',
-        address: address || 'Off Main Road',
+        venueName: venueName.trim() || 'Trailhead Reserve',
+        address: address.trim() || 'Off Main Road',
         city,
         mapsLink: mapsLink.trim() || undefined,
         coordinates: { lat: parseFloat(latitude) || 18.5284, lng: parseFloat(longitude) || 73.8188 },
@@ -215,13 +244,41 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
         badge: 'Verified Host'
       },
       images: [coverImage],
-      sessions: [],
-      description,
+      description: description.trim() || title.trim(),
       requirements: ['Comfortable clothing', 'Bring a water bottle'],
       reviews: []
     };
 
-    onExperienceCreated(newExp);
+    try {
+      const backendCategoryId = await resolveBackendCategoryId(categoryId, currentCategory);
+      const backendResp = await experienceApi.create({
+        organizerId: toBackendUuid(currentUser?.id, 'HOST'),
+        categoryId: backendCategoryId,
+        venueId: getDefaultVenueUuid(),
+        title: title.trim(),
+        description: description.trim() || title.trim(),
+        coverImage
+      });
+
+      const createdId = backendResp.experienceId || backendResp.id;
+      saveExperienceMeta(createdId, richMeta);
+      const newExp = mapExperienceFromBackend(backendResp, [], richMeta);
+      onExperienceCreated(newExp);
+      return;
+    } catch (err) {
+      if (!isNetworkOfflineError(err)) {
+        setFormError(err.message || 'Could not save experience to backend.');
+        throw err;
+      }
+    }
+
+    const fallbackExp = {
+      id: `exp-${Date.now()}`,
+      title: title.trim(),
+      sessions: [],
+      ...richMeta
+    };
+    onExperienceCreated(fallbackExp);
   };
 
   const inputClass =
@@ -547,6 +604,29 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
                               }`}
                             >
                               {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className={labelClass}>Vibe Tags (Pick up to 3)</label>
+                      <div className="flex flex-wrap gap-2">
+                        {VIBE_TAG_PRESETS.map((tag) => {
+                          const isSelected = vibeTags.includes(tag);
+                          return (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => toggleVibeTag(tag)}
+                              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                                isSelected
+                                  ? 'bg-[#F7E7C8] text-[#1A1816] ring-1 ring-[#1A1816]/25'
+                                  : 'bg-[#EFECE6]/80 hover:bg-[#EFECE6] text-[#5C564E] hover:text-[#1A1816]'
+                              }`}
+                            >
+                              {tag}
                             </button>
                           );
                         })}

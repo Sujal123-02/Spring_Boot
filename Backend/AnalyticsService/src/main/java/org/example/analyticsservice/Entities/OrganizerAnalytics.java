@@ -1,4 +1,4 @@
-package org.example.analyticsservice.entity;
+package org.example.analyticsservice.Entities;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Digits;
@@ -9,7 +9,6 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 
 @Entity
 @Table(name = "organizer_analytics")
@@ -24,7 +23,6 @@ public class OrganizerAnalytics {
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "analytics_id", nullable = false, updatable = false)
     private UUID analyticsId;
-
 
     @NotNull(message = "Organizer ID is required")
     @Column(name = "organizer_id", nullable = false, unique = true)

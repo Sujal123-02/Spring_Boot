@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   QrCode, Calendar, Clock, MapPin, ArrowRight, Ticket, Heart
 } from 'lucide-react';
@@ -6,6 +6,12 @@ import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
 import { EXPERIENCES } from '../data/mockData';
+import { bookingApi } from '../server';
+import {
+  isUuid,
+  fetchUserPassesFromBackend,
+  isNetworkOfflineError
+} from '../lib/backendSync';
 
 export const MyPassesPage = ({
   experiences = EXPERIENCES,
@@ -13,12 +19,86 @@ export const MyPassesPage = ({
   onOpenExperience,
   showToast
 }) => {
-  const { passes, user } = useAuth();
+  const { passes, user, removePass } = useAuth();
   const { wishlistIds, toggleWishlist } = useWishlist();
   const [activeTab, setActiveTab] = useState('upcoming');
+  const [backendPasses, setBackendPasses] = useState([]);
+  const [cancellingId, setCancellingId] = useState(null);
 
-  const upcomingPasses = passes.filter((p) => !p.isPast);
-  const pastPasses = passes.filter((p) => p.isPast);
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let active = true;
+    fetchUserPassesFromBackend(user.id, experiences, user.name)
+      .then((list) => {
+        if (!active || !Array.isArray(list)) return;
+        setBackendPasses(list);
+      })
+      .catch(() => {
+        // Backend offline locally — rely on local wallet passes
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.name, experiences]);
+
+  // Merge backend bookings with local passes without duplicating bookingId or code
+  const mergedPasses = React.useMemo(() => {
+    const byKey = new Map();
+    backendPasses.forEach((p) => {
+      const k = p.bookingId || p.code;
+      if (k) byKey.set(k, p);
+    });
+    passes.forEach((p) => {
+      const k = p.bookingId || p.code;
+      if (!k) return;
+      if (!byKey.has(k)) {
+        byKey.set(k, p);
+      } else {
+        // Keep richer local display details (like title/venue/date) if backend pass had fallback labels
+        const existing = byKey.get(k);
+        byKey.set(k, {
+          ...p,
+          ...existing,
+          experienceTitle:
+            existing.experienceTitle !== 'Weekend Cohort Pass'
+              ? existing.experienceTitle
+              : p.experienceTitle,
+          date:
+            existing.date !== 'Scheduled Weekend' ? existing.date : p.date,
+          time:
+            existing.time !== 'Check booking details' ? existing.time : p.time,
+          venue:
+            existing.venue !== 'Pune Weekend Venue' ? existing.venue : p.venue
+        });
+      }
+    });
+    return Array.from(byKey.values());
+  }, [backendPasses, passes]);
+
+  const handleCancelPass = async (pass) => {
+    const targetId = pass.bookingId || pass.code;
+    setCancellingId(targetId);
+    try {
+      if (pass.bookingId && isUuid(pass.bookingId)) {
+        await bookingApi.cancel(pass.bookingId);
+      }
+    } catch (err) {
+      if (!isNetworkOfflineError(err)) {
+        showToast?.(err.message || 'Could not cancel booking right now.');
+        setCancellingId(null);
+        return;
+      }
+    }
+    setBackendPasses((prev) =>
+      prev.filter((p) => p.bookingId !== pass.bookingId && p.code !== pass.code)
+    );
+    removePass(targetId);
+    setCancellingId(null);
+    showToast?.('Pass cancelled');
+  };
+
+  const upcomingPasses = mergedPasses.filter((p) => !p.isPast);
+  const pastPasses = mergedPasses.filter((p) => p.isPast);
   const savedExperiences = experiences.filter((exp) => wishlistIds.includes(exp.id));
 
   const renderPerforatedTicket = (pass) => (
@@ -39,6 +119,11 @@ export const MyPassesPage = ({
               <span className="px-2.5 py-0.5 rounded-full bg-[#00A8C6] text-white text-[10px] font-bold">
                 {pass.isPast ? 'Completed' : 'Confirmed Pass'}
               </span>
+              {!pass.isPast && (
+                <span className="px-2.5 py-0.5 rounded-full bg-[#1A1816]/10 text-[#1A1816] text-[10px] font-bold">
+                  Weekend plans locked
+                </span>
+              )}
             </div>
 
             <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#1A1816] truncate">
@@ -90,11 +175,21 @@ export const MyPassesPage = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           {pass.totalPaid && (
             <span className="px-3.5 py-2 rounded-full bg-white/75 text-xs font-extrabold text-[#1A1816]">
               Paid ₹{pass.totalPaid}
             </span>
+          )}
+          {!pass.isPast && (
+            <button
+              type="button"
+              disabled={cancellingId === (pass.bookingId || pass.code)}
+              onClick={() => handleCancelPass(pass)}
+              className="px-3.5 py-2 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {cancellingId === (pass.bookingId || pass.code) ? 'Cancelling...' : 'Cancel Pass'}
+            </button>
           )}
           {pass.experienceId && onOpenExperience && (
             <button

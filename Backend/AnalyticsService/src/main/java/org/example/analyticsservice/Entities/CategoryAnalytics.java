@@ -1,4 +1,4 @@
-package org.example.analyticsservice.entity;
+package org.example.analyticsservice.Entities;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Digits;
@@ -25,7 +25,6 @@ public class CategoryAnalytics {
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "analytics_id", nullable = false, updatable = false)
     private UUID analyticsId;
-
 
     @NotNull(message = "Category ID is required")
     @Column(name = "category_id", nullable = false, unique = true)

@@ -9,6 +9,13 @@ import { CarouselSlider } from '../components/watermelon/CarouselSlider';
 import { SaveButton } from '../components/watermelon/SaveButton';
 import { CustomSelect } from '../components/CustomSelect';
 import { useWishlist } from '../context/WishlistContext';
+import { sessionApi, waitlistApi } from '../server';
+import {
+  isUuid,
+  mapSessionFromBackend,
+  toBackendUuid,
+  isNetworkOfflineError
+} from '../lib/backendSync';
 
 const formatCompactSessionLabel = (sess) => {
   if (!sess) return 'Select session';
@@ -28,7 +35,14 @@ const buildPassSerial = (dateStr, guestCount) => {
   return `PASS #WKD-${token}-01 · ADMIT ${guestCount}`;
 };
 
-export const ExperienceDetailPage = ({ experience, currentUser, showToast, onBack, onBookSession }) => {
+export const ExperienceDetailPage = ({
+  experience,
+  currentUser,
+  showToast,
+  onUpdateSessions,
+  onBack,
+  onBookSession
+}) => {
   if (!experience) return null;
 
   const { isWishlisted, toggleWishlist } = useWishlist();
@@ -61,6 +75,27 @@ export const ExperienceDetailPage = ({ experience, currentUser, showToast, onBac
     setGuestCount(1);
   }, [experience]);
 
+  // Refresh live sessions from Experience microservice (9005) when viewing a backend experience
+  useEffect(() => {
+    if (!experience?.id || !isUuid(experience.id)) return undefined;
+    let active = true;
+    sessionApi
+      .getByExperienceId(experience.id)
+      .then((list) => {
+        if (!active || !Array.isArray(list)) return;
+        const mapped = list.map(mapSessionFromBackend).filter(Boolean);
+        if (mapped.length > 0) {
+          onUpdateSessions?.(experience.id, mapped);
+        }
+      })
+      .catch(() => {
+        // Backend offline locally — keep existing sessions
+      });
+    return () => {
+      active = false;
+    };
+  }, [experience?.id]);
+
   const isSelectedSoldOut =
     !selectedSession ||
     selectedSession.status === 'SOLD_OUT' ||
@@ -80,8 +115,25 @@ export const ExperienceDetailPage = ({ experience, currentUser, showToast, onBac
   const platformTotal = platformFeePerGuest * guestCount;
   const grandTotal = passSubtotal + platformTotal;
 
-  const handlePrimaryTicketAction = () => {
+  const handlePrimaryTicketAction = async () => {
     if (isSelectedSoldOut) {
+      if (selectedSession?.id && isUuid(selectedSession.id)) {
+        try {
+          const resp = await waitlistApi.join({
+            sessionId: selectedSession.id,
+            userId: toBackendUuid(currentUser?.id, 'USER')
+          });
+          showToast?.(
+            `Added to priority waitlist (Position #${resp?.position || 1}) for ${selectedSession?.date || experience.title}.`
+          );
+          return;
+        } catch (err) {
+          if (!isNetworkOfflineError(err)) {
+            showToast?.(err.message || 'Could not join waitlist right now.');
+            return;
+          }
+        }
+      }
       showToast?.(
         `Added to priority waitlist for ${selectedSession?.date || experience.title}. We'll notify you if a spot opens.`
       );
@@ -155,6 +207,23 @@ export const ExperienceDetailPage = ({ experience, currentUser, showToast, onBac
             {experience.tagline}
           </span>
         </div>
+
+        {/* Vibe Check Pills */}
+        {Array.isArray(experience.vibeTags) && experience.vibeTags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C564E] mr-1">
+              Vibe Check:
+            </span>
+            {experience.vibeTags.slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className="px-3 py-1 rounded-full bg-[#EFECE6] text-[#1A1816] text-xs font-semibold"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
       </motion.div>
 
       {/* Immersive Gallery + Lightbox Viewer */}

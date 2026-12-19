@@ -18,6 +18,7 @@ import { CheckCircle2, Sparkles, ArrowRight } from 'lucide-react';
 import { pageVariants } from './lib/motion';
 import { PageBackdrop } from './components/PageBackdrop';
 import { useAuth } from './context/AuthContext';
+import { loadLiveExperiences } from './lib/backendSync';
 
 const HOST_ONLY_VIEWS = ['dashboard', 'create-experience', 'manage-sessions'];
 const AUTH_REQUIRED_VIEWS = [...HOST_ONLY_VIEWS, 'passes', 'profile'];
@@ -118,6 +119,32 @@ export function App() {
       setAuthNotice('Please sign in to access your Weekend passes and profile.');
     }
   }, [isInitialHostRestricted, isInitialAuthRestricted, setAuthNotice]);
+
+  // Sync live experiences & sessions from Experience microservice (port 9005)
+  useEffect(() => {
+    let active = true;
+    loadLiveExperiences()
+      .then((merged) => {
+        if (!active || !Array.isArray(merged) || merged.length === 0) return;
+        setExperiences(merged);
+        if (typeof window !== 'undefined' && window.location.pathname.startsWith('/experience/')) {
+          const urlId = decodeURIComponent(window.location.pathname.replace('/experience/', ''));
+          const matched = merged.find((item) => item.id === urlId);
+          if (matched) {
+            setSelectedExperience(matched);
+            setSelectedSession(
+              matched.sessions && matched.sessions.length > 0 ? matched.sessions[0] : null
+            );
+          }
+        }
+      })
+      .catch(() => {
+        // Backend offline locally — keep initial EXPERIENCES fallback cleanly
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Sync browser URL path + query cleanly with currentView
   useEffect(() => {
@@ -380,6 +407,7 @@ export function App() {
             experience={selectedExperience}
             currentUser={currentUser}
             showToast={showToast}
+            onUpdateSessions={handleUpdateExperienceSessions}
             onBack={() => navigateToView('discover')}
             onBookSession={handleBookSession}
           />
@@ -390,6 +418,7 @@ export function App() {
             experience={selectedExperience}
             session={selectedSession}
             initialGuestCount={selectedGuestCount}
+            showToast={showToast}
             onBack={() => setCurrentView('detail')}
             onComplete={() => navigateToView('passes')}
           />

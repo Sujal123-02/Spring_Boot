@@ -348,9 +348,24 @@ export const AuthProvider = ({ children }) => {
 
   const addPass = (passItem) => {
     setPasses((prev) => {
-      if (prev.some((p) => p.code === passItem.code)) return prev;
+      if (
+        prev.some(
+          (p) =>
+            (passItem.bookingId && p.bookingId === passItem.bookingId) ||
+            (passItem.code && p.code === passItem.code)
+        )
+      ) {
+        return prev;
+      }
       return [passItem, ...prev];
     });
+  };
+
+  const removePass = (idOrCode) => {
+    if (!idOrCode) return;
+    setPasses((prev) =>
+      prev.filter((p) => p.bookingId !== idOrCode && p.code !== idOrCode)
+    );
   };
 
   const toggleSavedExperience = (expId) => {
@@ -384,6 +399,7 @@ export const AuthProvider = ({ children }) => {
         verifyIdentity,
         logoutUser,
         addPass,
+        removePass,
         toggleSavedExperience
       }}
     >

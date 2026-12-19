@@ -100,7 +100,8 @@ export const EXPERIENCES = [
       '/media/hero-poster.jpg',
       '/media/exp-coffee-walk.jpg'
     ],
-    urgencyBadge: 'Solo-Friendly Table',
+    urgencyBadge: 'Pull up solo',
+    vibeTags: ['70% pull up solo', 'Zero gatekeeping', 'Cold brew & gelato'],
     sessions: [
       {
         id: 'sess-bg-1',
@@ -212,7 +213,8 @@ Enjoy handcrafted pour-overs, artisanal Italian gelato cups, and meet fellow Pun
       '/media/exp-photowalk.jpg',
       '/media/host-community.jpg'
     ],
-    urgencyBadge: 'Small Cohort (10 Max)',
+    urgencyBadge: 'Golden hour',
+    vibeTags: ['Solo-friendly', 'Beginner safe', 'Pour-over included'],
     sessions: [
       {
         id: 'sess-1',
@@ -344,7 +346,8 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       '/media/exp-coffee-walk.jpg',
       '/media/host-community.jpg'
     ],
-    urgencyBadge: 'Dawn Departure',
+    urgencyBadge: 'Dawn reset',
+    vibeTags: ['Phone-friendly', 'Quiet & scenic', 'Zero experience needed'],
     sessions: [
       {
         id: 'sess-4',
@@ -408,7 +411,8 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       '/media/host-community.jpg',
       '/media/exp-coffee-walk.jpg'
     ],
-    urgencyBadge: 'Intimate Atelier',
+    urgencyBadge: 'Low-key & tactile',
+    vibeTags: ['Chai & yap', 'Beginner safe', 'Take-home clay'],
     sessions: [
       {
         id: 'sess-5',
@@ -471,7 +475,8 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       '/media/host-community.jpg',
       '/media/exp-photowalk.jpg'
     ],
-    urgencyBadge: 'Weekend Favorite',
+    urgencyBadge: 'Sunset energy',
+    vibeTags: ['Campfire acoustic', 'Non-swimmers ok', 'Golden hour'],
     sessions: [
       {
         id: 'sess-6',
@@ -534,7 +539,8 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       '/media/exp-turf-sports.jpg',
       '/media/exp-boardgames.jpg'
     ],
-    urgencyBadge: 'Social Rotating Doubles',
+    urgencyBadge: 'Zero-ego pace',
+    vibeTags: ['High-energy social', 'Rotating doubles', 'Tonics included'],
     sessions: [
       {
         id: 'sess-7',
@@ -597,7 +603,8 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       '/media/exp-photowalk.jpg',
       '/media/hero-poster.jpg'
     ],
-    urgencyBadge: 'Cultural Pick',
+    urgencyBadge: 'Sunday reset',
+    vibeTags: ['Hidden alleys', 'Misal & chai', 'Solo-friendly'],
     sessions: [
       {
         id: 'sess-8',

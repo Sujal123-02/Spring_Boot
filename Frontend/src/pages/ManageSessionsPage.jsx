@@ -7,6 +7,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { EXPERIENCES } from '../data/mockData';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
 import { CustomSelect } from '../components/CustomSelect';
+import { sessionApi } from '../server';
+import {
+  isUuid,
+  mapSessionFromBackend,
+  mapUiStatusToBackend,
+  isNetworkOfflineError
+} from '../lib/backendSync';
 
 const WEEKDAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -192,6 +199,26 @@ export const ManageSessionsPage = ({
     setSessions(selectedExperience.sessions || []);
   }, [selectedExperience]);
 
+  // Fetch live sessions from Experience microservice (9005) when currentExp is a backend UUID
+  useEffect(() => {
+    if (!currentExp?.id || !isUuid(currentExp.id)) return undefined;
+    let active = true;
+    sessionApi
+      .getByExperienceId(currentExp.id)
+      .then((list) => {
+        if (!active || !Array.isArray(list)) return;
+        const mapped = list.map(mapSessionFromBackend).filter(Boolean);
+        setSessions(mapped);
+        onUpdateSessions?.(currentExp.id, mapped);
+      })
+      .catch(() => {
+        // Keep existing state if backend is offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentExp?.id]);
+
   // Build set of ISO dates that already have a session scheduled
   const scheduledDateIsoSet = useMemo(() => {
     const set = new Set();
@@ -266,7 +293,7 @@ export const ManageSessionsPage = ({
     });
   };
 
-  const handleAddSession = (e) => {
+  const handleAddSession = async (e) => {
     e.preventDefault();
     setFormError('');
 
@@ -298,11 +325,13 @@ export const ManageSessionsPage = ({
     }
 
     const baseId = Date.now();
-    const primarySession = {
+    const primaryLocal = {
       id: `sess-${baseId}`,
       date: formatFullSessionDateFromIso(sessionDateIso),
       startTime: formatTime12h(startTime24),
       endTime: formatTime12h(endTime24),
+      startDateTime: `${sessionDateIso}T${startTime24}:00`,
+      endDateTime: `${sessionDateIso}T${endTime24}:00`,
       regDeadline: finalCutoff,
       minAttendees,
       availableSpots: maxAttendees,
@@ -312,22 +341,71 @@ export const ManageSessionsPage = ({
       waitlistEnabled
     };
 
-    const created = [primarySession];
+    const nextWeekIso = addSevenDaysToIsoDate(sessionDateIso);
+    const matchedRule = CUTOFF_PRESETS.find((r) => r.id === cutoffRule);
+    const nextWeekCutoff =
+      matchedRule && matchedRule.hours !== null
+        ? computeCutoffReadable(nextWeekIso, startTime24, matchedRule.hours)
+        : finalCutoff;
 
+    let created = [primaryLocal];
     if (repeatNextWeekend) {
-      const nextWeekIso = addSevenDaysToIsoDate(sessionDateIso);
-      const matchedRule = CUTOFF_PRESETS.find((r) => r.id === cutoffRule);
-      const nextWeekCutoff =
-        matchedRule && matchedRule.hours !== null
-          ? computeCutoffReadable(nextWeekIso, startTime24, matchedRule.hours)
-          : finalCutoff;
-
       created.push({
-        ...primarySession,
+        ...primaryLocal,
         id: `sess-${baseId + 1}`,
         date: formatFullSessionDateFromIso(nextWeekIso),
+        startDateTime: `${nextWeekIso}T${startTime24}:00`,
+        endDateTime: `${nextWeekIso}T${endTime24}:00`,
         regDeadline: nextWeekCutoff
       });
+    }
+
+    if (isUuid(currentExp?.id)) {
+      try {
+        const sessionPrice = Number(currentExp.price) || 799;
+        const createdPrimaryResp = await sessionApi.create({
+          experienceId: currentExp.id,
+          startDateTime: `${sessionDateIso}T${startTime24}:00`,
+          endDateTime: `${sessionDateIso}T${endTime24}:00`,
+          capacity: Number(maxAttendees),
+          price: sessionPrice
+        });
+
+        const mappedPrimary = {
+          ...primaryLocal,
+          ...mapSessionFromBackend(createdPrimaryResp),
+          regDeadline: finalCutoff,
+          minAttendees,
+          waitlistEnabled
+        };
+
+        const backendCreated = [mappedPrimary];
+
+        if (repeatNextWeekend) {
+          const createdNextResp = await sessionApi.create({
+            experienceId: currentExp.id,
+            startDateTime: `${nextWeekIso}T${startTime24}:00`,
+            endDateTime: `${nextWeekIso}T${endTime24}:00`,
+            capacity: Number(maxAttendees),
+            price: sessionPrice
+          });
+          backendCreated.push({
+            ...primaryLocal,
+            ...mapSessionFromBackend(createdNextResp),
+            date: formatFullSessionDateFromIso(nextWeekIso),
+            regDeadline: nextWeekCutoff,
+            minAttendees,
+            waitlistEnabled
+          });
+        }
+
+        created = backendCreated;
+      } catch (err) {
+        if (!isNetworkOfflineError(err)) {
+          setFormError(err.message || 'Could not schedule session on backend.');
+          return;
+        }
+      }
     }
 
     commitSessions([...created, ...sessions]);
@@ -335,15 +413,32 @@ export const ManageSessionsPage = ({
     if (showToast) {
       showToast(
         repeatNextWeekend
-          ? `Added 2 weekend slots starting ${primarySession.date}.`
-          : `Added session slot for ${primarySession.date} (${primarySession.startTime}).`
+          ? `Added 2 weekend slots starting ${created[0].date}.`
+          : `Added session slot for ${created[0].date} (${created[0].startTime}).`
       );
     }
   };
 
-  const toggleSessionStatus = (id) => {
+  const toggleSessionStatus = async (id) => {
+    const target = sessions.find((s) => s.id === id);
+    if (!target) return;
+    const nextUiStatus = target.status === 'OPEN' ? 'CLOSED' : 'OPEN';
+
+    if (isUuid(id)) {
+      try {
+        await sessionApi.update(id, {
+          status: mapUiStatusToBackend(nextUiStatus)
+        });
+      } catch (err) {
+        if (!isNetworkOfflineError(err)) {
+          showToast?.(err.message || 'Failed to update session status.');
+          return;
+        }
+      }
+    }
+
     const nextSessions = sessions.map((s) =>
-      s.id === id ? { ...s, status: s.status === 'OPEN' ? 'CLOSED' : 'OPEN' } : s
+      s.id === id ? { ...s, status: nextUiStatus } : s
     );
     commitSessions(nextSessions);
   };
@@ -355,10 +450,10 @@ export const ManageSessionsPage = ({
     commitSessions(nextSessions);
   };
 
-  const handleDuplicateNextWeek = (sess) => {
+  const handleDuplicateNextWeek = async (sess) => {
     const clonedDate = addSevenDaysToString(sess.date);
     const totalCap = sess.totalCapacity || 12;
-    const clonedSession = {
+    let clonedSession = {
       ...sess,
       id: `sess-${Date.now()}`,
       date: clonedDate,
@@ -366,6 +461,42 @@ export const ManageSessionsPage = ({
       availableSpots: totalCap,
       status: 'OPEN'
     };
+
+    if (isUuid(currentExp?.id)) {
+      try {
+        const parsedBase = parseSessionDate(sess.date);
+        const baseIso = sess.startDateTime
+          ? String(sess.startDateTime).slice(0, 10)
+          : parsedBase
+            ? toIsoDate(parsedBase)
+            : sessionDateIso;
+        const nextIso = addSevenDaysToIsoDate(baseIso);
+        const startClock = sess.startDateTime
+          ? String(sess.startDateTime).slice(11, 19)
+          : `${startTime24}:00`;
+        const endClock = sess.endDateTime
+          ? String(sess.endDateTime).slice(11, 19)
+          : `${endTime24}:00`;
+
+        const resp = await sessionApi.create({
+          experienceId: currentExp.id,
+          startDateTime: `${nextIso}T${startClock}`,
+          endDateTime: `${nextIso}T${endClock}`,
+          capacity: Number(totalCap),
+          price: Number(sess.price ?? currentExp.price) || 799
+        });
+        clonedSession = {
+          ...clonedSession,
+          ...mapSessionFromBackend(resp)
+        };
+      } catch (err) {
+        if (!isNetworkOfflineError(err)) {
+          showToast?.(err.message || 'Could not duplicate session on backend.');
+          return;
+        }
+      }
+    }
+
     commitSessions([clonedSession, ...sessions]);
     if (showToast) {
       showToast(`Duplicated slot for ${clonedDate}.`);

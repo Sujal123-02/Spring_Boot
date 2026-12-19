@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { MOCK_ORGANIZER_DATA } from '../data/mockData';
+import { bookingApi, checkInApi } from '../server';
+import { isUuid, isNetworkOfflineError } from '../lib/backendSync';
 
 export const OrganizerDashboardPage = ({
   currentUser,
@@ -23,14 +25,82 @@ export const OrganizerDashboardPage = ({
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'checked_in' | 'awaiting'
   const [copiedId, setCopiedId] = useState(null);
 
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      bookingApi.getAll(),
+      checkInApi.getAll().catch(() => [])
+    ])
+      .then(([bookingsRaw, checkInsRaw]) => {
+        if (!active || !Array.isArray(bookingsRaw) || bookingsRaw.length === 0) return;
+        const checkInByBooking = new Map();
+        if (Array.isArray(checkInsRaw)) {
+          checkInsRaw.forEach((c) => {
+            if (c?.bookingId) checkInByBooking.set(c.bookingId, c);
+          });
+        }
+
+        const liveAttendees = bookingsRaw
+          .filter((b) => b.bookingStatus !== 'CANCELLED')
+          .map((b, idx) => {
+            const checkIn = checkInByBooking.get(b.bookingId);
+            const isChecked = checkIn?.attendanceStatus === 'CHECKED_IN';
+            const timeLabel = checkIn?.checkInTime
+              ? new Date(checkIn.checkInTime).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })
+              : null;
+            return {
+              id: b.bookingId,
+              bookingId: b.bookingId,
+              seatNumber: b.seatNumber || String(idx + 1),
+              name: `Weekend Guest #${idx + 1}`,
+              email: `guest.${String(b.userId || '').slice(0, 6)}@weekend.club`,
+              phone: '+91 98221 44021',
+              checkedIn: isChecked,
+              checkInTime: timeLabel,
+              isBackend: true
+            };
+          });
+
+        if (liveAttendees.length > 0) {
+          setAttendees([...liveAttendees, ...MOCK_ORGANIZER_DATA.attendeesList]);
+        }
+      })
+      .catch(() => {
+        // Backend offline locally — keep mock attendees
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const hostDisplayName = currentUser?.name || MOCK_ORGANIZER_DATA.hostName;
   const hostFirstName = hostDisplayName.split(' ')[0];
 
-  const toggleCheckIn = (id) => {
+  const toggleCheckIn = async (id) => {
+    const target = attendees.find((a) => a.id === id);
+    if (!target) return;
+    const newStatus = !target.checkedIn;
+
+    if (isUuid(target.bookingId || target.id)) {
+      try {
+        await checkInApi.markCheckIn({
+          bookingId: isUuid(target.bookingId) ? target.bookingId : target.id,
+          attendanceStatus: newStatus ? 'CHECKED_IN' : 'ABSENT'
+        });
+      } catch (err) {
+        if (!isNetworkOfflineError(err)) {
+          showToast?.(err.message || 'Could not update check-in status.');
+          return;
+        }
+      }
+    }
+
     setAttendees((prev) =>
       prev.map((att) => {
         if (att.id === id) {
-          const newStatus = !att.checkedIn;
           return {
             ...att,
             checkedIn: newStatus,
