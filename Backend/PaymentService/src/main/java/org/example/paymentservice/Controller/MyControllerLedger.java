@@ -25,7 +25,7 @@ public class MyControllerLedger {
         return ResponseEntity.status(HttpStatus.OK).body(this.ledgerService.getLedgerById(ledgerId));
     }
 
-    @GetMapping("/payment/{paymentID}")
+    @GetMapping("/payment/{paymentId}")
     public  ResponseEntity<List<LedgerResponse>> getByPaymentId(@PathVariable UUID paymentId){
         return ResponseEntity.status(HttpStatus.OK).body(this.ledgerService.getLedgerByPaymentId(paymentId));
     }
