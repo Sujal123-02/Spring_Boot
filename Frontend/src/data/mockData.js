@@ -631,6 +631,378 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
         comment: 'I lived in Pune for 15 years and learned more in these 3 hours than my entire life here. Aditi is a treasure.'
       }
     ]
+  },
+  {
+    id: 'exp-mum-1',
+    title: 'Marine Drive Sunrise Yoga, Breathwork & Matcha Circle',
+    tagline: 'Unroll your mat facing the Arabian Sea for guided vinyasa, ocean-breeze pranayama, and ceremonial iced matcha.',
+    category: 'wellness',
+    categoryLabel: 'Yoga & Breathwork',
+    rating: 4.96,
+    reviewCount: 68,
+    price: 499,
+    duration: '2.0 Hours',
+    groupSize: 'Max 16 people',
+    difficulty: 'All Levels (Beginners Welcomed)',
+    location: {
+      venueName: 'Nariman Point Seafront Promenade',
+      address: 'Marine Drive South End, Nariman Point',
+      city: 'Mumbai',
+      coordinates: { lat: 18.9256, lng: 72.8242 },
+      amenities: ['Cork Yoga Mats Provided', 'Ceremonial Iced Matcha', 'Guided Sound Cool-down']
+    },
+    host: {
+      id: 'host-mum-1',
+      name: 'Ira & Kabir',
+      title: 'Certified Ashtanga & Breathwork Guides',
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+      bio: 'Leading sunrise movement and breathwork circles along South Mumbai’s seafront for solo newcomers and regulars.',
+      isVerified: true,
+      experiencesHosted: 86,
+      totalAttendees: 1340,
+      badge: 'Top Rated Host'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=1000&q=80'
+    ],
+    urgencyBadge: 'Sunrise Reset',
+    sessions: [
+      {
+        id: 'sess-mum-1',
+        date: 'Saturday, 22 Nov 2026',
+        startTime: '06:30 AM',
+        endTime: '08:30 AM',
+        availableSpots: 4,
+        totalCapacity: 16,
+        registeredCount: 12,
+        status: 'OPEN'
+      }
+    ],
+    description: 'Start Saturday with an unhurried sea-facing flow and guided box-breathing session, followed by chilled matcha and conversations on the promenade.',
+    requirements: [
+      'Wear breathable movement clothes',
+      'Mats and water refills provided'
+    ],
+    reviews: [
+      {
+        id: 'rev-mum-1',
+        author: 'Aarav Mehta',
+        date: 'Nov 10',
+        rating: 5,
+        comment: 'Best Saturday morning reset in South Mumbai. Came alone and felt right at home!'
+      }
+    ]
+  },
+  {
+    id: 'exp-mum-2',
+    title: 'Bandra Pali Hill Specialty Coffee Cupping & Sketch Walk',
+    tagline: 'Taste single-origin Chikmagalur pour-overs in a leafy Bandra roastery, then sketch heritage bungalows together.',
+    category: 'coffee',
+    categoryLabel: 'Coffee & Walks',
+    rating: 4.94,
+    reviewCount: 54,
+    price: 449,
+    duration: '2.5 Hours',
+    groupSize: 'Max 12 people',
+    difficulty: 'No Sketching Experience Needed',
+    location: {
+      venueName: 'Pali Hill Roastery Courtyard',
+      address: '16th Road, Pali Hill, Bandra West',
+      city: 'Mumbai',
+      coordinates: { lat: 19.0607, lng: 72.8362 },
+      amenities: ['3 Single-Origin Flights', 'Pocket Sketchbook & Pens', 'Croissant Pairing']
+    },
+    host: {
+      id: 'host-mum-2',
+      name: 'Zoya Merchant',
+      title: 'Q-Grader & Urban Sketcher',
+      avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80',
+      bio: 'Coffee sensory host and illustrator leading slow Saturday morning walks through Bandra’s quiet lanes.',
+      isVerified: true,
+      experiencesHosted: 74,
+      totalAttendees: 890,
+      badge: 'Verified Creator'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1000&q=80'
+    ],
+    urgencyBadge: 'Solo-Friendly Table',
+    sessions: [
+      {
+        id: 'sess-mum-2',
+        date: 'Sunday, 23 Nov 2026',
+        startTime: '08:30 AM',
+        endTime: '11:00 AM',
+        availableSpots: 3,
+        totalCapacity: 12,
+        registeredCount: 9,
+        status: 'OPEN'
+      }
+    ],
+    description: 'Begin with a guided 3-origin coffee cupping flight, then stroll through Pali Hill’s shaded lanes with pocket sketchbooks provided.',
+    requirements: [
+      'All sketching supplies and coffee tastings included',
+      'Comfortable walking shoes'
+    ],
+    reviews: [
+      {
+        id: 'rev-mum-2',
+        author: 'Devika Nair',
+        date: 'Nov 9',
+        rating: 5,
+        comment: 'The pour-over flight and sketching Bandra bungalows was such a refreshing Sunday plan.'
+      }
+    ]
+  },
+  {
+    id: 'exp-mum-3',
+    title: 'Kala Ghoda Zine-Making & Hand-Pulled Screenprint Lab',
+    tagline: 'Design and pull your own limited-edition tote or poster print in an Art Deco studio in Fort.',
+    category: 'crafts',
+    categoryLabel: 'Pottery & Crafts',
+    rating: 4.95,
+    reviewCount: 62,
+    price: 799,
+    duration: '2.5 Hours',
+    groupSize: 'Max 10 people',
+    difficulty: 'Beginner Friendly',
+    location: {
+      venueName: 'Fort Printmaking Atelier',
+      address: 'Rampart Row, Kala Ghoda, Fort',
+      city: 'Mumbai',
+      coordinates: { lat: 18.9281, lng: 72.8321 },
+      amenities: ['Screenprinting Frames & Inks', 'Cotton Tote + 2 Art Prints', 'Iced Hibiscus Tea']
+    },
+    host: {
+      id: 'host-mum-3',
+      name: 'Meera Kulkarni',
+      title: 'Printmaker & Studio Founder',
+      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
+      bio: 'Independent illustrator hosting tactile printmaking and zine workshops in South Mumbai.',
+      isVerified: true,
+      experiencesHosted: 112,
+      totalAttendees: 1100,
+      badge: 'Master Host'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=1000&q=80'
+    ],
+    urgencyBadge: 'Intimate Atelier',
+    sessions: [
+      {
+        id: 'sess-mum-3',
+        date: 'Saturday, 22 Nov 2026',
+        startTime: '03:30 PM',
+        endTime: '06:00 PM',
+        availableSpots: 2,
+        totalCapacity: 10,
+        registeredCount: 8,
+        status: 'OPEN'
+      }
+    ],
+    description: 'Learn stencil cutting, ink mixing, and squeegee pulling from scratch. Walk out with a custom screenprinted cotton tote and two archival prints.',
+    requirements: [
+      'All inks, screens, and totes provided',
+      'Aprons included'
+    ],
+    reviews: [
+      {
+        id: 'rev-mum-3',
+        author: 'Rohan Desai',
+        date: 'Nov 12',
+        rating: 5,
+        comment: 'Loved pulling my own prints in Kala Ghoda. Super hands-on and relaxing.'
+      }
+    ]
+  },
+  {
+    id: 'exp-mum-4',
+    title: 'Powai Lakeside Floodlit Pickleball & Matcha Rally',
+    tagline: 'Rotating doubles matches on pro cushioned courts in Powai, paired with iced matcha and post-game social.',
+    category: 'sports',
+    categoryLabel: 'Pickleball & Sports',
+    rating: 4.91,
+    reviewCount: 47,
+    price: 549,
+    duration: '2.0 Hours',
+    groupSize: 'Max 16 people',
+    difficulty: 'All Skill Levels',
+    location: {
+      venueName: 'Lakeside Racquet Club Powai',
+      address: 'Hiranandani Gardens, Powai',
+      city: 'Mumbai',
+      coordinates: { lat: 19.1197, lng: 72.9051 },
+      amenities: ['Carbon Paddles Provided', 'Floodlit Courts', 'Iced Matcha & Electrolytes']
+    },
+    host: {
+      id: 'host-mum-4',
+      name: 'Siddharth Rao',
+      title: 'Certified Pickleball Coach',
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+      bio: 'Building Mumbai’s friendliest weekend racquet sports community.',
+      isVerified: true,
+      experiencesHosted: 65,
+      totalAttendees: 980,
+      badge: 'Community Pro'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1000&q=80'
+    ],
+    urgencyBadge: 'High Energy',
+    sessions: [
+      {
+        id: 'sess-mum-4',
+        date: 'Saturday, 22 Nov 2026',
+        startTime: '06:30 PM',
+        endTime: '08:30 PM',
+        availableSpots: 5,
+        totalCapacity: 16,
+        registeredCount: 11,
+        status: 'OPEN'
+      }
+    ],
+    description: 'Quick 10-minute warm-up followed by rotating friendly doubles so everyone plays with new partners. Paddles and balls included.',
+    requirements: [
+      'Non-marking court shoes or sneakers',
+      'Beginners welcome'
+    ],
+    reviews: [
+      {
+        id: 'rev-mum-4',
+        author: 'Tanvi Joshi',
+        date: 'Nov 14',
+        rating: 5,
+        comment: 'Great vibe and zero intimidation for first-timers. Loved the Powai court setup.'
+      }
+    ]
+  },
+  {
+    id: 'exp-mum-5',
+    title: 'SGNP Kanheri Bamboo Trail & Morning Chai Trek',
+    tagline: 'Guided early-morning forest walk through Sanjay Gandhi National Park’s bamboo groves and scenic ridge.',
+    category: 'outdoors',
+    categoryLabel: 'Hiking & Treks',
+    rating: 4.94,
+    reviewCount: 58,
+    price: 749,
+    duration: '3.5 Hours',
+    groupSize: 'Max 14 people',
+    difficulty: 'Easy to Moderate',
+    location: {
+      venueName: 'SGNP Main Trailhead',
+      address: 'Borivali East, Western Express Hwy',
+      city: 'Mumbai',
+      coordinates: { lat: 19.2147, lng: 72.9106 },
+      amenities: ['Forest Entry Permits Included', 'Naturalist Guide', 'Hot Masala Chai & Poha']
+    },
+    host: {
+      id: 'host-mum-5',
+      name: 'Vikramaditya Sen',
+      title: 'Urban Naturalist & Trail Lead',
+      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+      bio: 'Wildlife biologist leading low-impact forest walks inside Mumbai’s green lung.',
+      isVerified: true,
+      experiencesHosted: 94,
+      totalAttendees: 1210,
+      badge: 'Trail Expert'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1000&q=80'
+    ],
+    urgencyBadge: 'Small Cohort (14 Max)',
+    sessions: [
+      {
+        id: 'sess-mum-5',
+        date: 'Sunday, 23 Nov 2026',
+        startTime: '06:30 AM',
+        endTime: '10:00 AM',
+        availableSpots: 4,
+        totalCapacity: 14,
+        registeredCount: 10,
+        status: 'OPEN'
+      }
+    ],
+    description: 'Escape the city without leaving Mumbai. Spot Malabar whistling thrushes, ancient basalt caves, and panoramic forest viewpoints.',
+    requirements: [
+      'Grippy walking/trail shoes',
+      'Carry 1L reusable water bottle'
+    ],
+    reviews: [
+      {
+        id: 'rev-mum-5',
+        author: 'Neha Kapoor',
+        date: 'Nov 11',
+        rating: 5,
+        comment: 'Hard to believe this peaceful forest is right inside Mumbai. Amazing morning!'
+      }
+    ]
+  },
+  {
+    id: 'exp-mum-6',
+    title: 'Versova Artisanal Sourdough & Irani Bakery Tasting',
+    tagline: 'Sample wood-fired sourdough, cardamom knots, and classic Irani brun maska at 4 hidden neighborhood bakeries.',
+    category: 'food',
+    categoryLabel: 'Tasting & Bakes',
+    rating: 4.97,
+    reviewCount: 79,
+    price: 649,
+    duration: '2.5 Hours',
+    groupSize: 'Max 12 people',
+    difficulty: 'Easy Walk',
+    location: {
+      venueName: 'Yari Road Bakehouse Lane',
+      address: 'Versova, Andheri West',
+      city: 'Mumbai',
+      coordinates: { lat: 19.1362, lng: 72.8142 },
+      amenities: ['4 Artisan Bakery Stops', 'Chai & Sourdough Tastings Included', 'Take-Home Starter Guide']
+    },
+    host: {
+      id: 'host-mum-6',
+      name: 'Farhan Irani',
+      title: 'Culinary Historian & Baker',
+      avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80',
+      bio: 'Third-generation Mumbai baker sharing stories of Bombay’s Irani ovens and new-wave sourdough kitchens.',
+      isVerified: true,
+      experiencesHosted: 105,
+      totalAttendees: 1450,
+      badge: 'Master Host'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1000&q=80',
+      'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1000&q=80'
+    ],
+    urgencyBadge: 'Cultural Pick',
+    sessions: [
+      {
+        id: 'sess-mum-6',
+        date: 'Sunday, 23 Nov 2026',
+        startTime: '08:30 AM',
+        endTime: '11:00 AM',
+        availableSpots: 3,
+        totalCapacity: 12,
+        registeredCount: 9,
+        status: 'OPEN'
+      }
+    ],
+    description: 'Walk Versova’s leafy morning lanes stopping at 4 beloved bakeries for warm sourdough focaccia, mawa cake, and masala chai.',
+    requirements: [
+      'Come hungry!',
+      'Comfortable walking shoes'
+    ],
+    reviews: [
+      {
+        id: 'rev-mum-6',
+        author: 'Shreya Iyer',
+        date: 'Nov 15',
+        rating: 5,
+        comment: 'The warm sourdough and Farhan’s stories about Bombay bakeries made my Sunday!'
+      }
+    ]
   }
 ];
 

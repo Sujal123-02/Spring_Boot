@@ -89,7 +89,7 @@ export const Navbar = ({
         : 'bg-[#FAF9F6] border-b border-[#1A1816]/[0.08]';
 
   return (
-    <header className={`sticky top-0 z-30 transition-colors duration-200 ${headerSurface}`}>
+    <header className={`sticky top-0 z-50 transition-colors duration-200 ${headerSurface}`}>
       <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 h-[68px] flex items-center justify-between gap-4">
         {/* Left: Brand Wordmark */}
         <div
