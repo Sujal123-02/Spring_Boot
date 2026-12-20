@@ -3,8 +3,9 @@ import {
   ArrowRight, ChevronDown, LogOut, Compass,
   LayoutDashboard, Ticket, Settings, Sparkles, User, Users, ShieldCheck
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { BrandLogo } from './BrandLogo';
+import { MagneticButton } from './MagneticButton';
 
 export const Navbar = ({
   currentView,
@@ -99,29 +100,38 @@ export const Navbar = ({
           <BrandLogo variant="default" size="nav" showSubtitle={false} />
         </div>
 
-        {/* Center: Role-Aware Flat Monochromatic Pill Capsule */}
-        <nav
-          aria-label="Primary Navigation"
-          className="hidden lg:inline-flex items-center gap-1 bg-[#1A1816]/[0.06] rounded-full px-2 py-1.5"
-        >
-          {navTabs.map((tab) => {
-            const isActive = currentView === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => navigate(tab.id)}
-                className={`relative px-4 py-1.5 rounded-full text-xs sm:text-[13px] transition-colors duration-150 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? 'bg-[#1A1816]/10 text-[#1A1816] font-bold'
-                    : 'text-[#1A1816]/65 hover:text-[#1A1816] font-semibold'
-                }`}
-              >
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        {/* Center: Role-Aware Pill Capsule with Spring Pill Glide */}
+        <LayoutGroup id="navbar-tabs">
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden lg:inline-flex items-center gap-1 bg-[#1A1816]/[0.06] rounded-full p-1.5"
+          >
+            {navTabs.map((tab) => {
+              const isActive = currentView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => navigate(tab.id)}
+                  className={`relative px-4 py-1.5 rounded-full text-xs sm:text-[13px] transition-colors duration-150 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? 'text-[#1A1816] font-bold'
+                      : 'text-[#1A1816]/65 hover:text-[#1A1816] font-semibold'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="navbar-tab-pill-glide"
+                      transition={{ type: 'spring', stiffness: 450, damping: 32, mass: 0.75 }}
+                      className="absolute inset-0 rounded-full bg-white shadow-xs border border-[#1A1816]/10"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </LayoutGroup>
 
         {/* Right: Role-Aware Account Controls */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -134,14 +144,14 @@ export const Navbar = ({
               >
                 Log in
               </button>
-              <button
+              <MagneticButton
                 type="button"
                 onClick={() => onOpenAuth?.({ mode: 'signup', role: 'USER' })}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
+                className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
               >
                 <span>Get Started</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8]" />
-              </button>
+                <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8] group-hover:translate-x-0.5 transition-transform duration-150" />
+              </MagneticButton>
             </>
           ) : (
             <div className="relative" ref={menuRef}>

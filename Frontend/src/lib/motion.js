@@ -70,11 +70,12 @@ export const staggerContainer = (staggerChildren = 0.04) => ({
 });
 
 export const staggerItem = {
-  hidden: { opacity: 0, y: 12 },
+  hidden: { opacity: 0, y: 20, scale: 0.975 },
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: DURATION.slow, ease: EASE_OUT_QUART },
+    scale: 1,
+    transition: { duration: 0.45, ease: EASE_OUT_EXPO },
   },
 };
 

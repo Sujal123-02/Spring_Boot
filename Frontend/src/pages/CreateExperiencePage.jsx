@@ -19,12 +19,12 @@ import {
 } from '../lib/backendSync';
 
 const PHOTO_PRESETS = [
-  { id: 'outdoors', name: 'Bouldering & Treks', url: '/media/exp-trek.jpg' },
-  { id: 'coffee', name: 'Pour-Over Coffee Lab', url: '/media/exp-coffee-walk.jpg' },
-  { id: 'crafts', name: 'Wheel Pottery Studio', url: '/media/exp-pottery.jpg' },
-  { id: 'boardgames', name: 'Board Games & Social', url: '/media/exp-boardgames.jpg' },
-  { id: 'photography', name: 'Dawn Photowalk', url: '/media/exp-photowalk.jpg' },
-  { id: 'sports', name: 'Turf & Pickleball Social', url: '/media/exp-turf-sports.jpg' }
+  { id: 'outdoors', name: 'Bouldering & Treks', url: 'https://images.unsplash.com/photo-1658262433636-29f7e64ab144?auto=format&fit=crop&w=1200&q=80' },
+  { id: 'coffee', name: 'Pour-Over Coffee Lab', url: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=80' },
+  { id: 'crafts', name: 'Wheel Pottery Studio', url: 'https://images.unsplash.com/photo-1493106641515-6b5631de4bb9?auto=format&fit=crop&w=1200&q=80' },
+  { id: 'boardgames', name: 'Board Games & Social', url: 'https://images.unsplash.com/photo-1585038021831-8afd9f9ab27f?auto=format&fit=crop&w=1200&q=80' },
+  { id: 'photography', name: 'Dawn Photowalk', url: 'https://images.unsplash.com/photo-1764820062431-4c9221ea8c4e?auto=format&fit=crop&w=1200&q=80' },
+  { id: 'sports', name: 'Turf & Pickleball Social', url: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80' }
 ];
 
 const DIFFICULTY_OPTIONS = ['Beginner Friendly', 'Moderate', 'All Levels', 'Challenging'];
