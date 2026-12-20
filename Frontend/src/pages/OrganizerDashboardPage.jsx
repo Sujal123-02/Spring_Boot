@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
   Users, Calendar, Clock, PlusCircle, Search,
-  MapPin, Phone, Mail, Copy, Check, ArrowRight, ExternalLink
+  MapPin, Phone, Mail, Copy, Check, ArrowRight, ExternalLink,
+  BarChart3, Trash2, ShieldCheck, X
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { MOCK_ORGANIZER_DATA } from '../data/mockData';
-import { bookingApi, checkInApi } from '../server';
-import { isUuid, isNetworkOfflineError } from '../lib/backendSync';
+import { bookingApi, checkInApi, communityApi } from '../server';
+import { isUuid, isNetworkOfflineError, toBackendUuid } from '../lib/backendSync';
+import { CustomSelect } from '../components/CustomSelect';
 
 export const OrganizerDashboardPage = ({
   currentUser,
@@ -24,6 +26,36 @@ export const OrganizerDashboardPage = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'checked_in' | 'awaiting'
   const [copiedId, setCopiedId] = useState(null);
+
+  // Organizer Community Polls State
+  const [hostPolls, setHostPolls] = useState([]);
+  const [hostClubs, setHostClubs] = useState([]);
+  const [pollForm, setPollForm] = useState({
+    city: 'Pune',
+    clubId: '',
+    question: '',
+    opt1: '',
+    opt2: '',
+    opt3: ''
+  });
+  const [creatingPoll, setCreatingPoll] = useState(false);
+
+  const hostUuid = toBackendUuid(currentUser?.id, 'HOST');
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      communityApi.getPolls({ userId: hostUuid }).catch(() => []),
+      communityApi.getClubs({ userId: hostUuid }).catch(() => [])
+    ]).then(([pollsRaw, clubsRaw]) => {
+      if (!active) return;
+      if (Array.isArray(pollsRaw)) setHostPolls(pollsRaw);
+      if (Array.isArray(clubsRaw)) setHostClubs(clubsRaw);
+    });
+    return () => {
+      active = false;
+    };
+  }, [hostUuid]);
 
   useEffect(() => {
     let active = true;
@@ -150,8 +182,51 @@ export const OrganizerDashboardPage = ({
       id: 'attendees',
       label: 'On-Site Check-In',
       badge: `${checkedCount}/${attendees.length}`
+    },
+    {
+      id: 'polls',
+      label: 'Community Polls',
+      badge: `${hostPolls.length}`
     }
   ];
+
+  const handleCreateHostPoll = async (e) => {
+    e.preventDefault();
+    const options = [pollForm.opt1, pollForm.opt2, pollForm.opt3].map((s) => s.trim()).filter(Boolean);
+    if (!pollForm.question.trim() || options.length < 2) {
+      showToast?.('Enter a poll question and at least 2 options.');
+      return;
+    }
+    setCreatingPoll(true);
+    try {
+      const created = await communityApi.createPoll({
+        city: pollForm.city,
+        clubId: pollForm.clubId || null,
+        question: pollForm.question.trim(),
+        options,
+        createdByUserId: hostUuid,
+        createdByName: hostDisplayName,
+        creatorRole: 'HOST'
+      });
+      setHostPolls((prev) => [created, ...prev]);
+      setPollForm({ city: 'Pune', clubId: '', question: '', opt1: '', opt2: '', opt3: '' });
+      showToast?.('Poll published! Users can vote now.');
+    } catch (err) {
+      showToast?.(err.message || 'Could not launch poll.');
+    } finally {
+      setCreatingPoll(false);
+    }
+  };
+
+  const handleCloseHostPoll = async (pollId) => {
+    try {
+      await communityApi.deletePoll(pollId);
+      setHostPolls((prev) => prev.filter((p) => p.pollId !== pollId));
+      showToast?.('Poll closed');
+    } catch (err) {
+      showToast?.(err.message || 'Could not close poll.');
+    }
+  };
 
   const handlePublicProfile = () => {
     if (showToast) {
@@ -495,6 +570,14 @@ export const OrganizerDashboardPage = ({
                       className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/95 hover:bg-white text-[#1A1816] text-xs sm:text-sm font-bold transition-colors"
                     >
                       <span>+ Add Time Slot</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('polls')}
+                      className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#F7E7C8] hover:bg-white text-[#1A1816] text-xs sm:text-sm font-bold transition-colors"
+                    >
+                      <BarChart3 className="w-4 h-4" />
+                      <span>Launch Weekend Poll</span>
                     </button>
                   </div>
                 </div>
@@ -843,6 +926,220 @@ export const OrganizerDashboardPage = ({
               </div>
             </motion.div>
           )}
+
+          {/* ================================================================= */}
+          {/* TAB 4: COMMUNITY POLLS — ORGANIZER POLL STUDIO                    */}
+          {/* ================================================================= */}
+          {activeTab === 'polls' && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+            >
+              {/* Left (lg:col-span-5): Launch a Weekend Poll Form */}
+              <form
+                onSubmit={handleCreateHostPoll}
+                className="lg:col-span-5 bg-white rounded-[32px] p-6 sm:p-7 space-y-5"
+              >
+                <div className="space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00A8C6] block">
+                    Host Decision Tool
+                  </span>
+                  <h2 className="font-hero-display text-2xl text-[#1A1816]">
+                    Launch a Weekend Poll<span className="text-[#00A8C6]">.</span>
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#5C564E]">
+                    Ask your city or an exclusive club what route, timing, or activity they want next weekend.
+                  </p>
+                </div>
+
+                <div className="space-y-3.5 text-xs">
+                  <div>
+                    <label className="block font-bold uppercase tracking-wider text-[#5C564E] mb-1.5">
+                      City
+                    </label>
+                    <div className="flex gap-2">
+                      {['Pune', 'Mumbai'].map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setPollForm({ ...pollForm, city: c })}
+                          className={`flex-1 py-2.5 rounded-full font-bold transition-colors cursor-pointer ${
+                            pollForm.city === c
+                              ? 'bg-[#1A1816] text-white'
+                              : 'bg-[#EFECE6] text-[#1A1816]'
+                          }`}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold uppercase tracking-wider text-[#5C564E] mb-1.5">
+                      Poll Audience
+                    </label>
+                    <CustomSelect
+                      ariaLabel="Select poll audience"
+                      value={pollForm.clubId}
+                      onChange={(val) => setPollForm({ ...pollForm, clubId: val })}
+                      options={[
+                        { value: '', label: 'City-Wide on /community (All Users)' },
+                        ...hostClubs.map((c) => ({
+                          value: c.clubId,
+                          label: `Exclusive: ${c.name}`,
+                          subtitle: `${c.city} · Members-only club poll`
+                        }))
+                      ]}
+                      variant="stone"
+                      shape="rounded"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold uppercase tracking-wider text-[#5C564E] mb-1.5">
+                      Poll Question *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Which Sunday morning trail should we host next?"
+                      value={pollForm.question}
+                      onChange={(e) => setPollForm({ ...pollForm, question: e.target.value })}
+                      className="w-full px-4 py-3 rounded-2xl bg-[#EFECE6]/70 text-sm font-medium text-[#1A1816] focus:outline-none focus:bg-white"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block font-bold uppercase tracking-wider text-[#5C564E]">
+                      Options (Min 2)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Option 1 *"
+                      value={pollForm.opt1}
+                      onChange={(e) => setPollForm({ ...pollForm, opt1: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-2xl bg-[#EFECE6]/70 text-sm font-medium text-[#1A1816] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Option 2 *"
+                      value={pollForm.opt2}
+                      onChange={(e) => setPollForm({ ...pollForm, opt2: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-2xl bg-[#EFECE6]/70 text-sm font-medium text-[#1A1816] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Option 3 (optional)"
+                      value={pollForm.opt3}
+                      onChange={(e) => setPollForm({ ...pollForm, opt3: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-2xl bg-[#EFECE6]/70 text-sm font-medium text-[#1A1816] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={creatingPoll}
+                  className="w-full py-3.5 px-6 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {creatingPoll ? 'Publishing Poll...' : 'Publish Poll to Community →'}
+                </button>
+              </form>
+
+              {/* Right (lg:col-span-7): Live Poll Results */}
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex items-center justify-between px-1">
+                  <div>
+                    <h3 className="font-hero-display text-xl sm:text-2xl text-[#1A1816]">
+                      Live Community Votes ({hostPolls.length})
+                    </h3>
+                    <p className="text-xs text-[#5C564E]">
+                      Use winning options to decide which session to open next on Manage Sessions.
+                    </p>
+                  </div>
+                </div>
+
+                {hostPolls.length === 0 ? (
+                  <div className="bg-[#EFECE6]/70 rounded-[28px] p-10 text-center text-sm text-[#5C564E]">
+                    No active polls yet — publish one on the left to gather votes!
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {hostPolls.map((poll) => {
+                      const total = (poll.options || []).reduce((s, o) => s + (o.votes || 0), 0);
+                      const matchedClub = poll.clubId
+                        ? hostClubs.find((c) => c.clubId === poll.clubId)
+                        : null;
+
+                      return (
+                        <div key={poll.pollId} className="bg-white rounded-[28px] p-6 space-y-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="px-3 py-0.5 rounded-full bg-[#F7E7C8] text-[#1A1816] text-[10px] font-extrabold uppercase">
+                                  {poll.city}
+                                </span>
+                                {matchedClub ? (
+                                  <span className="px-3 py-0.5 rounded-full bg-[#00A8C6]/15 text-[#007B91] text-[10px] font-bold">
+                                    Club Exclusive: {matchedClub.name}
+                                  </span>
+                                ) : (
+                                  <span className="px-3 py-0.5 rounded-full bg-[#EFECE6] text-[#5C564E] text-[10px] font-bold">
+                                    Public City Poll
+                                  </span>
+                                )}
+                              </div>
+                              <h4 className="font-display text-base sm:text-lg font-extrabold text-[#1A1816]">
+                                {poll.question}
+                              </h4>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleCloseHostPoll(poll.pollId)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EFECE6] hover:bg-[#FDF2F2] hover:text-[#C53030] text-[11px] font-bold text-[#5C564E] transition-colors cursor-pointer shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Close</span>
+                            </button>
+                          </div>
+
+                          <div className="space-y-2">
+                            {(poll.options || []).map((opt) => {
+                              const pct = total > 0 ? Math.round(((opt.votes || 0) / total) * 100) : 0;
+                              return (
+                                <div
+                                  key={opt.optionId}
+                                  className="relative rounded-2xl bg-[#FAF9F6] px-4 py-3 overflow-hidden"
+                                >
+                                  <div
+                                    className="absolute inset-y-0 left-0 bg-[#00A8C6]/18 transition-all duration-300"
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                  <div className="relative z-10 flex items-center justify-between text-xs sm:text-sm">
+                                    <span className="font-bold text-[#1A1816]">{opt.label}</span>
+                                    <span className="font-mono font-extrabold text-[#1A1816]">
+                                      {pct}% <span className="text-[#5C564E] font-medium">({opt.votes || 0})</span>
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+
         </div>
       </div>
     </div>

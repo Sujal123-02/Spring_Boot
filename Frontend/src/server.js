@@ -13,6 +13,7 @@ export const API_URLS = {
   analytics: import.meta.env.VITE_ANALYTICS_URL || 'http://localhost:9009',
   experience: import.meta.env.VITE_EXPERIENCE_URL || 'http://localhost:9005',
   booking: import.meta.env.VITE_BOOKING_URL || 'http://localhost:9004',
+  community: import.meta.env.VITE_COMMUNITY_URL || 'http://localhost:9010',
 };
 
 function getAuthToken() {
@@ -136,6 +137,111 @@ export const waitlistApi = {
     api.get(API_URLS.booking, `/api/waitlist/session/${sessionId}`),
   join: (payload) => api.post(API_URLS.booking, '/api/waitlist', payload),
   remove: (waitlistId) => api.delete(API_URLS.booking, `/api/waitlist/${waitlistId}`),
+};
+
+export const communityApi = {
+  getHub: ({ city, userId } = {}) => {
+    const params = new URLSearchParams();
+    if (city && city !== 'All') params.set('city', city);
+    if (userId) params.set('userId', userId);
+    const qs = params.toString();
+    return api.get(API_URLS.community, `/api/community/hub${qs ? `?${qs}` : ''}`);
+  },
+  getClubWorkspace: (slugOrId, userId) => {
+    const qs = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return api.get(
+      API_URLS.community,
+      `/api/community/clubs/${encodeURIComponent(slugOrId)}/workspace${qs}`
+    );
+  },
+  getClubs: ({ city, search, userId } = {}) => {
+    const params = new URLSearchParams();
+    if (city && city !== 'All') params.set('city', city);
+    if (search) params.set('search', search);
+    if (userId) params.set('userId', userId);
+    const qs = params.toString();
+    return api.get(API_URLS.community, `/api/community/clubs${qs ? `?${qs}` : ''}`);
+  },
+  getClubBySlug: (slugOrId, userId) => {
+    const qs = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return api.get(
+      API_URLS.community,
+      `/api/community/clubs/slug/${encodeURIComponent(slugOrId)}${qs}`
+    );
+  },
+  checkMembership: (experienceRef, userId) => {
+    const params = new URLSearchParams();
+    if (experienceRef) params.set('experienceRef', experienceRef);
+    if (userId) params.set('userId', userId);
+    return api.get(API_URLS.community, `/api/community/clubs/membership-check?${params.toString()}`);
+  },
+  createClub: (payload, creatorId) => {
+    const qs = creatorId ? `?creatorId=${encodeURIComponent(creatorId)}` : '';
+    return api.post(API_URLS.community, `/api/community/clubs${qs}`, payload);
+  },
+  joinClub: (clubId, payload) =>
+    api.post(API_URLS.community, `/api/community/clubs/${clubId}/join`, payload),
+  leaveClub: (clubId, userId) =>
+    api.delete(
+      API_URLS.community,
+      `/api/community/clubs/${clubId}/leave?userId=${encodeURIComponent(userId)}`
+    ),
+  toggleFollow: (clubId, userId, userName = '') =>
+    api.post(
+      API_URLS.community,
+      `/api/community/clubs/${clubId}/toggle-follow?userId=${encodeURIComponent(userId)}&userName=${encodeURIComponent(userName)}`
+    ),
+  getClubMembers: (clubId, status = 'APPROVED') =>
+    api.get(
+      API_URLS.community,
+      `/api/community/clubs/${clubId}/members?status=${encodeURIComponent(status)}`
+    ),
+  getPendingJoinRequests: () =>
+    api.get(API_URLS.community, '/api/community/requests/pending'),
+  decideJoinRequest: (membershipId, payload) =>
+    api.patch(API_URLS.community, `/api/community/memberships/${membershipId}/decision`, payload),
+  updateHostNote: (clubId, hostNote) =>
+    api.patch(API_URLS.community, `/api/community/clubs/${clubId}/host-note`, { hostNote }),
+  getClubPosts: (clubId, { tag, userId } = {}) => {
+    const params = new URLSearchParams();
+    if (tag && tag !== 'All') params.set('tag', tag);
+    if (userId) params.set('userId', userId);
+    const qs = params.toString();
+    return api.get(API_URLS.community, `/api/community/clubs/${clubId}/posts${qs ? `?${qs}` : ''}`);
+  },
+  createPost: (clubId, payload) =>
+    api.post(API_URLS.community, `/api/community/clubs/${clubId}/posts`, payload),
+  deletePost: (postId, userId) => {
+    const qs = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return api.delete(API_URLS.community, `/api/community/posts/${postId}${qs}`);
+  },
+  togglePostLike: (postId, userId) =>
+    api.post(
+      API_URLS.community,
+      `/api/community/posts/${postId}/toggle-like?userId=${encodeURIComponent(userId)}`
+    ),
+  addReply: (postId, payload) =>
+    api.post(API_URLS.community, `/api/community/posts/${postId}/replies`, payload),
+  getWeekendRsvps: (clubId, userId) => {
+    const qs = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return api.get(API_URLS.community, `/api/community/clubs/${clubId}/rsvps${qs}`);
+  },
+  toggleWeekendRsvp: (clubId, payload) =>
+    api.post(API_URLS.community, `/api/community/clubs/${clubId}/rsvp`, payload),
+  getPolls: ({ city, clubId, userId } = {}) => {
+    const params = new URLSearchParams();
+    if (city && city !== 'All') params.set('city', city);
+    if (clubId) params.set('clubId', clubId);
+    if (userId) params.set('userId', userId);
+    const qs = params.toString();
+    return api.get(API_URLS.community, `/api/community/polls${qs ? `?${qs}` : ''}`);
+  },
+  createPoll: (payload) =>
+    api.post(API_URLS.community, '/api/community/polls', payload),
+  votePoll: (pollId, payload) =>
+    api.post(API_URLS.community, `/api/community/polls/${pollId}/vote`, payload),
+  deletePoll: (pollId) =>
+    api.delete(API_URLS.community, `/api/community/polls/${pollId}`),
 };
 
 export default api;

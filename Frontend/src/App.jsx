@@ -12,6 +12,7 @@ import { AuthPage } from './pages/AuthPage';
 import { MyPassesPage } from './pages/MyPassesPage';
 import { ProfileSettingsPage } from './pages/ProfileSettingsPage';
 import { CommunityPage } from './pages/CommunityPage';
+import { ClubDetailPage } from './pages/ClubDetailPage';
 import { EXPERIENCES } from './data/mockData';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Sparkles, ArrowRight } from 'lucide-react';
@@ -35,7 +36,14 @@ const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
   if (path === '/signup') return { view: 'auth', authMode: 'signup', authRole: resolvedRole, exp: null };
   if (path === '/auth') return { view: 'auth', authMode: 'signin', authRole: resolvedRole, exp: null };
   if (path === '/discover') return { view: 'discover', category: categoryParam, exp: null };
-  if (path === '/community') return { view: 'community', exp: null };
+  if (path === '/community') return { view: 'community', exp: null, clubSlug: null };
+  if (path.startsWith('/community/')) {
+    const rawSlug = decodeURIComponent(path.replace('/community/', '')).split('/').filter(Boolean)[0] || '';
+    if (rawSlug) {
+      return { view: 'club-detail', exp: null, clubSlug: rawSlug };
+    }
+    return { view: 'community', exp: null, clubSlug: null };
+  }
   if (path === '/passes' || path === '/my-passes') return { view: 'passes', exp: null };
   if (path === '/profile') return { view: 'profile', exp: null };
   if (path === '/organizer') return { view: 'dashboard', exp: null };
@@ -49,7 +57,7 @@ const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
   return { view: 'landing', exp: null };
 };
 
-const getPathForView = (view, exp, authMode = 'signin', authRole = 'USER', discoverCategory = 'all') => {
+const getPathForView = (view, exp, authMode = 'signin', authRole = 'USER', discoverCategory = 'all', clubSlug = null) => {
   switch (view) {
     case 'discover':
       return discoverCategory && discoverCategory !== 'all'
@@ -57,6 +65,8 @@ const getPathForView = (view, exp, authMode = 'signin', authRole = 'USER', disco
         : '/discover';
     case 'community':
       return '/community';
+    case 'club-detail':
+      return clubSlug ? `/community/${encodeURIComponent(clubSlug)}` : '/community';
     case 'passes':
       return '/my-passes';
     case 'profile':
@@ -110,6 +120,7 @@ export function App() {
   const [selectedGuestCount, setSelectedGuestCount] = useState(1);
   const [pendingBooking, setPendingBooking] = useState(null);
   const [discoverCategory, setDiscoverCategory] = useState(initialRoute.category || 'all');
+  const [selectedClubSlug, setSelectedClubSlug] = useState(initialRoute.clubSlug || null);
   const [dashboardInitialTab, setDashboardInitialTab] = useState('overview');
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -155,13 +166,14 @@ export function App() {
       selectedExperience,
       authMode,
       authRole,
-      discoverCategory
+      discoverCategory,
+      selectedClubSlug
     );
     const currentFull = `${window.location.pathname}${window.location.search}`;
     if (currentView !== 'booking' && currentFull !== nextPath) {
       window.history.pushState({ view: currentView }, '', nextPath);
     }
-  }, [currentView, selectedExperience, authMode, authRole, discoverCategory]);
+  }, [currentView, selectedExperience, authMode, authRole, discoverCategory, selectedClubSlug]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -191,6 +203,9 @@ export function App() {
       }
       if (next.view === 'discover') {
         setDiscoverCategory(next.category || 'all');
+      }
+      if (next.view === 'club-detail') {
+        setSelectedClubSlug(next.clubSlug || null);
       }
       setCurrentView(next.view);
       if (next.exp) {
@@ -248,7 +263,18 @@ export function App() {
     if (view === 'dashboard') {
       setDashboardInitialTab(tab);
     }
+    if (view === 'community') {
+      setSelectedClubSlug(null);
+    }
     setCurrentView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenClub = (clubOrSlug) => {
+    const slug = typeof clubOrSlug === 'string' ? clubOrSlug : clubOrSlug?.slug || clubOrSlug?.id;
+    if (!slug) return;
+    setSelectedClubSlug(slug);
+    setCurrentView('club-detail');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -399,6 +425,20 @@ export function App() {
           <CommunityPage
             experiences={experiences}
             onSelectExperience={handleSelectExperience}
+            onOpenClub={handleOpenClub}
+            onOpenAuth={openAuthView}
+            showToast={showToast}
+          />
+        );
+      case 'club-detail':
+        return (
+          <ClubDetailPage
+            clubSlug={selectedClubSlug}
+            experiences={experiences}
+            onBack={() => navigateToView('community')}
+            onSelectExperience={handleSelectExperience}
+            onBookSession={handleBookSession}
+            onOpenAuth={openAuthView}
             showToast={showToast}
           />
         );
@@ -508,7 +548,7 @@ export function App() {
   const isAuthView = currentView === 'auth';
   const isLandingView = currentView === 'landing';
   const isHostDashboardActive = currentView === 'dashboard' && currentUser?.role === 'HOST';
-  const hasSandHeader = isLandingView || isHostDashboardActive || currentView === 'community';
+  const hasSandHeader = isLandingView || isHostDashboardActive || currentView === 'community' || currentView === 'club-detail';
   const backdropVariant =
     currentView === 'create-experience' || currentView === 'manage-sessions'
       ? 'host'
@@ -561,14 +601,14 @@ export function App() {
               ? 'pb-0'
               : currentView === 'create-experience' || currentView === 'manage-sessions'
                 ? 'pb-6'
-                : isHostDashboardActive || currentView === 'community'
+                : isHostDashboardActive || currentView === 'community' || currentView === 'club-detail'
                   ? 'bg-[#FAF9F6] pb-0'
                   : 'pb-12'
         }`}
       >
         <AnimatePresence mode="wait">
           <motion.div
-            key={currentView}
+            key={currentView === 'club-detail' ? `club-detail-${selectedClubSlug}` : currentView}
             variants={pageVariants}
             initial="initial"
             animate="animate"
