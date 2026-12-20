@@ -25,7 +25,7 @@ export const ExperienceCard = ({ experience, onSelect, showToast }) => {
   return (
     <div
       onClick={() => onSelect && onSelect(experience)}
-      className="group relative bg-white rounded-[28px] overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-1 cursor-pointer flex flex-col h-full transform-gpu p-3 pb-0"
+      className="group relative bg-white rounded-[28px] overflow-hidden transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_18px_36px_-10px_rgba(26,24,22,0.14)] cursor-pointer flex flex-col h-full transform-gpu p-3 pb-0"
     >
       {/* Inset Rounded Cover Photo */}
       <div className="relative aspect-[16/10] rounded-[22px] overflow-hidden bg-[#EFECE6]">

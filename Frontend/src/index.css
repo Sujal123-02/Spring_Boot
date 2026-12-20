@@ -41,18 +41,22 @@
     line-height: 1.02;
   }
 
+  .font-cursive {
+    font-family: 'Yellowtail', cursive;
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Focus-visible ring — refined maroon accent */
+  /* Focus-visible ring — brand cyan accent */
   *:focus-visible {
     outline: 2px solid #06B6D4;
     outline-offset: 2px;
     border-radius: 8px;
   }
 
-  /* Selection color — rich velvet maroon */
+  /* Selection color — brand cyan */
   ::selection {
     background-color: #06B6D4;
     color: #FFFFFF;
@@ -124,6 +128,9 @@
   .morning-drift-b,
   .marquee-track-left,
   .marquee-track-right,
+  .hero-float-left,
+  .hero-float-right,
+  .reveal-on-scroll,
   .animate-pulse {
     animation: none !important;
     transition: none !important;

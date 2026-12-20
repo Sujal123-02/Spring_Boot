@@ -1,33 +1,40 @@
 import React from 'react';
-import { ArrowRight, ShieldCheck, Users, Sparkles, Compass, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Users, Sparkles, Compass, CheckCircle2, Flame } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { EXPERIENCES } from '../data/mockData';
 import { EASE_OUT_EXPO } from '../lib/motion';
+import { MagneticButton } from '../components/MagneticButton';
+
+const MASK_REVEAL = {
+  initial: { clipPath: 'inset(14% 0% 0% 0% round 28px)', opacity: 0, y: 20 },
+  whileInView: { clipPath: 'inset(0% 0% 0% 0% round 28px)', opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.2 },
+};
 
 const MARQUEE_ROW_ONE = [
   {
     expId: 'exp-1',
     title: 'Sunrise Bouldering',
     tag: 'Sat · 06:30 AM · ARAI Hills',
-    image: '/media/exp-trek.jpg',
+    image: 'https://images.unsplash.com/photo-1658262433636-29f7e64ab144?auto=format&fit=crop&w=900&q=80',
   },
   {
     expId: 'exp-bg',
     title: 'KP Board Game Social',
     tag: 'Sat · 06:00 PM · Koregaon Park',
-    image: '/media/exp-boardgames.jpg',
+    image: 'https://images.unsplash.com/photo-1585038021831-8afd9f9ab27f?auto=format&fit=crop&w=900&q=80',
   },
   {
     expId: 'exp-3',
     title: 'Terracotta Pottery',
     tag: 'Sun · 10:30 AM · Aundh Studio',
-    image: '/media/exp-pottery.jpg',
+    image: 'https://images.unsplash.com/photo-1493106641515-6b5631de4bb9?auto=format&fit=crop&w=900&q=80',
   },
   {
     expId: 'exp-4',
     title: 'Mulshi Kayak & Jam',
     tag: 'Sun · 04:00 PM · Mulshi Lake',
-    image: '/media/hero-poster.jpg',
+    image: 'https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=900&q=80',
   },
 ];
 
@@ -36,25 +43,25 @@ const MARQUEE_ROW_TWO = [
     expId: 'exp-5',
     title: 'Baner Sunset Pickleball',
     tag: 'Sat · 05:00 PM · Baner Courts',
-    image: '/media/exp-turf-sports.jpg',
+    image: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=900&q=80',
   },
   {
     expId: 'exp-2',
     title: 'Pashan Birding',
     tag: 'Sun · 06:15 AM · Pashan Lake',
-    image: '/media/exp-photowalk.jpg',
+    image: 'https://images.unsplash.com/photo-1764820062431-4c9221ea8c4e?auto=format&fit=crop&w=900&q=80',
   },
   {
     expId: 'exp-6',
     title: 'Pour-Over & Heritage Walk',
     tag: 'Sat · 07:30 AM · Kasba Peth',
-    image: '/media/exp-coffee-walk.jpg',
+    image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
   },
   {
     expId: 'exp-1',
     title: 'Local Supper & Story Circle',
     tag: 'Sun · 07:00 PM · Bandra West',
-    image: '/media/host-community.jpg',
+    image: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80',
   },
 ];
 
@@ -83,7 +90,7 @@ const EXPERIENCE_PILLARS = [
     categoryId: 'boardgames',
     title: 'Board Games & Socials',
     copy: 'Strategy games, supper tables, and evening mixers set inside neighborhood cafés so conversation flows naturally.',
-    image: '/media/exp-boardgames.jpg',
+    image: 'https://images.unsplash.com/photo-1585038021831-8afd9f9ab27f?auto=format&fit=crop&w=900&q=80',
   },
   {
     tag: '8–14 Guests · Gear Provided',
@@ -91,7 +98,7 @@ const EXPERIENCE_PILLARS = [
     categoryId: 'outdoors',
     title: 'Sunrise Trails & Sports',
     copy: 'Early morning ridge climbs, beginner pickleball rallies, and lake paddles led by local outdoor enthusiasts.',
-    image: '/media/exp-trek.jpg',
+    image: 'https://images.unsplash.com/photo-1658262433636-29f7e64ab144?auto=format&fit=crop&w=900&q=80',
   },
   {
     tag: '8–10 Guests · Beginner Friendly',
@@ -99,7 +106,7 @@ const EXPERIENCE_PILLARS = [
     categoryId: 'crafts',
     title: 'Slow Craft & Coffee Labs',
     copy: 'Unhurried wheel pottery mornings and small-batch pour-over tasting flights designed for learning with your hands.',
-    image: '/media/exp-pottery.jpg',
+    image: 'https://images.unsplash.com/photo-1493106641515-6b5631de4bb9?auto=format&fit=crop&w=900&q=80',
   },
 ];
 
@@ -149,8 +156,21 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
       {/* ===================================================================== */}
       {/* SECTION 1: WARM PRINT-EDITORIAL HERO (#F7E7C8) + FULL-BLEED MARQUEE   */}
       {/* ===================================================================== */}
-      <section className="bg-[#F7E7C8] border-b border-[#1A1816]/10 min-h-[calc(100svh-68px)] flex flex-col justify-between pt-4 md:pt-6 pb-5 overflow-hidden">
-        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12">
+      <section className="relative bg-[#F7E7C8] border-b border-[#1A1816]/10 min-h-[calc(100svh-68px)] flex flex-col justify-between pt-4 md:pt-6 pb-5 overflow-hidden">
+        {/* Warm Orange Ambient Sunset Lighting (Landing Test) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 -right-24 w-[560px] h-[560px] rounded-full bg-[#F97316]/35 blur-[120px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/4 -left-28 w-[440px] h-[440px] rounded-full bg-[#FB923C]/30 blur-[110px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2 w-[520px] h-[240px] rounded-full bg-[#F97316]/20 blur-[100px]"
+        />
+        <div className="relative z-10 w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12">
           {/* Top Half: Wide 7 / 5 12-Col Split */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
             {/* Left Column (7 cols) */}
@@ -186,16 +206,17 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                 Small-group board game nights, sunrise bouldering, pottery socials, and pour-over coffee labs hosted by vetted locals.
               </p>
 
-              <button
+              <MagneticButton
                 type="button"
+                wrapperClassName="w-full max-w-[390px]"
                 onClick={() => onViewChange?.('discover')}
-                className="group w-full max-w-[390px] h-[68px] lg:h-[74px] rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white flex items-center justify-between pl-8 pr-2.5 transition-colors duration-200"
+                className="group relative w-full h-[68px] lg:h-[74px] rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white flex items-center justify-between pl-8 pr-2.5 transition-colors transition-shadow duration-200 cursor-pointer shadow-[0_14px_38px_-6px_rgba(249,115,22,0.45)] hover:shadow-[0_18px_44px_-4px_rgba(249,115,22,0.65)]"
               >
                 <span className="text-[18px] font-semibold">Explore this weekend</span>
-                <span className="w-[52px] h-[52px] lg:w-[56px] lg:h-[56px] rounded-full bg-[#F7E7C8] text-[#1A1816] flex items-center justify-center shrink-0">
+                <span className="w-[52px] h-[52px] lg:w-[56px] lg:h-[56px] rounded-full bg-[#F97316] text-white flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(249,115,22,0.55)]">
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform duration-200" />
                 </span>
-              </button>
+              </MagneticButton>
             </motion.div>
           </div>
         </div>
@@ -222,7 +243,13 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
       {/* SECTION 2: DAY-1 PROMISE STRIP                                        */}
       {/* ===================================================================== */}
       <section className="bg-[#FAF9F6] border-b border-[#E5DDD0]">
-        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 py-5 sm:py-6">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
+          className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 py-5 sm:py-6"
+        >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5C564E] shrink-0">
               Our Promise
@@ -230,27 +257,27 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs sm:text-sm font-bold text-[#1A1816]">
               <span className="inline-flex items-center gap-2">
-                <Compass className="w-4 h-4 text-[#5C564E]" />
+                <Compass className="w-4 h-4 text-[#F97316]" />
                 Pune &amp; Mumbai
               </span>
               <span className="text-[#1A1816]/20 hidden sm:inline">•</span>
               <span className="inline-flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#5C564E]" />
+                <Users className="w-4 h-4 text-[#F97316]" />
                 Small Groups (8–14)
               </span>
               <span className="text-[#1A1816]/20 hidden sm:inline">•</span>
               <span className="inline-flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#5C564E]" />
+                <ShieldCheck className="w-4 h-4 text-[#F97316]" />
                 Vetted Local Hosts
               </span>
               <span className="text-[#1A1816]/20 hidden sm:inline">•</span>
               <span className="inline-flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#5C564E]" />
+                <CheckCircle2 className="w-4 h-4 text-[#F97316]" />
                 Zero-Scalp Fair Pricing
               </span>
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* ===================================================================== */}
@@ -280,9 +307,13 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             {/* Card 01: Full-Bleed Sunlit Photo Feature (6 cols) */}
-            <div className="lg:col-span-6 min-h-[380px] lg:min-h-[420px] rounded-[28px] overflow-hidden relative group bg-[#1A1816] hover:-translate-y-1 transition-transform duration-300">
+            <motion.div
+              {...MASK_REVEAL}
+              transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
+              className="lg:col-span-6 min-h-[380px] lg:min-h-[420px] rounded-[28px] overflow-hidden relative group bg-[#1A1816] hover:-translate-y-1 transition-transform duration-300"
+            >
               <img
-                src="/media/exp-boardgames.jpg"
+                src="https://images.unsplash.com/photo-1585038021831-8afd9f9ab27f?auto=format&fit=crop&w=1200&q=80"
                 alt="Solo guests connecting over a neighborhood board game table"
                 loading="lazy"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
@@ -319,12 +350,16 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                   </span>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Right Column (6 cols — Two Warm Magazine-Style Cards) */}
             <div className="lg:col-span-6 flex flex-col gap-5">
               {/* Card 02: Clean Tactile Warm White Paper Card */}
-              <div className="bg-white rounded-[28px] p-7 lg:p-8 flex-1 flex flex-col justify-between gap-6 hover:-translate-y-1 transition-transform duration-300">
+              <motion.div
+                {...MASK_REVEAL}
+                transition={{ duration: 0.65, delay: 0.08, ease: EASE_OUT_EXPO }}
+                className="bg-white rounded-[28px] p-7 lg:p-8 flex-1 flex flex-col justify-between gap-6 hover:-translate-y-1 transition-transform duration-300"
+              >
                 <div className="space-y-2.5">
                   <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E]">
                     02 / Capped Cohort Sizes
@@ -346,10 +381,18 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                     guests max per cohort
                   </span>
                 </div>
-              </div>
+              </motion.div>
 
-              {/* Card 03: Warm Sand Card (#F7E7C8) */}
-              <div className="bg-[#F7E7C8] rounded-[28px] p-7 lg:p-8 flex-1 flex flex-col justify-between gap-6 hover:-translate-y-1 transition-transform duration-300">
+              {/* Card 03: Warm Sand Card (#F7E7C8) with Orange Glow */}
+              <motion.div
+                {...MASK_REVEAL}
+                transition={{ duration: 0.65, delay: 0.16, ease: EASE_OUT_EXPO }}
+                className="relative overflow-hidden bg-[#F7E7C8] rounded-[28px] p-7 lg:p-8 flex-1 flex flex-col justify-between gap-6 hover:-translate-y-1 transition-transform duration-300 shadow-[0_12px_36px_-12px_rgba(249,115,22,0.28)]"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-12 -right-12 w-48 h-48 rounded-full bg-[#F97316]/25 blur-[60px]"
+                />
                 <div className="space-y-2.5">
                   <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E]">
                     03 / Guaranteed Formats
@@ -373,7 +416,7 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                     Transparent Passes
                   </span>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
         </div>
@@ -395,8 +438,12 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {STEPS.map((step, idx) => (
-              <div
+              <motion.div
                 key={step.num}
+                initial={{ opacity: 0, y: 22 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.55, delay: idx * 0.08, ease: EASE_OUT_EXPO }}
                 className={`rounded-[28px] p-7 lg:p-8 space-y-3 ${
                   idx === 1 ? 'bg-[#EFECE6]' : 'bg-white'
                 }`}
@@ -410,17 +457,94 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                 <p className="text-sm sm:text-base text-[#5C564E] leading-relaxed">
                   {step.copy}
                 </p>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
       {/* ===================================================================== */}
+      {/* SECTION 4.5: WEEKEND ENERGY & MOTIVATION — ENTHUSIASM BLOCK           */}
+      {/* ===================================================================== */}
+      <section className="bg-[#FAF9F6] pb-12 md:pb-16">
+        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12">
+          <motion.div
+            {...MASK_REVEAL}
+            transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
+            className="relative rounded-[32px] bg-[#1A1816] text-[#FAF9F6] px-7 sm:px-12 py-12 md:py-16 overflow-hidden shadow-[0_24px_60px_-16px_rgba(249,115,22,0.35)]"
+          >
+            {/* Glowing Orange Studio Lighting */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -right-16 w-[440px] h-[440px] rounded-full bg-[#F97316]/35 blur-[110px]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-24 left-1/4 w-[380px] h-[380px] rounded-full bg-[#FB923C]/25 blur-[100px]"
+            />
+
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F97316]/15 border border-[#F97316]/40 text-[11px] font-bold uppercase tracking-[0.14em] text-[#FB923C]">
+                  <Flame className="w-3.5 h-3.5 text-[#F97316]" />
+                  <span>Break the Weekday Loop</span>
+                </div>
+
+                <h2 className="font-hero-display text-3xl sm:text-5xl lg:text-[54px] text-white leading-[1.03]">
+                  Your best stories won&apos;t happen in a{' '}
+                  <span className="text-[#FB923C]">group chat.</span>
+                </h2>
+
+                <p className="text-sm sm:text-base text-[#C4BDB3] max-w-xl leading-relaxed">
+                  Trade another Friday scroll for a Saturday morning you&apos;ll actually talk about on Monday—real tables, real trails, and people who showed up just like you.
+                </p>
+              </div>
+
+              <div className="lg:col-span-5 flex flex-col gap-3.5">
+                {[
+                  { title: 'Close the laptop. Meet the city.', sub: '52 weekends a year—make this one count.' },
+                  { title: 'Arrive solo, leave with a crew.', sub: '70% of guests join alone and click in 5 minutes.' },
+                  { title: 'One Saturday resets your whole month.', sub: 'Zero small talk, pure shared momentum.' },
+                ].map((item, i) => (
+                  <motion.div
+                    key={item.title}
+                    initial={{ opacity: 0, x: 16 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.3 }}
+                    transition={{ duration: 0.45, delay: i * 0.08, ease: EASE_OUT_EXPO }}
+                    className="rounded-2xl bg-white/[0.06] border border-white/10 hover:border-[#F97316]/50 px-5 py-3.5 transition-colors duration-200"
+                  >
+                    <p className="text-sm font-bold text-white">{item.title}</p>
+                    <p className="text-xs text-[#C4BDB3] mt-0.5">{item.sub}</p>
+                  </motion.div>
+                ))}
+
+                <div className="pt-1">
+                  <MagneticButton
+                    type="button"
+                    onClick={() => onViewChange?.('discover')}
+                    className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-sm font-bold transition-colors duration-200 cursor-pointer shadow-[0_12px_32px_-4px_rgba(249,115,22,0.55)]"
+                  >
+                    <span>Claim your Saturday</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-150" />
+                  </MagneticButton>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
       {/* SECTION 5: FOUNDING HOSTS SPOTLIGHT (#1A1816 Warm Charcoal)           */}
       {/* ===================================================================== */}
-      <section className="bg-[#1A1816] text-[#FAF9F6] py-14 md:py-20">
-        <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+      <section className="relative bg-[#1A1816] text-[#FAF9F6] py-14 md:py-20 overflow-hidden">
+        {/* Warm Orange Ambient Lighting on Dark Charcoal */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-[720px] h-[360px] rounded-full bg-[#F97316]/30 blur-[130px]"
+        />
+        <div className="relative z-10 w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-bold uppercase tracking-[0.14em] text-[#E7D3B8]">
@@ -438,17 +562,19 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
             <button
               type="button"
               onClick={() => onViewChange?.('create-experience')}
-              className="self-start lg:self-auto inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#FAF9F6] hover:bg-[#F7E7C8] text-[#1A1816] text-xs sm:text-sm font-bold transition-colors duration-200 group shrink-0"
+              className="self-start lg:self-auto inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-xs sm:text-sm font-bold transition-all duration-200 group shrink-0 shadow-[0_10px_30px_-4px_rgba(249,115,22,0.5)]"
             >
               <span>Become a Founding Host</span>
-              <ArrowRight className="w-4 h-4 text-[#1A1816] group-hover:translate-x-0.5 transition-transform duration-150" />
+              <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-0.5 transition-transform duration-150" />
             </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {EXPERIENCE_PILLARS.map((pillar) => (
-                <div
+            {EXPERIENCE_PILLARS.map((pillar, idx) => (
+                <motion.div
                   key={pillar.title}
+                  {...MASK_REVEAL}
+                  transition={{ duration: 0.65, delay: idx * 0.1, ease: EASE_OUT_EXPO }}
                   onClick={() =>
                     onSelectCategory
                       ? onSelectCategory(pillar.categoryId)
@@ -487,7 +613,7 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                     {pillar.copy}
                   </p>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -498,7 +624,16 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
       {/* ===================================================================== */}
       <section className="bg-[#FAF9F6] py-12 md:py-16">
         <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="bg-[#00A8C6] rounded-[32px] px-7 sm:px-12 py-14 md:py-20 relative overflow-hidden">
+          <motion.div
+            {...MASK_REVEAL}
+            transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+            className="bg-[#00A8C6] rounded-[32px] px-7 sm:px-12 py-14 md:py-20 relative overflow-hidden shadow-[0_24px_60px_-16px_rgba(249,115,22,0.3)]"
+          >
+            {/* Warm Orange Corner Glow on Aqua Banner */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-20 -left-20 w-[380px] h-[380px] rounded-full bg-[#F97316]/35 blur-[100px]"
+            />
             {/* Sculptural Oversized W Wave Ribbon SVG */}
             <svg
               aria-hidden="true"
@@ -539,19 +674,20 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                 </span>
               </div>
               <div className="pt-2">
-                <button
+                <MagneticButton
                   type="button"
+                  wrapperClassName="w-full max-w-[390px]"
                   onClick={() => onViewChange?.('discover')}
-                  className="group w-full max-w-[390px] h-[68px] lg:h-[74px] rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white flex items-center justify-between pl-8 pr-2.5 transition-colors duration-200"
+                  className="group w-full h-[68px] lg:h-[74px] rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white flex items-center justify-between pl-8 pr-2.5 transition-colors duration-200 cursor-pointer"
                 >
                   <span className="text-[18px] font-semibold">Explore this weekend</span>
                   <span className="w-[52px] h-[52px] lg:w-[56px] lg:h-[56px] rounded-full bg-[#F7E7C8] text-[#1A1816] flex items-center justify-center shrink-0">
                     <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform duration-200" />
                   </span>
-                </button>
+                </MagneticButton>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
     </div>

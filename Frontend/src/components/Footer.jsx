@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowUp, ArrowRight, ShieldCheck, Sparkles, Check, MapPin } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { EASE_OUT_EXPO } from '../lib/motion';
 
 /**
  * Editorial Grounding Footer
@@ -27,7 +29,7 @@ export const Footer = ({ onViewChange, flushTop = false }) => {
 
   return (
     <footer
-      className={`relative bg-[#151311] text-[#A8A29E] pt-16 pb-12 overflow-hidden border-t border-[#292420] ${
+      className={`relative bg-[#151311] text-[#A8A29E] pt-16 pb-0 overflow-hidden border-t border-[#292420] ${
         flushTop ? 'mt-0' : 'mt-24'
       }`}
     >
@@ -215,6 +217,26 @@ export const Footer = ({ onViewChange, flushTop = false }) => {
           </div>
         </div>
       </div>
+
+      {/* Discord-inspired Giant Colorful Cursive Brand Wordmark */}
+      <motion.div
+        initial={{ opacity: 0, y: 28 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+        aria-hidden="true"
+        className="w-full max-w-[1800px] mx-auto px-3 sm:px-6 lg:px-10 pt-8 sm:pt-12 select-none overflow-hidden"
+      >
+        <div className="font-cursive normal-case text-center tracking-[-0.02em] leading-[0.88] text-[clamp(4.8rem,19vw,19rem)] translate-y-[0.06em] flex items-center justify-center">
+          <span className="text-[#06B6D4]">W</span>
+          <span className="text-[#F7E7C8]">e</span>
+          <span className="text-[#F97316]">e</span>
+          <span className="text-[#38BDF8]">k</span>
+          <span className="text-[#FBBF24]">e</span>
+          <span className="text-[#34D399]">n</span>
+          <span className="text-[#FB7185]">d</span>
+        </div>
+      </motion.div>
     </footer>
   );
 };

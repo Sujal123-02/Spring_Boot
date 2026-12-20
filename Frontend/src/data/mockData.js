@@ -9,56 +9,56 @@ export const CATEGORIES = [
   {
     id: 'boardgames',
     name: 'Board Games & Socials',
-    photo: '/media/exp-boardgames.jpg',
+    photo: 'https://images.unsplash.com/photo-1585038021831-8afd9f9ab27f?auto=format&fit=crop&w=900&q=80',
     conversionScore: '96% Repeat',
     conversionRank: 1
   },
   {
     id: 'sports',
     name: 'Pickleball & Sports',
-    photo: '/media/exp-turf-sports.jpg',
+    photo: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=900&q=80',
     conversionScore: '92% Demand',
     conversionRank: 2
   },
   {
     id: 'coffee',
     name: 'Coffee & Walks',
-    photo: '/media/exp-coffee-walk.jpg',
+    photo: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
     conversionScore: '89% Weekend',
     conversionRank: 3
   },
   {
     id: 'crafts',
     name: 'Pottery & Crafts',
-    photo: '/media/exp-pottery.jpg',
+    photo: 'https://images.unsplash.com/photo-1493106641515-6b5631de4bb9?auto=format&fit=crop&w=900&q=80',
     conversionScore: '87% Creative',
     conversionRank: 4
   },
   {
     id: 'outdoors',
     name: 'Hiking & Treks',
-    photo: '/media/exp-trek.jpg',
+    photo: 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=900&q=80',
     conversionScore: '84% Adventure',
     conversionRank: 5
   },
   {
     id: 'food',
     name: 'Tasting & Bakes',
-    photo: '/media/hero-poster.jpg',
+    photo: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80',
     conversionScore: '82% Heritage',
     conversionRank: 6
   },
   {
     id: 'photography',
     name: 'Photo Walks',
-    photo: '/media/exp-photowalk.jpg',
+    photo: 'https://images.unsplash.com/photo-1764820062431-4c9221ea8c4e?auto=format&fit=crop&w=900&q=80',
     conversionScore: '78% Hobby',
     conversionRank: 7
   },
   {
     id: 'wellness',
     name: 'Yoga & Breathwork',
-    photo: '/media/host-community.jpg',
+    photo: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=900&q=80',
     conversionScore: '76% Wellness',
     conversionRank: 8
   }
@@ -96,9 +96,9 @@ export const EXPERIENCES = [
       badge: 'Superhost'
     },
     images: [
-      '/media/exp-boardgames.jpg',
-      '/media/hero-poster.jpg',
-      '/media/exp-coffee-walk.jpg'
+      'https://images.unsplash.com/photo-1585038021831-8afd9f9ab27f?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=80'
     ],
     urgencyBadge: 'Pull up solo',
     vibeTags: ['70% pull up solo', 'Zero gatekeeping', 'Cold brew & gelato'],
@@ -208,10 +208,10 @@ Enjoy handcrafted pour-overs, artisanal Italian gelato cups, and meet fellow Pun
       badge: 'Superhost'
     },
     images: [
-      '/media/exp-trek.jpg',
-      '/media/exp-coffee-walk.jpg',
-      '/media/exp-photowalk.jpg',
-      '/media/host-community.jpg'
+      'https://images.unsplash.com/photo-1658262433636-29f7e64ab144?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=1200&q=80'
     ],
     urgencyBadge: 'Golden hour',
     vibeTags: ['Solo-friendly', 'Beginner safe', 'Pour-over included'],
@@ -342,9 +342,9 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       badge: 'Superhost'
     },
     images: [
-      '/media/exp-photowalk.jpg',
-      '/media/exp-coffee-walk.jpg',
-      '/media/host-community.jpg'
+      'https://images.unsplash.com/photo-1764820062431-4c9221ea8c4e?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=1200&q=80'
     ],
     urgencyBadge: 'Dawn reset',
     vibeTags: ['Phone-friendly', 'Quiet & scenic', 'Zero experience needed'],
@@ -407,9 +407,9 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       badge: 'Master Host'
     },
     images: [
-      '/media/exp-pottery.jpg',
-      '/media/host-community.jpg',
-      '/media/exp-coffee-walk.jpg'
+      'https://images.unsplash.com/photo-1493106641515-6b5631de4bb9?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1200&q=80'
     ],
     urgencyBadge: 'Low-key & tactile',
     vibeTags: ['Chai & yap', 'Beginner safe', 'Take-home clay'],
@@ -471,9 +471,9 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       badge: 'Superhost'
     },
     images: [
-      '/media/exp-trek.jpg',
-      '/media/host-community.jpg',
-      '/media/exp-photowalk.jpg'
+      'https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1764820062431-4c9221ea8c4e?auto=format&fit=crop&w=1200&q=80'
     ],
     urgencyBadge: 'Sunset energy',
     vibeTags: ['Campfire acoustic', 'Non-swimmers ok', 'Golden hour'],
@@ -536,8 +536,8 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       badge: 'Superhost'
     },
     images: [
-      '/media/exp-turf-sports.jpg',
-      '/media/exp-boardgames.jpg'
+      'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1200&q=80'
     ],
     urgencyBadge: 'Zero-ego pace',
     vibeTags: ['High-energy social', 'Rotating doubles', 'Tonics included'],
@@ -599,9 +599,9 @@ Once our arms are pumped, we transition to our portable brew setup under the ban
       badge: 'Master Host'
     },
     images: [
-      '/media/exp-coffee-walk.jpg',
-      '/media/exp-photowalk.jpg',
-      '/media/hero-poster.jpg'
+      'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1200&q=80'
     ],
     urgencyBadge: 'Sunday reset',
     vibeTags: ['Hidden alleys', 'Misal & chai', 'Solo-friendly'],

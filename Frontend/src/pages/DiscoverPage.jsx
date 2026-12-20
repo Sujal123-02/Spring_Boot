@@ -333,7 +333,7 @@ export const DiscoverPage = ({
             </motion.div>
           ) : (
             <motion.div
-              variants={staggerContainer(0.06)}
+              variants={staggerContainer(0.05)}
               initial="hidden"
               animate="show"
               key={`${selectedCategory}-${selectedPriceFilter}-${selectedVibeFilter}-${selectedLocation}-${selectedDateFilter}-${searchQuery}`}
