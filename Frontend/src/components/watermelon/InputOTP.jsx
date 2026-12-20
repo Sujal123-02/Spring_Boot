@@ -11,8 +11,16 @@ export const InputOTP = ({
   value = '',
   onChange,
   disabled = false,
+  hasError = false,
+  autoFocus = false,
 }) => {
   const inputRefs = useRef([]);
+
+  useEffect(() => {
+    if (autoFocus && !disabled) {
+      inputRefs.current[0]?.focus();
+    }
+  }, [autoFocus, disabled]);
 
   const digits = value.split('').slice(0, length);
   while (digits.length < length) {
@@ -84,11 +92,13 @@ export const InputOTP = ({
               onChange={(e) => handleChange(e, idx)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
               className={`
-                w-10 h-12 sm:w-11 sm:h-13 rounded-xl text-center font-mono text-base font-extrabold outline-none transition-all duration-150
+                w-11 h-12 sm:w-12 sm:h-13 rounded-2xl text-center font-mono text-base font-extrabold outline-none transition-all duration-150
                 ${
-                  isFilled
-                    ? 'bg-white border-2 border-[#0F172A] text-[#0F172A] shadow-xs'
-                    : 'bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] focus:border-[#E0533C] focus:bg-white focus:ring-2 focus:ring-[#E0533C]/20'
+                  hasError
+                    ? 'bg-[#FFF5F5] border-2 border-[#C53030] text-[#1A1816]'
+                    : isFilled
+                      ? 'bg-white border-2 border-[#1A1816] text-[#1A1816] shadow-xs'
+                      : 'bg-white border border-[#1A1816]/12 text-[#1A1816] focus:border-[#00A8C6] focus:ring-2 focus:ring-[#00A8C6]/20'
                 }
               `}
             />

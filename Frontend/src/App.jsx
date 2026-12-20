@@ -31,6 +31,8 @@ const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
   const resolvedRole = roleParam === 'host' ? 'HOST' : 'USER';
 
   const categoryParam = params.get('category') || 'all';
+  const tabParam = params.get('tab');
+  const resolvedPassesTab = ['upcoming', 'saved', 'past'].includes(tabParam) ? tabParam : 'upcoming';
 
   if (path === '/login') return { view: 'auth', authMode: 'signin', authRole: resolvedRole, exp: null };
   if (path === '/signup') return { view: 'auth', authMode: 'signup', authRole: resolvedRole, exp: null };
@@ -44,7 +46,9 @@ const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
     }
     return { view: 'community', exp: null, clubSlug: null };
   }
-  if (path === '/passes' || path === '/my-passes') return { view: 'passes', exp: null };
+  if (path === '/passes' || path === '/my-passes') {
+    return { view: 'passes', tab: resolvedPassesTab, exp: null };
+  }
   if (path === '/profile') return { view: 'profile', exp: null };
   if (path === '/organizer') return { view: 'dashboard', exp: null };
   if (path === '/host') return { view: 'create-experience', exp: null };
@@ -57,7 +61,15 @@ const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
   return { view: 'landing', exp: null };
 };
 
-const getPathForView = (view, exp, authMode = 'signin', authRole = 'USER', discoverCategory = 'all', clubSlug = null) => {
+const getPathForView = (
+  view,
+  exp,
+  authMode = 'signin',
+  authRole = 'USER',
+  discoverCategory = 'all',
+  clubSlug = null,
+  passesTab = 'upcoming'
+) => {
   switch (view) {
     case 'discover':
       return discoverCategory && discoverCategory !== 'all'
@@ -68,7 +80,9 @@ const getPathForView = (view, exp, authMode = 'signin', authRole = 'USER', disco
     case 'club-detail':
       return clubSlug ? `/community/${encodeURIComponent(clubSlug)}` : '/community';
     case 'passes':
-      return '/my-passes';
+      return passesTab && passesTab !== 'upcoming'
+        ? `/my-passes?tab=${encodeURIComponent(passesTab)}`
+        : '/my-passes';
     case 'profile':
       return '/profile';
     case 'dashboard':
@@ -78,8 +92,7 @@ const getPathForView = (view, exp, authMode = 'signin', authRole = 'USER', disco
     case 'manage-sessions':
       return '/sessions';
     case 'auth': {
-      const base = authMode === 'signup' ? '/signup' : '/login';
-      return authRole === 'HOST' ? `${base}?role=host` : base;
+      return authMode === 'signup' ? '/signup' : '/login';
     }
     case 'detail':
       return exp?.id ? `/experience/${encodeURIComponent(exp.id)}` : '/discover';
@@ -121,6 +134,7 @@ export function App() {
   const [pendingBooking, setPendingBooking] = useState(null);
   const [discoverCategory, setDiscoverCategory] = useState(initialRoute.category || 'all');
   const [selectedClubSlug, setSelectedClubSlug] = useState(initialRoute.clubSlug || null);
+  const [passesInitialTab, setPassesInitialTab] = useState(initialRoute.tab || 'upcoming');
   const [dashboardInitialTab, setDashboardInitialTab] = useState('overview');
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -167,13 +181,14 @@ export function App() {
       authMode,
       authRole,
       discoverCategory,
-      selectedClubSlug
+      selectedClubSlug,
+      passesInitialTab
     );
     const currentFull = `${window.location.pathname}${window.location.search}`;
     if (currentView !== 'booking' && currentFull !== nextPath) {
       window.history.pushState({ view: currentView }, '', nextPath);
     }
-  }, [currentView, selectedExperience, authMode, authRole, discoverCategory, selectedClubSlug]);
+  }, [currentView, selectedExperience, authMode, authRole, discoverCategory, selectedClubSlug, passesInitialTab]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -184,9 +199,9 @@ export function App() {
         experiences
       );
       if (!currentUser && HOST_ONLY_VIEWS.includes(next.view)) {
-        setAuthNotice('Sign in with a Host account to access Organizer Studio');
+        setAuthNotice('Sign in first, then switch to Host from your account menu to access Organizer Studio.');
         setAuthMode('signin');
-        setAuthRole('HOST');
+        setAuthRole('USER');
         setCurrentView('auth');
         return;
       }
@@ -206,6 +221,9 @@ export function App() {
       }
       if (next.view === 'club-detail') {
         setSelectedClubSlug(next.clubSlug || null);
+      }
+      if (next.view === 'passes') {
+        setPassesInitialTab(next.tab || 'upcoming');
       }
       setCurrentView(next.view);
       if (next.exp) {
@@ -243,8 +261,8 @@ export function App() {
     if (!currentUser && HOST_ONLY_VIEWS.includes(view)) {
       openAuthView({
         mode: 'signin',
-        role: 'HOST',
-        notice: 'Sign in with a Host account to access Organizer Studio'
+        role: 'USER',
+        notice: 'Sign in first, then switch to Host from your account menu to access Organizer Studio.'
       });
       return;
     }
@@ -265,6 +283,9 @@ export function App() {
     }
     if (view === 'community') {
       setSelectedClubSlug(null);
+    }
+    if (view === 'passes') {
+      setPassesInitialTab(tab && ['upcoming', 'saved', 'past'].includes(tab) ? tab : 'upcoming');
     }
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -468,6 +489,8 @@ export function App() {
         return (
           <MyPassesPage
             experiences={experiences}
+            initialTab={passesInitialTab}
+            onTabChange={setPassesInitialTab}
             showToast={showToast}
             onExplore={() => navigateToView('discover')}
             onOpenExperience={(expId) => {
@@ -479,9 +502,14 @@ export function App() {
       case 'profile':
         return (
           <ProfileSettingsPage
+            experiences={experiences}
+            onSelectExperience={handleSelectExperience}
             onSwitchToHost={handleSwitchToHostAccount}
             onSwitchToGuest={handleBrowseAsGuest}
+            onOpenPasses={(tab = 'upcoming') => navigateToView('passes', tab)}
+            onOpenDiscover={() => navigateToView('discover')}
             onLogout={handleLogout}
+            showToast={showToast}
           />
         );
       case 'dashboard':

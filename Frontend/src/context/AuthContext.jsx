@@ -1,8 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { API_URLS, authApi, userApi, savedGuestApi, organizerApi } from '../server';
 
 const AUTH_STORAGE_KEY = 'weekend_auth_user';
 const PASSES_STORAGE_KEY = 'weekend_user_passes';
 const SAVED_EXPS_STORAGE_KEY = 'weekend_saved_experiences';
+const SAVED_GUESTS_STORAGE_KEY = 'weekend_saved_guests';
 
 const buildInitials = (name = '') => {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -13,13 +15,19 @@ const buildInitials = (name = '') => {
 const normalizeUser = (rawUser) => {
   if (!rawUser) return null;
   const role = rawUser.role === 'HOST' || rawUser.role === 'ORGANIZER' ? 'HOST' : 'USER';
-  const name = rawUser.name || (role === 'HOST' ? 'Parth Deshmukh' : 'Parth Deshmukh');
+  const name = rawUser.name || 'Weekend Member';
   return {
     id: rawUser.id || (role === 'HOST' ? 'host-1' : 'user-101'),
     name,
-    email: rawUser.email || 'deshmukhparth080@gmail.com',
-    phone: rawUser.phone || '+91 98221 44021',
+    email: rawUser.email ?? '',
+    phone: rawUser.phone ?? '',
     role,
+    organizerId: rawUser.organizerId || null,
+    avatarUrl: rawUser.avatarUrl || '',
+    bio: rawUser.bio || '',
+    homeHub: rawUser.homeHub || '',
+    interests: Array.isArray(rawUser.interests) ? rawUser.interests : [],
+    createdAt: rawUser.createdAt || null,
     isVerified: Boolean(rawUser.isVerified),
     verifiedSuffix: rawUser.verifiedSuffix || null,
     token: rawUser.token || null,
@@ -39,15 +47,15 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    if (typeof window === 'undefined') return DEFAULT_USER;
+    if (typeof window === 'undefined') return null;
     try {
       const saved = window.localStorage.getItem(AUTH_STORAGE_KEY);
-      if (saved === 'null') return null;
-      if (saved) return normalizeUser(JSON.parse(saved));
+      if (!saved || saved === 'null') return null;
+      return normalizeUser(JSON.parse(saved));
     } catch {
       // ignore storage errors
     }
-    return DEFAULT_USER;
+    return null;
   });
 
   const [passes, setPasses] = useState(() => {
@@ -70,6 +78,20 @@ export const AuthProvider = ({ children }) => {
       // ignore storage errors
     }
     return ['exp-1', 'exp-bg'];
+  });
+
+  const [savedGuests, setSavedGuests] = useState(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = window.localStorage.getItem(SAVED_GUESTS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
   });
 
   const [authNotice, setAuthNotice] = useState('');
@@ -100,6 +122,15 @@ export const AuthProvider = ({ children }) => {
       // ignore storage errors
     }
   }, [savedExperienceIds]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(SAVED_GUESTS_STORAGE_KEY, JSON.stringify(savedGuests));
+    } catch {
+      // ignore storage errors
+    }
+  }, [savedGuests]);
 
   const authenticateWithBackend = async ({ mode, name, email, password, role }) => {
     const endpoint = mode === 'signup' ? '/api/auth/register' : '/api/auth/login';
@@ -158,6 +189,110 @@ export const AuthProvider = ({ children }) => {
     return localUser;
   };
 
+  const identityApiBase = API_URLS.identity;
+  const organizerApiBase = API_URLS.organizer;
+  const isUuid = (val) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(val || ''));
+
+  const sendOtp = async ({ channel, target, purpose }) => {
+    if (identityApiBase) {
+      return authApi.sendOtp({ channel, target, purpose });
+    }
+
+    return {
+      message: 'Verification code ready (preview mode)',
+      cooldownSeconds: 30
+    };
+  };
+
+  const verifyOtp = async ({ mode, role, channel, target, otp, firstName, lastName }) => {
+    if (identityApiBase) {
+      const payload =
+        mode === 'signup'
+          ? { firstName: firstName?.trim(), lastName: lastName?.trim(), channel, target, otp }
+          : { channel, target, otp };
+
+      const data =
+        mode === 'signup'
+          ? await authApi.registerOtp(payload)
+          : await authApi.loginOtp(payload);
+      const backendUser = data.user || data;
+      const fullName = [backendUser.firstName, backendUser.lastName].filter(Boolean).join(' ').trim();
+      const resolvedUser = normalizeUser({
+        id: backendUser.userId || backendUser.id,
+        name: fullName || backendUser.name || 'Weekend Member',
+        email: backendUser.email ?? '',
+        phone: backendUser.mobileNumber || backendUser.phone || '',
+        bio: backendUser.bio || '',
+        homeHub: backendUser.homeHub || '',
+        avatarUrl: backendUser.avatarUrl || '',
+        role: backendUser.role || role,
+        createdAt: backendUser.createdAt || new Date().toISOString(),
+        token: data.accessToken || data.token || null
+      });
+      setUser(resolvedUser);
+      setAuthNotice('');
+      return resolvedUser;
+    }
+
+    const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
+    const fallbackName =
+      fullName ||
+      (channel === 'EMAIL' && target
+        ? target
+            .split('@')[0]
+            .replace(/[._-]+/g, ' ')
+            .replace(/\b\w/g, (c) => c.toUpperCase())
+        : 'Weekend Member');
+
+    const localUser = normalizeUser({
+      id: role === 'HOST' ? 'host-1' : 'user-101',
+      name: fallbackName,
+      email: channel === 'EMAIL' ? target : '',
+      phone: channel === 'SMS' ? `+91 ${target}` : '',
+      role
+    });
+    setUser(localUser);
+    setAuthNotice('');
+    return localUser;
+  };
+
+  const authenticateWithGoogle = async ({ role }) => {
+    const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (identityApiBase && googleClientId && window.google?.accounts?.id) {
+      return new Promise((resolve, reject) => {
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: async (credentialResponse) => {
+            try {
+              const data = await authApi.googleOAuth({
+                idToken: credentialResponse.credential,
+                role
+              });
+              const backendUser = data.user || data;
+              const fullName = [backendUser.firstName, backendUser.lastName].filter(Boolean).join(' ').trim();
+              const resolvedUser = normalizeUser({
+                id: backendUser.userId || backendUser.id,
+                name: fullName || backendUser.name || 'Weekend Member',
+                email: backendUser.email ?? '',
+                phone: backendUser.mobileNumber || backendUser.phone || '',
+                role: backendUser.role || role,
+                token: data.accessToken || data.token || null
+              });
+              setUser(resolvedUser);
+              setAuthNotice('');
+              resolve(resolvedUser);
+            } catch (err) {
+              reject(err);
+            }
+          }
+        });
+        window.google.accounts.id.prompt();
+      });
+    }
+
+    throw new Error('Google OAuth will trigger once Google Client ID and backend OAuth are configured.');
+  };
+
   const loginAsDemo = (role) => {
     const normalizedRole = role === 'HOST' ? 'HOST' : 'USER';
     const demoUser = normalizeUser({
@@ -207,6 +342,166 @@ export const AuthProvider = ({ children }) => {
     setAuthNotice('');
   };
 
+  const updateProfile = async ({ firstName, lastName, email, mobileNumber, bio, homeHub, avatarUrl }) => {
+    if (!user) throw new Error('Please sign in first.');
+    const trimmedFirst = String(firstName || '').trim();
+    const trimmedLast = String(lastName || '').trim();
+    const nextEmail = email !== undefined ? (email ? String(email).trim().toLowerCase() : null) : (user.email || null);
+    const nextMobile = mobileNumber !== undefined ? (mobileNumber ? String(mobileNumber).trim() : null) : (user.phone || null);
+    const nextBio = bio !== undefined ? String(bio).trim() : user.bio;
+    const nextHomeHub = homeHub !== undefined ? String(homeHub).trim() : user.homeHub;
+    const nextAvatarUrl = avatarUrl !== undefined ? String(avatarUrl).trim() : user.avatarUrl;
+
+    if (identityApiBase && user.token && isUuid(user.id)) {
+      const payload = {
+        firstName: trimmedFirst,
+        lastName: trimmedLast,
+        email: nextEmail,
+        mobileNumber: nextMobile,
+        bio: nextBio
+      };
+      if (nextHomeHub) payload.homeHub = nextHomeHub;
+      if (nextAvatarUrl && !nextAvatarUrl.startsWith('data:')) payload.avatarUrl = nextAvatarUrl;
+
+      const data = await userApi.update(user.id, payload, user.token);
+      const fullName = [data?.firstName ?? trimmedFirst, data?.lastName ?? trimmedLast]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+      const updated = normalizeUser({
+        ...user,
+        name: fullName || user.name,
+        email: data?.email ?? nextEmail ?? '',
+        phone: data?.mobileNumber ?? nextMobile ?? '',
+        bio: data?.bio ?? nextBio ?? '',
+        homeHub: data?.homeHub ?? nextHomeHub ?? '',
+        avatarUrl: data?.avatarUrl ?? nextAvatarUrl ?? ''
+      });
+      setUser(updated);
+      return updated;
+    }
+
+    const fullName = [trimmedFirst, trimmedLast].filter(Boolean).join(' ').trim();
+    const updated = normalizeUser({
+      ...user,
+      name: fullName || user.name,
+      email: nextEmail ?? '',
+      phone: nextMobile ?? '',
+      bio: nextBio ?? '',
+      homeHub: nextHomeHub ?? '',
+      avatarUrl: nextAvatarUrl ?? ''
+    });
+    setUser(updated);
+    return updated;
+  };
+
+  const verifyAndAttachContact = async ({ channel, target, otp }) => {
+    if (!user) throw new Error('Please sign in first.');
+
+    if (identityApiBase && user.token && isUuid(user.id)) {
+      const data = await authApi.verifyContact({ channel, target, otp }, user.token);
+      const updated = normalizeUser({
+        ...user,
+        email: data?.email ?? user.email,
+        phone: data?.mobileNumber ?? user.phone
+      });
+      setUser(updated);
+      return updated;
+    }
+
+    const updated = normalizeUser({
+      ...user,
+      ...(channel === 'EMAIL'
+        ? { email: target.trim().toLowerCase() }
+        : { phone: `+91 ${target.replace(/\D/g, '')}` })
+    });
+    setUser(updated);
+    return updated;
+  };
+
+  const updateSocialProfile = ({ avatarUrl, bio, homeHub, interests }) => {
+    if (!user) return null;
+    const updated = normalizeUser({
+      ...user,
+      avatarUrl: avatarUrl !== undefined ? avatarUrl : user.avatarUrl,
+      bio: bio !== undefined ? String(bio).slice(0, 200) : user.bio,
+      homeHub: homeHub !== undefined ? homeHub : user.homeHub,
+      interests: Array.isArray(interests) ? interests : user.interests
+    });
+    setUser(updated);
+    return updated;
+  };
+
+  const deactivateAccount = async () => {
+    if (!user) throw new Error('Please sign in first.');
+    if (identityApiBase && user.token && isUuid(user.id)) {
+      await userApi.deactivate(user.id, user.token);
+    }
+    setUser(null);
+    setAuthNotice('Your account has been deactivated.');
+  };
+
+  const submitOrganizerOnboarding = async ({ organizerName, description, bankAccount, document }) => {
+    if (!user) throw new Error('Please sign in first.');
+
+    if (organizerApiBase && isUuid(user.id)) {
+      const organizer = await organizerApi.create(
+        {
+          userId: user.id,
+          organizerName: organizerName.trim(),
+          description: description.trim()
+        },
+        user.token
+      );
+
+      const organizerId = organizer?.organizerId || organizer?.id;
+      if (!organizerId) {
+        throw new Error('Organizer created, but no organizerId was returned.');
+      }
+
+      if (bankAccount?.accountNumber) {
+        await organizerApi.addBankAccount(
+          {
+            organizerId,
+            accountHolderName: bankAccount.accountHolderName.trim(),
+            accountNumber: bankAccount.accountNumber.trim(),
+            ifsc: bankAccount.ifsc.trim().toUpperCase(),
+            upiId: bankAccount.upiId?.trim() || null,
+            isPrimary: true
+          },
+          user.token
+        );
+      }
+
+      if (document?.storageKey) {
+        await organizerApi.addDocument(
+          {
+            organizerId,
+            documentType: document.documentType,
+            storageKey: document.storageKey.trim()
+          },
+          user.token
+        );
+      }
+
+      const promoted = normalizeUser({
+        ...user,
+        role: 'HOST',
+        organizerId
+      });
+      setUser(promoted);
+      return { organizer, user: promoted };
+    }
+
+    const promoted = normalizeUser({
+      ...user,
+      role: 'HOST',
+      organizerId: user.organizerId || 'org-demo-1'
+    });
+    setUser(promoted);
+    return { organizer: { organizerId: promoted.organizerId, organizerName }, user: promoted };
+  };
+
   const addPass = (passItem) => {
     setPasses((prev) => {
       if (
@@ -243,22 +538,113 @@ export const AuthProvider = ({ children }) => {
     return nowSaved;
   };
 
+  const mapBackendGuest = (g) => {
+    const rawRel = g?.relationshipType || g?.relationship || '';
+    const relationship = rawRel
+      ? rawRel.charAt(0).toUpperCase() + rawRel.slice(1).toLowerCase()
+      : '';
+    return {
+      id: g.savedGuestId || g.id,
+      fullName: g.fullName || '',
+      mobileNumber: g.mobileNumber?.startsWith('+91') ? g.mobileNumber : g.mobileNumber ? `+91 ${g.mobileNumber}` : '',
+      email: g.email || '',
+      relationship
+    };
+  };
+
+  useEffect(() => {
+    if (!identityApiBase || !user?.token || !isUuid(user?.id)) return;
+    let cancelled = false;
+    savedGuestApi
+      .listByUser(user.id, user.token)
+      .then((list) => {
+        if (!cancelled && Array.isArray(list)) {
+          setSavedGuests(list.map(mapBackendGuest));
+        }
+      })
+      .catch(() => {
+        // Keep cached guests if backend is unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?.token, identityApiBase]);
+
+  const saveCircleGuest = async (guestInput) => {
+    const cleanName = String(guestInput.fullName || '').trim();
+    const cleanMobile = String(guestInput.mobileNumber || '').trim();
+    const cleanEmail = String(guestInput.email || '').trim().toLowerCase();
+    const cleanRelationship = String(guestInput.relationship || '').trim();
+
+    if (identityApiBase && user?.token && isUuid(user?.id)) {
+      const payload = {
+        fullName: cleanName,
+        mobileNumber: cleanMobile,
+        email: cleanEmail || null,
+        relationshipType: cleanRelationship ? cleanRelationship.toUpperCase() : null
+      };
+      const isExisting = isUuid(guestInput.id);
+      const data = isExisting
+        ? await savedGuestApi.update(user.id, guestInput.id, payload, user.token)
+        : await savedGuestApi.create(user.id, payload, user.token);
+      const mapped = mapBackendGuest(data);
+      setSavedGuests((prev) =>
+        isExisting ? prev.map((g) => (g.id === mapped.id ? mapped : g)) : [mapped, ...prev]
+      );
+      return mapped;
+    }
+
+    const cleanGuest = {
+      id: guestInput.id || `guest-${Date.now()}`,
+      fullName: cleanName,
+      mobileNumber: cleanMobile,
+      email: cleanEmail,
+      relationship: cleanRelationship
+    };
+    setSavedGuests((prev) => {
+      const exists = prev.some((g) => g.id === cleanGuest.id);
+      if (exists) {
+        return prev.map((g) => (g.id === cleanGuest.id ? cleanGuest : g));
+      }
+      return [cleanGuest, ...prev];
+    });
+    return cleanGuest;
+  };
+
+  const removeCircleGuest = async (guestId) => {
+    if (identityApiBase && user?.token && isUuid(user?.id) && isUuid(guestId)) {
+      await savedGuestApi.remove(user.id, guestId, user.token);
+    }
+    setSavedGuests((prev) => prev.filter((g) => g.id !== guestId));
+  };
+
   return (
     <AuthContext.Provider
       value={{
         user,
         passes,
         savedExperienceIds,
+        savedGuests,
         authNotice,
         setAuthNotice,
         authenticateWithBackend,
+        sendOtp,
+        verifyOtp,
+        authenticateWithGoogle,
         loginAsDemo,
         switchRole,
         verifyIdentity,
         logoutUser,
+        updateProfile,
+        verifyAndAttachContact,
+        updateSocialProfile,
+        deactivateAccount,
+        submitOrganizerOnboarding,
         addPass,
         removePass,
-        toggleSavedExperience
+        toggleSavedExperience,
+        saveCircleGuest,
+        removeCircleGuest
       }}
     >
       {children}

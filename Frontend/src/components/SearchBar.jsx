@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Search, MapPin, Calendar, Compass } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { CustomSelect } from './CustomSelect';
@@ -15,10 +15,16 @@ const DATE_OPTIONS = [
   { value: 'Sun', label: 'Sunday Slots' }
 ];
 
-export const SearchBar = ({ onSearch, initialQuery = '' }) => {
-  const [location, setLocation] = useState('All Cities');
+export const SearchBar = ({ onSearch, initialQuery = '', selectedLocation }) => {
+  const [location, setLocation] = useState(selectedLocation || 'All Cities');
   const [date, setDate] = useState('This Weekend');
   const [query, setQuery] = useState(initialQuery);
+
+  useEffect(() => {
+    if (selectedLocation) {
+      setLocation(selectedLocation);
+    }
+  }, [selectedLocation]);
 
   const triggerChange = (nextLocation, nextDate, nextQuery) => {
     if (onSearch) {
