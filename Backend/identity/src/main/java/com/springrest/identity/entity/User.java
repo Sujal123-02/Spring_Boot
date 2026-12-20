@@ -53,6 +53,15 @@ public class User {
     @Column(nullable = false)
     private boolean mobileVerified = false;
 
+    @Column(length = 200)
+    private String bio;
+
+    @Column(length = 40)
+    private String homeHub;
+
+    @Column(length = 500)
+    private String avatarUrl;
+
     @JsonIgnore
     private String passwordHash;
 

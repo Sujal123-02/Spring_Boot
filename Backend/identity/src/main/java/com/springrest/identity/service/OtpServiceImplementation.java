@@ -85,13 +85,19 @@ public class OtpServiceImplementation implements OtpService {
         OtpPurpose purpose = request.getPurpose();
         String target = normalizeAndValidateTarget(channel, request.getTarget());
 
-        // 1. Validate account existence based on REGISTER vs LOGIN
-        if (purpose == OtpPurpose.REGISTER) {
+        // 1. Validate account existence based on REGISTER / ADD_CONTACT vs LOGIN
+        if (purpose == OtpPurpose.REGISTER || purpose == OtpPurpose.ADD_CONTACT) {
             if (channel == OtpChannel.EMAIL && userDao.existsByEmail(target)) {
-                throw new DuplicateEmailException("Account already exists with this email. Please sign in.");
+                throw new DuplicateEmailException(
+                        purpose == OtpPurpose.ADD_CONTACT
+                                ? "Another account already uses this email."
+                                : "Account already exists with this email. Please sign in.");
             }
             if (channel == OtpChannel.SMS && userDao.existsByMobileNumber(target)) {
-                throw new DuplicateMobileNumberException("Account already exists with this mobile number. Please sign in.");
+                throw new DuplicateMobileNumberException(
+                        purpose == OtpPurpose.ADD_CONTACT
+                                ? "Another account already uses this mobile number."
+                                : "Account already exists with this mobile number. Please sign in.");
             }
         } else {
             User existingUser = (channel == OtpChannel.EMAIL)
@@ -132,7 +138,7 @@ public class OtpServiceImplementation implements OtpService {
         notificationRequest.setRecipient(channel == OtpChannel.SMS ? "+91 " + target : target);
         notificationRequest.setNotificationType("OTP");
         notificationRequest.setChannel(channel);
-        notificationRequest.setSubject("Your Weekend Verification Code");
+        notificationRequest.setSubject(rawOtp+ " is your weekend OTP");
         notificationRequest.setMessage("Your Weekend verification code is " + rawOtp + ". It expires in 5 minutes.");
 
         notificationClient.sendOtp(notificationRequest);

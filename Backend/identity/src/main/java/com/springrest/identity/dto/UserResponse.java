@@ -1,6 +1,5 @@
 package com.springrest.identity.dto;
 
-
 import com.springrest.identity.enums.Role;
 import com.springrest.identity.enums.UserStatus;
 import lombok.AllArgsConstructor;
@@ -21,6 +20,11 @@ public class UserResponse {
     private String lastName;
     private String email;
     private String mobileNumber;
+    private boolean emailVerified;
+    private boolean mobileVerified;
+    private String bio;
+    private String homeHub;
+    private String avatarUrl;
     private Role role;
     private UserStatus status;
     private Instant createdAt;

@@ -5,7 +5,10 @@ import com.springrest.identity.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
@@ -31,5 +34,14 @@ public class AuthController {
     @PostMapping("/login/otp")
     public ResponseEntity<AuthResponse> loginWithOtp(@Valid @RequestBody LoginOtpRequest request) {
         return ResponseEntity.ok(authService.loginWithOtp(request));
+    }
+
+    @PostMapping("/contact/verify")
+    public ResponseEntity<UserResponse> verifyContact(
+            @Valid @RequestBody VerifyContactRequest request,
+            Authentication authentication
+    ) {
+        UUID userId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(authService.verifyContact(userId, request));
     }
 }

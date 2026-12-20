@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -38,12 +39,18 @@ public class UserServiceImplementation implements UserService {
         userResponse.setLastName(user.getLastName());
         userResponse.setEmail(user.getEmail());
         userResponse.setMobileNumber(user.getMobileNumber());
+        userResponse.setEmailVerified(user.isEmailVerified());
+        userResponse.setMobileVerified(user.isMobileVerified());
+        userResponse.setBio(user.getBio());
+        userResponse.setHomeHub(user.getHomeHub());
+        userResponse.setAvatarUrl(user.getAvatarUrl());
         userResponse.setRole(user.getRole());
         userResponse.setStatus(user.getStatus());
         userResponse.setCreatedAt(user.getCreatedAt());
         userResponse.setUpdatedAt(user.getUpdatedAt());
         return userResponse;
     }
+
     @Override
     public UserResponse findById(UUID userId) {
         User user = userDao.findById(userId).orElseThrow(() -> new UserNotFoundException("User with userId " + userId + " not found"));
@@ -71,10 +78,10 @@ public class UserServiceImplementation implements UserService {
     @Transactional
     public UserResponse save(CreateUserRequest createUserRequest) {
         if (createUserRequest.getEmail() == null) {
-            throw new IllegalArgumentException ("Email cannot be null");
+            throw new IllegalArgumentException("Email cannot be null");
         }
         if (createUserRequest.getMobileNumber() == null) {
-            throw new IllegalArgumentException ("Mobile number cannot be null");
+            throw new IllegalArgumentException("Mobile number cannot be null");
         }
         if (userDao.existsByEmail(createUserRequest.getEmail().trim().toLowerCase())) {
             throw new DuplicateEmailException("Email already exists");
@@ -96,36 +103,61 @@ public class UserServiceImplementation implements UserService {
     @Transactional
     @Override
     public UserResponse updateUser(UpdateUserRequest updateUserRequest, UUID userId) {
-        User user = userDao.findById(userId).orElseThrow(() -> new UserNotFoundException("User with userId " + userId + " not found"));
+        User user = userDao.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException("User with userId " + userId + " not found"));
         if (user.getStatus().equals(UserStatus.DEACTIVATED)) {
             throw new UserNotFoundException("User with userId " + userId + " not found");
         }
-        if (updateUserRequest.getEmail() != null && !user.getEmail().equals(updateUserRequest.getEmail().trim().toLowerCase()) && userDao.existsByEmail(updateUserRequest.getEmail().trim().toLowerCase())) {
+
+        String requestedEmail = updateUserRequest.getEmail() != null
+                ? updateUserRequest.getEmail().trim().toLowerCase()
+                : null;
+        String requestedMobile = updateUserRequest.getMobileNumber() != null
+                ? updateUserRequest.getMobileNumber().trim().replaceAll("^\\+91\\s*", "")
+                : null;
+
+        if (requestedEmail != null
+                && !Objects.equals(user.getEmail(), requestedEmail)
+                && userDao.existsByEmail(requestedEmail)) {
             throw new DuplicateEmailException("Email already exists");
-        } else if (updateUserRequest.getMobileNumber() != null && !user.getMobileNumber().equals(updateUserRequest.getMobileNumber().trim()) && userDao.existsByMobileNumber(updateUserRequest.getMobileNumber().trim())) {
-            throw new DuplicateMobileNumberException("Mobile number already exists");
-        } else {
-            if(updateUserRequest.getFirstName() != null){
-                user.setFirstName(updateUserRequest.getFirstName());
-            }
-            if(updateUserRequest.getLastName() != null){
-                user.setLastName(updateUserRequest.getLastName());
-            }
-            if(updateUserRequest.getEmail() != null){
-                user.setEmail(updateUserRequest.getEmail().trim().toLowerCase());
-            }
-            if(updateUserRequest.getMobileNumber() != null){
-                user.setMobileNumber(updateUserRequest.getMobileNumber().trim());
-            }
-            User updatedUser = userDao.saveAndFlush(user);
-            return  UserToUserResponse(updatedUser);
         }
+        if (requestedMobile != null
+                && !Objects.equals(user.getMobileNumber(), requestedMobile)
+                && userDao.existsByMobileNumber(requestedMobile)) {
+            throw new DuplicateMobileNumberException("Mobile number already exists");
+        }
+
+        if (updateUserRequest.getFirstName() != null) {
+            user.setFirstName(updateUserRequest.getFirstName().trim());
+        }
+        if (updateUserRequest.getLastName() != null) {
+            user.setLastName(updateUserRequest.getLastName().trim());
+        }
+        if (requestedEmail != null) {
+            user.setEmail(requestedEmail);
+        }
+        if (requestedMobile != null) {
+            user.setMobileNumber(requestedMobile);
+        }
+        if (updateUserRequest.getBio() != null) {
+            user.setBio(updateUserRequest.getBio().trim());
+        }
+        if (updateUserRequest.getHomeHub() != null) {
+            user.setHomeHub(updateUserRequest.getHomeHub().trim());
+        }
+        if (updateUserRequest.getAvatarUrl() != null) {
+            user.setAvatarUrl(updateUserRequest.getAvatarUrl().trim());
+        }
+
+        User updatedUser = userDao.saveAndFlush(user);
+        return UserToUserResponse(updatedUser);
     }
 
     @Transactional
     @Override
     public void deleteById(UUID userId) {
-        User user = userDao.findById(userId).orElseThrow(() -> new UserNotFoundException("User with userId " + userId + " not found"));
+        User user = userDao.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException("User with userId " + userId + " not found"));
         user.setStatus(UserStatus.DEACTIVATED);
         userDao.save(user);
     }

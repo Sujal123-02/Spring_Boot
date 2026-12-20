@@ -15,15 +15,28 @@ import {
 
 export const MyPassesPage = ({
   experiences = EXPERIENCES,
+  initialTab = 'upcoming',
+  onTabChange,
   onExplore,
   onOpenExperience,
   showToast
 }) => {
   const { passes, user, removePass } = useAuth();
   const { wishlistIds, toggleWishlist } = useWishlist();
-  const [activeTab, setActiveTab] = useState('upcoming');
+  const [activeTab, setActiveTab] = useState(initialTab || 'upcoming');
   const [backendPasses, setBackendPasses] = useState([]);
   const [cancellingId, setCancellingId] = useState(null);
+
+  useEffect(() => {
+    if (initialTab && ['upcoming', 'saved', 'past'].includes(initialTab)) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
+
+  const handleTabSelect = (nextTab) => {
+    setActiveTab(nextTab);
+    onTabChange?.(nextTab);
+  };
 
   useEffect(() => {
     if (!user?.id) return undefined;
@@ -238,7 +251,7 @@ export const MyPassesPage = ({
             { id: 'past', label: `Past Weekends (${pastPasses.length})` }
           ]}
           activeId={activeTab}
-          onChange={setActiveTab}
+          onChange={handleTabSelect}
           layoutId="my-passes-tabs"
         />
       </div>

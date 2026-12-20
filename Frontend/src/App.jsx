@@ -30,13 +30,17 @@ const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
   const resolvedRole = roleParam === 'host' ? 'HOST' : 'USER';
 
   const categoryParam = params.get('category') || 'all';
+  const tabParam = params.get('tab');
+  const resolvedPassesTab = ['upcoming', 'saved', 'past'].includes(tabParam) ? tabParam : 'upcoming';
 
   if (path === '/login') return { view: 'auth', authMode: 'signin', authRole: resolvedRole, exp: null };
   if (path === '/signup') return { view: 'auth', authMode: 'signup', authRole: resolvedRole, exp: null };
   if (path === '/auth') return { view: 'auth', authMode: 'signin', authRole: resolvedRole, exp: null };
   if (path === '/discover') return { view: 'discover', category: categoryParam, exp: null };
   if (path === '/community') return { view: 'community', exp: null };
-  if (path === '/passes' || path === '/my-passes') return { view: 'passes', exp: null };
+  if (path === '/passes' || path === '/my-passes') {
+    return { view: 'passes', tab: resolvedPassesTab, exp: null };
+  }
   if (path === '/profile') return { view: 'profile', exp: null };
   if (path === '/organizer') return { view: 'dashboard', exp: null };
   if (path === '/host') return { view: 'create-experience', exp: null };
@@ -49,7 +53,14 @@ const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
   return { view: 'landing', exp: null };
 };
 
-const getPathForView = (view, exp, authMode = 'signin', authRole = 'USER', discoverCategory = 'all') => {
+const getPathForView = (
+  view,
+  exp,
+  authMode = 'signin',
+  authRole = 'USER',
+  discoverCategory = 'all',
+  passesTab = 'upcoming'
+) => {
   switch (view) {
     case 'discover':
       return discoverCategory && discoverCategory !== 'all'
@@ -58,7 +69,9 @@ const getPathForView = (view, exp, authMode = 'signin', authRole = 'USER', disco
     case 'community':
       return '/community';
     case 'passes':
-      return '/my-passes';
+      return passesTab && passesTab !== 'upcoming'
+        ? `/my-passes?tab=${encodeURIComponent(passesTab)}`
+        : '/my-passes';
     case 'profile':
       return '/profile';
     case 'dashboard':
@@ -109,6 +122,7 @@ export function App() {
   const [selectedGuestCount, setSelectedGuestCount] = useState(1);
   const [pendingBooking, setPendingBooking] = useState(null);
   const [discoverCategory, setDiscoverCategory] = useState(initialRoute.category || 'all');
+  const [passesInitialTab, setPassesInitialTab] = useState(initialRoute.tab || 'upcoming');
   const [dashboardInitialTab, setDashboardInitialTab] = useState('overview');
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -154,13 +168,14 @@ export function App() {
       selectedExperience,
       authMode,
       authRole,
-      discoverCategory
+      discoverCategory,
+      passesInitialTab
     );
     const currentFull = `${window.location.pathname}${window.location.search}`;
     if (currentView !== 'booking' && currentFull !== nextPath) {
       window.history.pushState({ view: currentView }, '', nextPath);
     }
-  }, [currentView, selectedExperience, authMode, authRole, discoverCategory]);
+  }, [currentView, selectedExperience, authMode, authRole, discoverCategory, passesInitialTab]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -190,6 +205,9 @@ export function App() {
       }
       if (next.view === 'discover') {
         setDiscoverCategory(next.category || 'all');
+      }
+      if (next.view === 'passes') {
+        setPassesInitialTab(next.tab || 'upcoming');
       }
       setCurrentView(next.view);
       if (next.exp) {
@@ -246,6 +264,9 @@ export function App() {
     }
     if (view === 'dashboard') {
       setDashboardInitialTab(tab);
+    }
+    if (view === 'passes') {
+      setPassesInitialTab(tab && ['upcoming', 'saved', 'past'].includes(tab) ? tab : 'upcoming');
     }
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -427,6 +448,8 @@ export function App() {
         return (
           <MyPassesPage
             experiences={experiences}
+            initialTab={passesInitialTab}
+            onTabChange={setPassesInitialTab}
             showToast={showToast}
             onExplore={() => navigateToView('discover')}
             onOpenExperience={(expId) => {
@@ -438,9 +461,14 @@ export function App() {
       case 'profile':
         return (
           <ProfileSettingsPage
+            experiences={experiences}
+            onSelectExperience={handleSelectExperience}
             onSwitchToHost={handleSwitchToHostAccount}
             onSwitchToGuest={handleBrowseAsGuest}
+            onOpenPasses={(tab = 'upcoming') => navigateToView('passes', tab)}
+            onOpenDiscover={() => navigateToView('discover')}
             onLogout={handleLogout}
+            showToast={showToast}
           />
         );
       case 'dashboard':

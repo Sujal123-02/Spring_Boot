@@ -17,6 +17,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 public class AuthServiceImplementation implements AuthService {
 
@@ -119,6 +121,44 @@ public class AuthServiceImplementation implements AuthService {
         return response;
     }
 
+    @Override
+    @Transactional
+    public UserResponse verifyContact(UUID userId, VerifyContactRequest request) {
+        User user = userDao.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException("User with userId " + userId + " not found"));
+        if (user.getStatus() == UserStatus.DEACTIVATED) {
+            throw new UserNotFoundException("User with userId " + userId + " not found");
+        }
+        if (user.getStatus() == UserStatus.BLOCKED || user.getStatus() == UserStatus.SUSPENDED) {
+            throw new AccountDisabledException("Your account is currently " + user.getStatus());
+        }
+
+        OtpChannel channel = request.getChannel();
+        String target = otpService.normalizeAndValidateTarget(channel, request.getTarget());
+
+        // 1. Verify OTP first (REQUIRES_NEW so attempt count persists)
+        otpService.verifyOtp(channel, target, OtpPurpose.ADD_CONTACT, request.getOtp());
+
+        // 2. Check uniqueness and attach contact
+        if (channel == OtpChannel.EMAIL) {
+            if (!target.equalsIgnoreCase(user.getEmail()) && userDao.existsByEmail(target)) {
+                throw new DuplicateEmailException("Another account already uses this email.");
+            }
+            user.setEmail(target);
+            user.setEmailVerified(true);
+        } else {
+            if (!target.equals(user.getMobileNumber()) && userDao.existsByMobileNumber(target)) {
+                throw new DuplicateMobileNumberException("Another account already uses this mobile number.");
+            }
+            user.setMobileNumber(target);
+            user.setMobileVerified(true);
+        }
+
+        User updatedUser = userDao.saveAndFlush(user);
+        logger.info("Verified and attached {} for userId={}", channel, userId);
+        return toUserResponse(updatedUser);
+    }
+
     private UserResponse toUserResponse(User user) {
         UserResponse userResponse = new UserResponse();
         userResponse.setUserId(user.getUserId());
@@ -126,6 +166,11 @@ public class AuthServiceImplementation implements AuthService {
         userResponse.setLastName(user.getLastName());
         userResponse.setEmail(user.getEmail());
         userResponse.setMobileNumber(user.getMobileNumber());
+        userResponse.setEmailVerified(user.isEmailVerified());
+        userResponse.setMobileVerified(user.isMobileVerified());
+        userResponse.setBio(user.getBio());
+        userResponse.setHomeHub(user.getHomeHub());
+        userResponse.setAvatarUrl(user.getAvatarUrl());
         userResponse.setRole(user.getRole());
         userResponse.setStatus(user.getStatus());
         userResponse.setCreatedAt(user.getCreatedAt());
