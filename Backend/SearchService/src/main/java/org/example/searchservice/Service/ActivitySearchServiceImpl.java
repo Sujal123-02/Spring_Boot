@@ -80,6 +80,14 @@ public class ActivitySearchServiceImpl implements ActivitySearchService {
         return response;
     }
 
+    private boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
+    }
+
+    private boolean containsIgnoreCase(String source, String needle) {
+        return source != null && source.toLowerCase().contains(needle.toLowerCase());
+    }
+
     @Override
     public List<ActivitySearchResponse> searchActivities(
             ActivitySearchRequest request) {
@@ -93,40 +101,41 @@ public class ActivitySearchServiceImpl implements ActivitySearchService {
 
         log.info("Total activities retrieved: {}", activities.size());
 
+        String keyword = hasText(request.getKeyword()) ? request.getKeyword().trim() : null;
+        String categoryName = hasText(request.getCategoryName()) ? request.getCategoryName().trim() : null;
+        String city = hasText(request.getCity()) ? request.getCity().trim() : null;
+
         List<ActivitySearchResponse> results = activities.stream()
 
-                .filter(activity -> request.getKeyword() == null ||
-                        activity.getTitle().toLowerCase()
-                                .contains(request.getKeyword().toLowerCase()) ||
-                        activity.getDescription().toLowerCase()
-                                .contains(request.getKeyword().toLowerCase()))
+                .filter(activity -> keyword == null ||
+                        containsIgnoreCase(activity.getTitle(), keyword) ||
+                        containsIgnoreCase(activity.getDescription(), keyword))
 
-                .filter(activity -> request.getCategoryName() == null ||
-                        activity.getCategoryName()
-                                .equalsIgnoreCase(request.getCategoryName()))
+                .filter(activity -> categoryName == null ||
+                        (activity.getCategoryName() != null &&
+                                activity.getCategoryName().equalsIgnoreCase(categoryName)))
 
-                .filter(activity -> request.getCity() == null ||
-                        activity.getCity()
-                                .equalsIgnoreCase(request.getCity()))
+                .filter(activity -> city == null ||
+                        (activity.getCity() != null &&
+                                activity.getCity().equalsIgnoreCase(city)))
 
                 .filter(activity -> request.getMinPrice() == null ||
-                        activity.getPrice()
-                                .compareTo(request.getMinPrice()) >= 0)
+                        (activity.getPrice() != null &&
+                                activity.getPrice().compareTo(request.getMinPrice()) >= 0))
 
                 .filter(activity -> request.getMaxPrice() == null ||
-                        activity.getPrice()
-                                .compareTo(request.getMaxPrice()) <= 0)
+                        (activity.getPrice() != null &&
+                                activity.getPrice().compareTo(request.getMaxPrice()) <= 0))
 
                 .filter(activity -> request.getStartTime() == null ||
-                        !activity.getStartTime()
-                                .isBefore(request.getStartTime()))
+                        (activity.getStartTime() != null &&
+                                !activity.getStartTime().isBefore(request.getStartTime())))
 
                 .filter(activity -> request.getOrganizerId() == null ||
-                        activity.getOrganizerId()
-                                .equals(request.getOrganizerId()))
+                        request.getOrganizerId().equals(activity.getOrganizerId()))
 
                 .filter(activity -> !Boolean.TRUE.equals(request.getAvailableOnly()) ||
-                        activity.getAvailableSeats() > 0)
+                        (activity.getAvailableSeats() != null && activity.getAvailableSeats() > 0))
 
                 .map(this::convertToResponse)
                 .toList();
