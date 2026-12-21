@@ -13,6 +13,7 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -28,6 +29,7 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class Booking {
 
     @Id
@@ -48,6 +50,7 @@ public class Booking {
 
     @NotNull(message = "Booking status is required")
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     @Column(name = "booking_status")
     private BookingStatus bookingStatus = BookingStatus.PENDING;
 

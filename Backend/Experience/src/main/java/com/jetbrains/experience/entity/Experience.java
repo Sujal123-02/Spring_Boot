@@ -3,7 +3,6 @@ package com.jetbrains.experience.entity;
 import com.jetbrains.experience.enums.ApprovalStatus;
 import com.jetbrains.experience.enums.ExperienceStatus;
 import com.jetbrains.experience.enums.Visibility;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,20 +12,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -35,6 +28,7 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class Experience {
 
     @Id
@@ -51,6 +45,10 @@ public class Experience {
     @JoinColumn(name = "category_id")
     private Category category;
 
+    @NotNull(message = "Venue ID is mandatory")
+    @Column(name = "venue_id")
+    private UUID venueId;
+
     @NotBlank(message = "Title cannot be blank")
     @Column(name = "title")
     private String title;
@@ -63,16 +61,19 @@ public class Experience {
 
     @NotNull(message = "Visibility is required")
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     @Column(name = "visibility")
     private Visibility visibility = Visibility.PUBLIC;
 
     @NotNull(message = "Approval status is required")
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     @Column(name = "approval_status")
     private ApprovalStatus approvalStatus = ApprovalStatus.PENDING;
 
     @NotNull(message = "Experience status is required")
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     @Column(name = "status")
     private ExperienceStatus status = ExperienceStatus.DRAFT;
 
@@ -83,7 +84,4 @@ public class Experience {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private Instant updatedAt;
-
-    @OneToMany(mappedBy = "experience", cascade = CascadeType.ALL)
-    private List<ExperienceSession> sessions = new ArrayList<>();
 }
