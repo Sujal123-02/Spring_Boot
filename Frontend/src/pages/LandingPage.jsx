@@ -157,19 +157,6 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
       {/* SECTION 1: WARM PRINT-EDITORIAL HERO (#F7E7C8) + FULL-BLEED MARQUEE   */}
       {/* ===================================================================== */}
       <section className="relative bg-[#F7E7C8] border-b border-[#1A1816]/10 min-h-[calc(100svh-68px)] flex flex-col justify-between pt-4 md:pt-6 pb-5 overflow-hidden">
-        {/* Warm Orange Ambient Sunset Lighting (Landing Test) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-28 -right-24 w-[560px] h-[560px] rounded-full bg-[#F97316]/35 blur-[120px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/4 -left-28 w-[440px] h-[440px] rounded-full bg-[#FB923C]/30 blur-[110px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2 w-[520px] h-[240px] rounded-full bg-[#F97316]/20 blur-[100px]"
-        />
         <div className="relative z-10 w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12">
           {/* Top Half: Wide 7 / 5 12-Col Split */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
@@ -210,10 +197,10 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                 type="button"
                 wrapperClassName="w-full max-w-[390px]"
                 onClick={() => onViewChange?.('discover')}
-                className="group relative w-full h-[68px] lg:h-[74px] rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white flex items-center justify-between pl-8 pr-2.5 transition-colors transition-shadow duration-200 cursor-pointer shadow-[0_14px_38px_-6px_rgba(249,115,22,0.45)] hover:shadow-[0_18px_44px_-4px_rgba(249,115,22,0.65)]"
+                className="group relative w-full h-[68px] lg:h-[74px] rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white flex items-center justify-between pl-8 pr-2.5 transition-colors duration-200 cursor-pointer"
               >
                 <span className="text-[18px] font-semibold">Explore this weekend</span>
-                <span className="w-[52px] h-[52px] lg:w-[56px] lg:h-[56px] rounded-full bg-[#F97316] text-white flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(249,115,22,0.55)]">
+                <span className="w-[52px] h-[52px] lg:w-[56px] lg:h-[56px] rounded-full bg-[#F7E7C8] text-[#1A1816] flex items-center justify-center shrink-0">
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform duration-200" />
                 </span>
               </MagneticButton>
@@ -257,22 +244,22 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs sm:text-sm font-bold text-[#1A1816]">
               <span className="inline-flex items-center gap-2">
-                <Compass className="w-4 h-4 text-[#F97316]" />
+                <Compass className="w-4 h-4 text-[#5C564E]" />
                 Pune &amp; Mumbai
               </span>
               <span className="text-[#1A1816]/20 hidden sm:inline">•</span>
               <span className="inline-flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#F97316]" />
+                <Users className="w-4 h-4 text-[#5C564E]" />
                 Small Groups (8–14)
               </span>
               <span className="text-[#1A1816]/20 hidden sm:inline">•</span>
               <span className="inline-flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#F97316]" />
+                <ShieldCheck className="w-4 h-4 text-[#5C564E]" />
                 Vetted Local Hosts
               </span>
               <span className="text-[#1A1816]/20 hidden sm:inline">•</span>
               <span className="inline-flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#F97316]" />
+                <CheckCircle2 className="w-4 h-4 text-[#5C564E]" />
                 Zero-Scalp Fair Pricing
               </span>
             </div>
@@ -383,16 +370,12 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                 </div>
               </motion.div>
 
-              {/* Card 03: Warm Sand Card (#F7E7C8) with Orange Glow */}
+              {/* Card 03: Warm Sand Card (#F7E7C8) */}
               <motion.div
                 {...MASK_REVEAL}
                 transition={{ duration: 0.65, delay: 0.16, ease: EASE_OUT_EXPO }}
-                className="relative overflow-hidden bg-[#F7E7C8] rounded-[28px] p-7 lg:p-8 flex-1 flex flex-col justify-between gap-6 hover:-translate-y-1 transition-transform duration-300 shadow-[0_12px_36px_-12px_rgba(249,115,22,0.28)]"
+                className="bg-[#F7E7C8] rounded-[28px] p-7 lg:p-8 flex-1 flex flex-col justify-between gap-6 hover:-translate-y-1 transition-transform duration-300"
               >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-12 -right-12 w-48 h-48 rounded-full bg-[#F97316]/25 blur-[60px]"
-                />
                 <div className="space-y-2.5">
                   <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E]">
                     03 / Guaranteed Formats
@@ -471,28 +454,18 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
           <motion.div
             {...MASK_REVEAL}
             transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
-            className="relative rounded-[32px] bg-[#1A1816] text-[#FAF9F6] px-7 sm:px-12 py-12 md:py-16 overflow-hidden shadow-[0_24px_60px_-16px_rgba(249,115,22,0.35)]"
+            className="relative rounded-[32px] bg-[#1A1816] text-[#FAF9F6] px-7 sm:px-12 py-12 md:py-16 overflow-hidden"
           >
-            {/* Glowing Orange Studio Lighting */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -right-16 w-[440px] h-[440px] rounded-full bg-[#F97316]/35 blur-[110px]"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-24 left-1/4 w-[380px] h-[380px] rounded-full bg-[#FB923C]/25 blur-[100px]"
-            />
-
             <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
               <div className="lg:col-span-7 space-y-4">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F97316]/15 border border-[#F97316]/40 text-[11px] font-bold uppercase tracking-[0.14em] text-[#FB923C]">
-                  <Flame className="w-3.5 h-3.5 text-[#F97316]" />
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-bold uppercase tracking-[0.14em] text-[#E7D3B8]">
+                  <Flame className="w-3.5 h-3.5 text-[#0891B2]" />
                   <span>Break the Weekday Loop</span>
                 </div>
 
                 <h2 className="font-hero-display text-3xl sm:text-5xl lg:text-[54px] text-white leading-[1.03]">
                   Your best stories won&apos;t happen in a{' '}
-                  <span className="text-[#FB923C]">group chat.</span>
+                  <span className="text-[#0891B2]">group chat.</span>
                 </h2>
 
                 <p className="text-sm sm:text-base text-[#C4BDB3] max-w-xl leading-relaxed">
@@ -512,7 +485,7 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true, amount: 0.3 }}
                     transition={{ duration: 0.45, delay: i * 0.08, ease: EASE_OUT_EXPO }}
-                    className="rounded-2xl bg-white/[0.06] border border-white/10 hover:border-[#F97316]/50 px-5 py-3.5 transition-colors duration-200"
+                    className="rounded-2xl bg-white/[0.06] border border-white/10 hover:border-[#0891B2]/50 px-5 py-3.5 transition-colors duration-200"
                   >
                     <p className="text-sm font-bold text-white">{item.title}</p>
                     <p className="text-xs text-[#C4BDB3] mt-0.5">{item.sub}</p>
@@ -523,7 +496,7 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
                   <MagneticButton
                     type="button"
                     onClick={() => onViewChange?.('discover')}
-                    className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-sm font-bold transition-colors duration-200 cursor-pointer shadow-[0_12px_32px_-4px_rgba(249,115,22,0.55)]"
+                    className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-[#FAF9F6] hover:bg-[#F7E7C8] text-[#1A1816] text-sm font-bold transition-colors duration-200 cursor-pointer"
                   >
                     <span>Claim your Saturday</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-150" />
@@ -538,12 +511,7 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
       {/* ===================================================================== */}
       {/* SECTION 5: FOUNDING HOSTS SPOTLIGHT (#1A1816 Warm Charcoal)           */}
       {/* ===================================================================== */}
-      <section className="relative bg-[#1A1816] text-[#FAF9F6] py-14 md:py-20 overflow-hidden">
-        {/* Warm Orange Ambient Lighting on Dark Charcoal */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-[720px] h-[360px] rounded-full bg-[#F97316]/30 blur-[130px]"
-        />
+      <section className="bg-[#1A1816] text-[#FAF9F6] py-14 md:py-20 overflow-hidden">
         <div className="relative z-10 w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
@@ -562,10 +530,10 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
             <button
               type="button"
               onClick={() => onViewChange?.('create-experience')}
-              className="self-start lg:self-auto inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-xs sm:text-sm font-bold transition-all duration-200 group shrink-0 shadow-[0_10px_30px_-4px_rgba(249,115,22,0.5)]"
+              className="self-start lg:self-auto inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#FAF9F6] hover:bg-[#F7E7C8] text-[#1A1816] text-xs sm:text-sm font-bold transition-colors duration-200 group shrink-0"
             >
               <span>Become a Founding Host</span>
-              <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-0.5 transition-transform duration-150" />
+              <ArrowRight className="w-4 h-4 text-[#1A1816] group-hover:translate-x-0.5 transition-transform duration-150" />
             </button>
           </div>
 
@@ -627,13 +595,8 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
           <motion.div
             {...MASK_REVEAL}
             transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
-            className="bg-[#00A8C6] rounded-[32px] px-7 sm:px-12 py-14 md:py-20 relative overflow-hidden shadow-[0_24px_60px_-16px_rgba(249,115,22,0.3)]"
+            className="bg-[#00A8C6] rounded-[32px] px-7 sm:px-12 py-14 md:py-20 relative overflow-hidden"
           >
-            {/* Warm Orange Corner Glow on Aqua Banner */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-20 -left-20 w-[380px] h-[380px] rounded-full bg-[#F97316]/35 blur-[100px]"
-            />
             {/* Sculptural Oversized W Wave Ribbon SVG */}
             <svg
               aria-hidden="true"
