@@ -79,9 +79,9 @@ export const OrganizerDashboardPage = ({
             const isChecked = checkIn?.attendanceStatus === 'CHECKED_IN';
             const timeLabel = checkIn?.checkInTime
               ? new Date(checkIn.checkInTime).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit'
-                })
+                hour: '2-digit',
+                minute: '2-digit'
+              })
               : null;
             return {
               id: b.bookingId,
@@ -288,11 +288,10 @@ export const OrganizerDashboardPage = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative px-4 sm:px-5 py-3.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors duration-150 inline-flex items-center gap-2 ${
-                    isActive
-                      ? 'text-[#1A1816]'
-                      : 'text-[#5C564E] hover:text-[#1A1816]'
-                  }`}
+                  className={`relative px-4 sm:px-5 py-3.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors duration-150 inline-flex items-center gap-2 ${isActive
+                    ? 'text-[#1A1816]'
+                    : 'text-[#5C564E] hover:text-[#1A1816]'
+                    }`}
                 >
                   {isActive && (
                     <span className="w-1.5 h-1.5 rounded-full bg-[#0891B2] shrink-0" />
@@ -300,11 +299,10 @@ export const OrganizerDashboardPage = ({
                   <span>{tab.label}</span>
                   {tab.badge && (
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
-                        isActive
-                          ? 'bg-[#1A1816] text-white'
-                          : 'bg-[#1A1816]/10 text-[#1A1816]'
-                      }`}
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${isActive
+                        ? 'bg-[#1A1816] text-white'
+                        : 'bg-[#1A1816]/10 text-[#1A1816]'
+                        }`}
                     >
                       {tab.badge}
                     </span>
@@ -639,11 +637,10 @@ export const OrganizerDashboardPage = ({
                               {sess.title}
                             </span>
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                                isFull
-                                  ? 'bg-[#1A1816] text-white'
-                                  : 'bg-[#F7E7C8] text-[#1A1816]'
-                              }`}
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isFull
+                                ? 'bg-[#1A1816] text-white'
+                                : 'bg-[#F7E7C8] text-[#1A1816]'
+                                }`}
                             >
                               {isFull ? 'Sold Out' : `${remaining} spots open`}
                             </span>
@@ -669,9 +666,8 @@ export const OrganizerDashboardPage = ({
                           </div>
                           <div className="w-full h-2 rounded-full bg-[#F7E7C8] overflow-hidden">
                             <div
-                              className={`h-full rounded-full ${
-                                isFull ? 'bg-[#1A1816]' : 'bg-[#00A8C6]'
-                              }`}
+                              className={`h-full rounded-full ${isFull ? 'bg-[#1A1816]' : 'bg-[#00A8C6]'
+                                }`}
                               style={{ width: `${fillPct}%` }}
                             />
                           </div>
@@ -750,33 +746,30 @@ export const OrganizerDashboardPage = ({
                   <button
                     type="button"
                     onClick={() => setStatusFilter('all')}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
-                      statusFilter === 'all'
-                        ? 'bg-[#1A1816] text-white'
-                        : 'text-[#5C564E] hover:text-[#1A1816]'
-                    }`}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${statusFilter === 'all'
+                      ? 'bg-[#1A1816] text-white'
+                      : 'text-[#5C564E] hover:text-[#1A1816]'
+                      }`}
                   >
                     All ({attendees.length})
                   </button>
                   <button
                     type="button"
                     onClick={() => setStatusFilter('checked_in')}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
-                      statusFilter === 'checked_in'
-                        ? 'bg-[#00A8C6] text-white'
-                        : 'text-[#5C564E] hover:text-[#1A1816]'
-                    }`}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${statusFilter === 'checked_in'
+                      ? 'bg-[#00A8C6] text-white'
+                      : 'text-[#5C564E] hover:text-[#1A1816]'
+                      }`}
                   >
                     Checked In ({checkedCount})
                   </button>
                   <button
                     type="button"
                     onClick={() => setStatusFilter('awaiting')}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
-                      statusFilter === 'awaiting'
-                        ? 'bg-[#F7E7C8] text-[#1A1816]'
-                        : 'text-[#5C564E] hover:text-[#1A1816]'
-                    }`}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${statusFilter === 'awaiting'
+                      ? 'bg-[#F7E7C8] text-[#1A1816]'
+                      : 'text-[#5C564E] hover:text-[#1A1816]'
+                      }`}
                   >
                     Awaiting ({awaitingCount})
                   </button>
@@ -881,11 +874,10 @@ export const OrganizerDashboardPage = ({
                           <button
                             type="button"
                             onClick={() => toggleCheckIn(att.id)}
-                            className={`px-4 py-2 rounded-full text-xs font-bold transition-colors ${
-                              att.checkedIn
-                                ? 'bg-[#EFECE6] text-[#5C564E] hover:text-[#1A1816]'
-                                : 'bg-[#1A1816] hover:bg-[#2C2825] text-white'
-                            }`}
+                            className={`px-4 py-2 rounded-full text-xs font-bold transition-colors ${att.checkedIn
+                              ? 'bg-[#EFECE6] text-[#5C564E] hover:text-[#1A1816]'
+                              : 'bg-[#1A1816] hover:bg-[#2C2825] text-white'
+                              }`}
                           >
                             {att.checkedIn ? 'Undo' : 'Check In'}
                           </button>
@@ -965,11 +957,10 @@ export const OrganizerDashboardPage = ({
                           key={c}
                           type="button"
                           onClick={() => setPollForm({ ...pollForm, city: c })}
-                          className={`flex-1 py-2.5 rounded-full font-bold transition-colors cursor-pointer ${
-                            pollForm.city === c
-                              ? 'bg-[#1A1816] text-white'
-                              : 'bg-[#EFECE6] text-[#1A1816]'
-                          }`}
+                          className={`flex-1 py-2.5 rounded-full font-bold transition-colors cursor-pointer ${pollForm.city === c
+                            ? 'bg-[#1A1816] text-white'
+                            : 'bg-[#EFECE6] text-[#1A1816]'
+                            }`}
                         >
                           {c}
                         </button>

@@ -12,6 +12,7 @@ export const Navbar = ({
   onViewChange,
   onOpenAuth,
   currentUser,
+  activeMode = 'host',
   onSwitchToHost,
   onBrowseAsGuest,
   onLogout
@@ -20,7 +21,8 @@ export const Navbar = ({
   const [isScrolled, setIsScrolled] = useState(false);
   const menuRef = useRef(null);
 
-  const isHost = currentUser?.role === 'HOST';
+  const isHostAccount = currentUser?.role === 'HOST';
+  const isHost = isHostAccount && activeMode === 'host';
 
   const navTabs = !currentUser
     ? [
@@ -30,7 +32,7 @@ export const Navbar = ({
       ]
     : isHost
       ? [
-          { id: 'dashboard', label: 'Organizer Hub' },
+          { id: 'dashboard', label: 'Host Studio' },
           { id: 'create-experience', label: 'Create Experience' },
           { id: 'manage-sessions', label: 'Manage Sessions' }
         ]
@@ -235,7 +237,7 @@ export const Navbar = ({
                           className="lg:hidden w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#1A1816] hover:bg-[#F7E7C8]/60 flex items-center gap-2.5 transition-colors cursor-pointer"
                         >
                           <LayoutDashboard className="w-3.5 h-3.5 text-[#00A8C6]" />
-                          Organizer Hub
+                          Host Studio
                         </button>
                         <button
                           type="button"
@@ -243,7 +245,7 @@ export const Navbar = ({
                           className="w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#1A1816] hover:bg-[#F7E7C8]/60 flex items-center gap-2.5 transition-colors cursor-pointer"
                         >
                           <User className="w-3.5 h-3.5 text-[#00A8C6]" />
-                          Public Host Profile
+                          Host Profile
                         </button>
                         <button
                           type="button"
@@ -254,7 +256,7 @@ export const Navbar = ({
                           className="w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#1A1816] hover:bg-[#F7E7C8]/60 flex items-center gap-2.5 transition-colors cursor-pointer"
                         >
                           <Compass className="w-3.5 h-3.5 text-[#00A8C6]" />
-                          Browse as Guest (Discover)
+                          Switch to Guest Mode
                         </button>
                       </div>
                     ) : (
@@ -291,6 +293,19 @@ export const Navbar = ({
                           <User className="w-3.5 h-3.5 text-[#00A8C6]" />
                           My Profile
                         </button>
+                        {isHostAccount && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMenuOpen(false);
+                              onSwitchToHost?.();
+                            }}
+                            className="w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#007B91] bg-[#00A8C6]/10 hover:bg-[#00A8C6]/15 flex items-center gap-2.5 transition-colors cursor-pointer"
+                          >
+                            <LayoutDashboard className="w-3.5 h-3.5 text-[#00A8C6]" />
+                            Switch to Host Mode
+                          </button>
+                        )}
                       </div>
                     )}
 

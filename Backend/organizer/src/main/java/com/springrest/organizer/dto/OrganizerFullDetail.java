@@ -17,6 +17,10 @@ public class OrganizerFullDetail {
     private UserDto userDto;
     private String organizerName;
     private String description;
+    private String city;
+    private String logoUrl;
+    private String instagramHandle;
+    private String websiteUrl;
     private VerificationStatus verificationStatus;
     private OrganizerStatus organizerStatus;
     private Instant createdAt;

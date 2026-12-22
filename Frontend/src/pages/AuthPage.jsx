@@ -271,16 +271,15 @@ export const AuthPage = ({
     }
   };
 
-  const handleDemoLogin = () => {
-    const demoUser = loginAsDemo('USER');
+  const handleDemoLogin = (demoRole = 'USER') => {
+    const demoUser = loginAsDemo(demoRole);
     onLoginSuccess?.(demoUser);
   };
 
   const inputClass = (hasErr) =>
-    `w-full bg-white border rounded-2xl px-4 py-3.5 text-sm text-[#1A1816] font-medium focus:outline-none transition-colors placeholder:text-[#5C564E]/60 ${
-      hasErr
-        ? 'border-[#C53030] bg-[#FFF5F5]'
-        : 'border-[#1A1816]/12 focus:border-[#1A1816]'
+    `w-full bg-white border rounded-2xl px-4 py-3.5 text-sm text-[#1A1816] font-medium focus:outline-none transition-colors placeholder:text-[#5C564E]/60 ${hasErr
+      ? 'border-[#C53030] bg-[#FFF5F5]'
+      : 'border-[#1A1816]/12 focus:border-[#1A1816]'
     }`;
   const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-[#5C564E] mb-1.5';
 
@@ -293,9 +292,8 @@ export const AuthPage = ({
 
   const subtitleText =
     step === 'otp'
-      ? `Enter the 6-digit code sent to ${
-          authMethod === 'phone' ? `+91 ${phone}` : email.trim()
-        }.`
+      ? `Enter the 6-digit code sent to ${authMethod === 'phone' ? `+91 ${phone}` : email.trim()
+      }.`
       : isSignup
         ? 'Join small-group Saturday & Sunday gatherings across Pune & Mumbai.'
         : 'Sign in to discover gatherings and access your passes.';
@@ -342,9 +340,8 @@ export const AuthPage = ({
           >
             <svg
               viewBox="0 0 64 64"
-              className={`w-16 h-16 ${
-                prefersReducedMotion ? '' : 'animate-[spin_18s_linear_infinite]'
-              }`}
+              className={`w-16 h-16 ${prefersReducedMotion ? '' : 'animate-[spin_18s_linear_infinite]'
+                }`}
               aria-hidden="true"
             >
               <defs>
@@ -368,9 +365,8 @@ export const AuthPage = ({
             {/* Center Compass Needle */}
             <svg
               viewBox="0 0 24 24"
-              className={`w-5 h-5 absolute transition-transform duration-500 ease-out ${
-                isSignup ? 'rotate-180' : 'rotate-0'
-              }`}
+              className={`w-5 h-5 absolute transition-transform duration-500 ease-out ${isSignup ? 'rotate-180' : 'rotate-0'
+                }`}
               aria-hidden="true"
             >
               <polygon points="12,3 15,12 12,10.5 9,12" fill="#00A8C6" />
@@ -525,9 +521,8 @@ export const AuthPage = ({
           >
             <span
               aria-hidden="true"
-              className={`absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-6px)] rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-                isSignup ? 'translate-x-full bg-[#00A8C6]' : 'translate-x-0 bg-[#1A1816]'
-              }`}
+              className={`absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-6px)] rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${isSignup ? 'translate-x-full bg-[#00A8C6]' : 'translate-x-0 bg-[#1A1816]'
+                }`}
             />
 
             <span
@@ -536,7 +531,7 @@ export const AuthPage = ({
             >
               <svg
                 viewBox="0 0 24 24"
-                className={`w-3.5 h-3.5 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                className={`w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
                   isSignup ? 'rotate-[135deg]' : 'rotate-[-45deg]'
                 }`}
               >
@@ -551,9 +546,8 @@ export const AuthPage = ({
               role="tab"
               aria-selected={!isSignup}
               onClick={() => handleModeSwitch('signin')}
-              className={`relative z-10 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold text-center transition-colors duration-200 cursor-pointer ${
-                !isSignup ? 'text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
-              }`}
+              className={`relative z-10 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold text-center transition-colors duration-200 cursor-pointer ${!isSignup ? 'text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
+                }`}
             >
               Sign In
             </button>
@@ -563,9 +557,8 @@ export const AuthPage = ({
               role="tab"
               aria-selected={isSignup}
               onClick={() => handleModeSwitch('signup')}
-              className={`relative z-10 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold text-center transition-colors duration-200 cursor-pointer ${
-                isSignup ? 'text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
-              }`}
+              className={`relative z-10 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold text-center transition-colors duration-200 cursor-pointer ${isSignup ? 'text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
+                }`}
             >
               Create Account
             </button>
@@ -687,7 +680,7 @@ export const AuthPage = ({
                       <input
                         type="text"
                         autoFocus
-                        placeholder="Parth"
+                        placeholder="First name"
                         value={firstName}
                         onChange={(e) => {
                           setFirstName(e.target.value);
@@ -709,7 +702,7 @@ export const AuthPage = ({
                       <label className={labelClass}>Last Name</label>
                       <input
                         type="text"
-                        placeholder="Deshmukh"
+                        placeholder="Last name"
                         value={lastName}
                         onChange={(e) => {
                           setLastName(e.target.value);
@@ -733,11 +726,10 @@ export const AuthPage = ({
                   <div>
                     <label className={labelClass}>Mobile Number</label>
                     <div
-                      className={`flex items-center rounded-2xl border bg-white overflow-hidden transition-colors ${
-                        errors.phone
-                          ? 'border-[#C53030] bg-[#FFF5F5]'
-                          : 'border-[#1A1816]/12 focus-within:border-[#1A1816]'
-                      }`}
+                      className={`flex items-center rounded-2xl border bg-white overflow-hidden transition-colors ${errors.phone
+                        ? 'border-[#C53030] bg-[#FFF5F5]'
+                        : 'border-[#1A1816]/12 focus-within:border-[#1A1816]'
+                        }`}
                     >
                       <span className="px-4 py-3.5 bg-[#EFECE6]/70 border-r border-[#1A1816]/12 text-sm font-bold text-[#1A1816] select-none">
                         +91
@@ -747,7 +739,7 @@ export const AuthPage = ({
                         inputMode="numeric"
                         maxLength={10}
                         autoFocus={!isSignup}
-                        placeholder="9822144021"
+                        placeholder="10-digit mobile number"
                         value={phone}
                         onChange={(e) => {
                           const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
@@ -774,7 +766,7 @@ export const AuthPage = ({
                     <input
                       type="email"
                       autoFocus={!isSignup}
-                      placeholder="you@example.com"
+                      placeholder="Email address"
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);
@@ -798,11 +790,10 @@ export const AuthPage = ({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`group w-full py-4 px-6 rounded-full text-white font-semibold text-sm sm:text-base mt-2 flex items-center justify-center gap-2 transition-colors duration-200 disabled:opacity-60 cursor-pointer ${
-                    isSignup
-                      ? 'bg-[#00A8C6] hover:bg-[#0092AD]'
-                      : 'bg-[#1A1816] hover:bg-[#2C2825]'
-                  }`}
+                  className={`group w-full py-4 px-6 rounded-full text-white font-semibold text-sm sm:text-base mt-2 flex items-center justify-center gap-2 transition-colors duration-200 disabled:opacity-60 cursor-pointer ${isSignup
+                    ? 'bg-[#00A8C6] hover:bg-[#0092AD]'
+                    : 'bg-[#1A1816] hover:bg-[#2C2825]'
+                    }`}
                 >
                   <span>{isSubmitting ? 'Sending code...' : 'Continue'}</span>
                   <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
@@ -883,11 +874,10 @@ export const AuthPage = ({
                 <button
                   type="submit"
                   disabled={isSubmitting || isResending}
-                  className={`group w-full py-4 px-6 rounded-full text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors duration-200 disabled:opacity-60 cursor-pointer ${
-                    isSignup
-                      ? 'bg-[#00A8C6] hover:bg-[#0092AD]'
-                      : 'bg-[#1A1816] hover:bg-[#2C2825]'
-                  }`}
+                  className={`group w-full py-4 px-6 rounded-full text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors duration-200 disabled:opacity-60 cursor-pointer ${isSignup
+                    ? 'bg-[#00A8C6] hover:bg-[#0092AD]'
+                    : 'bg-[#1A1816] hover:bg-[#2C2825]'
+                    }`}
                 >
                   <span>
                     {isSubmitting
@@ -932,13 +922,22 @@ export const AuthPage = ({
           {/* Subtle Demo Access */}
           <div className="border-t border-[#1A1816]/10 mt-6 pt-5 flex items-center justify-between gap-3">
             <span className="text-xs text-[#5C564E]">Quick preview:</span>
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              className="px-3.5 py-1.5 rounded-full border border-[#1A1816]/15 hover:border-[#1A1816]/35 text-xs font-medium text-[#5C564E] hover:text-[#1A1816] transition-colors cursor-pointer"
-            >
-              Demo Guest
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('USER')}
+                className="px-3.5 py-1.5 rounded-full border border-[#1A1816]/15 hover:border-[#1A1816]/35 text-xs font-medium text-[#5C564E] hover:text-[#1A1816] transition-colors cursor-pointer"
+              >
+                Demo Guest
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('HOST')}
+                className="px-3.5 py-1.5 rounded-full border border-[#00A8C6]/35 hover:border-[#00A8C6] text-xs font-medium text-[#007B91] hover:text-[#00A8C6] transition-colors cursor-pointer"
+              >
+                Demo Host
+              </button>
+            </div>
           </div>
         </div>
 

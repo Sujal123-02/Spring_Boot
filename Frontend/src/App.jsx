@@ -11,6 +11,8 @@ import { ManageSessionsPage } from './pages/ManageSessionsPage';
 import { AuthPage } from './pages/AuthPage';
 import { MyPassesPage } from './pages/MyPassesPage';
 import { ProfileSettingsPage } from './pages/ProfileSettingsPage';
+import { HostProfile } from './pages/HostProfile';
+import { HostSignupPage } from './pages/HostSignupPage';
 import { CommunityPage } from './pages/CommunityPage';
 import { ClubDetailPage } from './pages/ClubDetailPage';
 import { EXPERIENCES } from './data/mockData';
@@ -22,7 +24,7 @@ import { useAuth } from './context/AuthContext';
 import { loadLiveExperiences } from './lib/backendSync';
 
 const HOST_ONLY_VIEWS = ['dashboard', 'create-experience', 'manage-sessions'];
-const AUTH_REQUIRED_VIEWS = [...HOST_ONLY_VIEWS, 'passes', 'profile'];
+const AUTH_REQUIRED_VIEWS = [...HOST_ONLY_VIEWS, 'passes', 'profile', 'host-signup', 'host-status'];
 
 const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
   const path = (pathname || '/').replace(/\/+$/, '') || '/';
@@ -50,6 +52,8 @@ const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
     return { view: 'passes', tab: resolvedPassesTab, exp: null };
   }
   if (path === '/profile') return { view: 'profile', exp: null };
+  if (path === '/host-signup') return { view: 'host-signup', exp: null };
+  if (path === '/host-status') return { view: 'host-status', exp: null };
   if (path === '/organizer') return { view: 'dashboard', exp: null };
   if (path === '/host') return { view: 'create-experience', exp: null };
   if (path === '/sessions') return { view: 'manage-sessions', exp: null };
@@ -85,6 +89,10 @@ const getPathForView = (
         : '/my-passes';
     case 'profile':
       return '/profile';
+    case 'host-signup':
+      return '/host-signup';
+    case 'host-status':
+      return '/host-status';
     case 'dashboard':
       return '/organizer';
     case 'create-experience':
@@ -135,8 +143,26 @@ export function App() {
   const [discoverCategory, setDiscoverCategory] = useState(initialRoute.category || 'all');
   const [selectedClubSlug, setSelectedClubSlug] = useState(initialRoute.clubSlug || null);
   const [passesInitialTab, setPassesInitialTab] = useState(initialRoute.tab || 'upcoming');
+  const [hostProfileInitialTab, setHostProfileInitialTab] = useState('studio');
   const [dashboardInitialTab, setDashboardInitialTab] = useState('overview');
   const [toastMessage, setToastMessage] = useState(null);
+
+  const isHostAccount = currentUser?.role === 'HOST';
+  const [activeMode, setActiveMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = window.localStorage.getItem('weekend_active_mode');
+      if (saved === 'host' || saved === 'guest') return saved;
+    }
+    return 'host';
+  });
+  const effectiveMode = isHostAccount ? activeMode : 'guest';
+
+  const persistMode = (mode) => {
+    setActiveMode(mode);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('weekend_active_mode', mode);
+    }
+  };
 
   useEffect(() => {
     if (isInitialHostRestricted) {
@@ -224,6 +250,10 @@ export function App() {
       }
       if (next.view === 'passes') {
         setPassesInitialTab(next.tab || 'upcoming');
+        if (isHostAccount) persistMode('guest');
+      }
+      if (HOST_ONLY_VIEWS.includes(next.view) && isHostAccount) {
+        persistMode('host');
       }
       setCurrentView(next.view);
       if (next.exp) {
@@ -284,8 +314,12 @@ export function App() {
     if (view === 'community') {
       setSelectedClubSlug(null);
     }
+    if (HOST_ONLY_VIEWS.includes(view) && isHostAccount) {
+      persistMode('host');
+    }
     if (view === 'passes') {
       setPassesInitialTab(tab && ['upcoming', 'saved', 'past'].includes(tab) ? tab : 'upcoming');
+      if (isHostAccount) persistMode('guest');
     }
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -338,35 +372,53 @@ export function App() {
     );
     if (userData.role === 'HOST') {
       setPendingBooking(null);
+      persistMode('host');
       setDashboardInitialTab('overview');
       setCurrentView('dashboard');
     } else if (pendingBooking) {
+      persistMode('guest');
       setSelectedExperience(pendingBooking.exp);
       setSelectedSession(pendingBooking.session);
       setSelectedGuestCount(pendingBooking.count || 1);
       setPendingBooking(null);
       setCurrentView('booking');
     } else {
+      persistMode('guest');
       setCurrentView('discover');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSwitchToHostAccount = () => {
-    switchRole('HOST');
-    setDashboardInitialTab('overview');
-    setCurrentView('dashboard');
-    showToast('Switched to Host Account — welcome to Organizer Studio!');
+    if (!isHostAccount) {
+      switchRole('HOST');
+    }
+    persistMode('host');
+    if (currentView !== 'profile') {
+      setDashboardInitialTab('overview');
+      setCurrentView('dashboard');
+    }
+    showToast('Switched to Host Mode — welcome to Host Studio!');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBrowseAsGuest = () => {
-    setCurrentView('discover');
+    persistMode('guest');
+    if (HOST_ONLY_VIEWS.includes(currentView) || currentView === 'profile') {
+      setCurrentView(currentView === 'profile' ? 'profile' : 'discover');
+    } else {
+      setCurrentView('discover');
+    }
+    showToast('Switched to Guest Mode');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleLogout = () => {
     logoutUser();
+    setActiveMode('guest');
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem('weekend_active_mode');
+    }
     setAuthMode('signin');
     setAuthRole('USER');
     setCurrentView('auth');
@@ -500,14 +552,71 @@ export function App() {
           />
         );
       case 'profile':
-        return (
+        return effectiveMode === 'host' ? (
+          <HostProfile
+            experiences={experiences}
+            initialTab={hostProfileInitialTab}
+            onOpenStudio={() => {
+              persistMode('host');
+              navigateToView('dashboard', 'overview');
+            }}
+            onCreateExperience={() => navigateToView('create-experience')}
+            onSelectExperience={(exp) => {
+              setSelectedExperience(exp);
+              navigateToView('manage-sessions');
+            }}
+            onSwitchToGuest={() => {
+              persistMode('guest');
+              navigateToView('discover');
+              showToast('Switched to Guest Mode');
+            }}
+            onOpenPublicDiscover={() => {
+              persistMode('guest');
+              navigateToView('discover');
+            }}
+            onStartSignup={() => navigateToView('host-signup')}
+            onLogout={handleLogout}
+            showToast={showToast}
+          />
+        ) : (
           <ProfileSettingsPage
             experiences={experiences}
             onSelectExperience={handleSelectExperience}
+            onBecomeHost={() => navigateToView('host-signup')}
             onSwitchToHost={handleSwitchToHostAccount}
             onSwitchToGuest={handleBrowseAsGuest}
             onOpenPasses={(tab = 'upcoming') => navigateToView('passes', tab)}
             onOpenDiscover={() => navigateToView('discover')}
+            onLogout={handleLogout}
+            showToast={showToast}
+          />
+        );
+      case 'host-signup':
+        return (
+          <HostSignupPage
+            onBack={() => navigateToView('profile')}
+            onComplete={() => {
+              persistMode('host');
+              setHostProfileInitialTab('payouts');
+              navigateToView('profile');
+            }}
+            showToast={showToast}
+          />
+        );
+      case 'host-status':
+        return (
+          <HostProfile
+            experiences={experiences}
+            initialTab="payouts"
+            onOpenStudio={handleSwitchToHostAccount}
+            onCreateExperience={() => navigateToView('create-experience')}
+            onSelectExperience={(exp) => {
+              setSelectedExperience(exp);
+              navigateToView('manage-sessions');
+            }}
+            onSwitchToGuest={handleBrowseAsGuest}
+            onOpenPublicDiscover={() => navigateToView('discover')}
+            onStartSignup={() => navigateToView('host-signup')}
             onLogout={handleLogout}
             showToast={showToast}
           />
@@ -574,8 +683,10 @@ export function App() {
   };
 
   const isAuthView = currentView === 'auth';
+  const isHostSignupView = currentView === 'host-signup';
+  const hideChrome = isAuthView || isHostSignupView;
   const isLandingView = currentView === 'landing';
-  const isHostDashboardActive = currentView === 'dashboard' && currentUser?.role === 'HOST';
+  const isHostDashboardActive = currentView === 'dashboard' && effectiveMode === 'host';
   const hasSandHeader = isLandingView || isHostDashboardActive || currentView === 'community' || currentView === 'club-detail';
   const backdropVariant =
     currentView === 'create-experience' || currentView === 'manage-sessions'
@@ -607,13 +718,14 @@ export function App() {
         )}
       </AnimatePresence>
 
-      {/* Universal Top Navigation (Hidden on Dedicated Full-Screen Auth View) */}
-      {!isAuthView && (
+      {/* Universal Top Navigation (Hidden on Dedicated Auth & Host Onboarding Views) */}
+      {!hideChrome && (
         <Navbar
           currentView={currentView}
           onViewChange={(view) => navigateToView(view, 'overview')}
           onOpenAuth={openAuthView}
           currentUser={currentUser}
+          activeMode={effectiveMode}
           onSwitchToHost={handleSwitchToHostAccount}
           onBrowseAsGuest={handleBrowseAsGuest}
           onLogout={handleLogout}
@@ -623,7 +735,7 @@ export function App() {
       {/* Main Page Viewport — animated page transitions */}
       <main
         className={`flex-1 ${
-          isAuthView || isLandingView
+          hideChrome || isLandingView
             ? ''
             : currentView === 'detail' || currentView === 'booking'
               ? 'pb-0'
@@ -647,8 +759,8 @@ export function App() {
         </AnimatePresence>
       </main>
 
-      {/* Universal Footer (Hidden on Dedicated Full-Screen Auth View) */}
-      {!isAuthView && (
+      {/* Universal Footer (Hidden on Dedicated Auth & Host Onboarding Views) */}
+      {!hideChrome && (
         <Footer
           onViewChange={(view) => navigateToView(view, 'overview')}
           flushTop={

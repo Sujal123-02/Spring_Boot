@@ -172,9 +172,9 @@ export const AuthProvider = ({ children }) => {
       name?.trim() ||
       (email
         ? email
-            .split('@')[0]
-            .replace(/[._-]+/g, ' ')
-            .replace(/\b\w/g, (c) => c.toUpperCase())
+          .split('@')[0]
+          .replace(/[._-]+/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase())
         : 'Parth Deshmukh');
 
     const localUser = normalizeUser({
@@ -239,9 +239,9 @@ export const AuthProvider = ({ children }) => {
       fullName ||
       (channel === 'EMAIL' && target
         ? target
-            .split('@')[0]
-            .replace(/[._-]+/g, ' ')
-            .replace(/\b\w/g, (c) => c.toUpperCase())
+          .split('@')[0]
+          .replace(/[._-]+/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase())
         : 'Weekend Member');
 
     const localUser = normalizeUser({
@@ -312,9 +312,9 @@ export const AuthProvider = ({ children }) => {
     setUser((prev) =>
       prev
         ? normalizeUser({
-            ...prev,
-            role: normalizedRole
-          })
+          ...prev,
+          role: normalizedRole
+        })
         : null
     );
   };
@@ -325,15 +325,15 @@ export const AuthProvider = ({ children }) => {
     setUser((prev) =>
       prev
         ? normalizeUser({
-            ...prev,
-            isVerified: true,
-            verifiedSuffix: maskedToken
-          })
+          ...prev,
+          isVerified: true,
+          verifiedSuffix: maskedToken
+        })
         : normalizeUser({
-            ...DEFAULT_USER,
-            isVerified: true,
-            verifiedSuffix: maskedToken
-          })
+          ...DEFAULT_USER,
+          isVerified: true,
+          verifiedSuffix: maskedToken
+        })
     );
   };
 
@@ -441,7 +441,17 @@ export const AuthProvider = ({ children }) => {
     setAuthNotice('Your account has been deactivated.');
   };
 
-  const submitOrganizerOnboarding = async ({ organizerName, description, bankAccount, document }) => {
+  const submitOrganizerOnboarding = async ({
+    organizerName,
+    description,
+    city,
+    logoUrl,
+    instagramHandle,
+    websiteUrl,
+    bankAccount,
+    document,
+    documents
+  }) => {
     if (!user) throw new Error('Please sign in first.');
 
     if (organizerApiBase && isUuid(user.id)) {
@@ -449,7 +459,11 @@ export const AuthProvider = ({ children }) => {
         {
           userId: user.id,
           organizerName: organizerName.trim(),
-          description: description.trim()
+          description: description.trim(),
+          city: city?.trim() || null,
+          logoUrl: logoUrl?.trim() || null,
+          instagramHandle: instagramHandle?.trim() || null,
+          websiteUrl: websiteUrl?.trim() || null
         },
         user.token
       );
@@ -473,12 +487,18 @@ export const AuthProvider = ({ children }) => {
         );
       }
 
-      if (document?.storageKey) {
+      const docList = Array.isArray(documents)
+        ? documents.filter((d) => d?.storageKey)
+        : document?.storageKey
+          ? [document]
+          : [];
+
+      for (const doc of docList) {
         await organizerApi.addDocument(
           {
             organizerId,
-            documentType: document.documentType,
-            storageKey: document.storageKey.trim()
+            documentType: doc.documentType,
+            storageKey: doc.storageKey.trim()
           },
           user.token
         );
@@ -500,6 +520,20 @@ export const AuthProvider = ({ children }) => {
     });
     setUser(promoted);
     return { organizer: { organizerId: promoted.organizerId, organizerName }, user: promoted };
+  };
+
+  const fetchHostProfile = async () => {
+    if (!user || !organizerApiBase || !isUuid(user.id)) return null;
+    try {
+      const host = await organizerApi.getByUserId(user.id, user.token);
+      if (host?.organizerId && host.organizerId !== user.organizerId) {
+        setUser((prev) => (prev ? normalizeUser({ ...prev, organizerId: host.organizerId }) : prev));
+      }
+      return host;
+    } catch (err) {
+      if (err?.status === 404) return null;
+      throw err;
+    }
   };
 
   const addPass = (passItem) => {
@@ -640,6 +674,7 @@ export const AuthProvider = ({ children }) => {
         updateSocialProfile,
         deactivateAccount,
         submitOrganizerOnboarding,
+        fetchHostProfile,
         addPass,
         removePass,
         toggleSavedExperience,

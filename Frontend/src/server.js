@@ -184,23 +184,103 @@ export const savedGuestApi = {
 };
 
 export const organizerApi = {
+  getByUserId: (userId, token) =>
+    api.get(API_URLS.organizer, `/organizer/user/${userId}`, {
+      token,
+      fallbackError: 'Failed to load host profile.',
+    }),
   create: (payload, token) =>
     api.post(API_URLS.organizer, '/organizer', payload, {
       token,
-      fallbackError: 'Failed to create organizer profile.',
+      fallbackError: 'Failed to create host profile.',
       offlineMessage: 'Unable to reach organizer-service. Please make sure it is running on port 9002.',
+    }),
+  update: (organizerId, payload, token) =>
+    api.put(API_URLS.organizer, `/organizer/${organizerId}`, payload, {
+      token,
+      fallbackError: 'Failed to update host profile.',
+      offlineMessage: 'Unable to reach organizer-service on port 9002.',
+    }),
+  getBankAccounts: (organizerId, token) =>
+    api.get(API_URLS.organizer, `/bankaccount/organizer/${organizerId}`, {
+      token,
+      fallbackError: 'Failed to load bank accounts.',
     }),
   addBankAccount: (payload, token) =>
     api.post(API_URLS.organizer, '/bankaccount', payload, {
       token,
-      fallbackError: 'Organizer created, but bank account setup failed.',
+      fallbackError: 'Host profile created, but bank account setup failed.',
       offlineMessage: 'Unable to reach organizer-service on port 9002.',
+    }),
+  makePrimaryBankAccount: (bankAccountId, token) =>
+    api.patch(API_URLS.organizer, `/bankaccount/${bankAccountId}/primary`, undefined, {
+      token,
+      fallbackError: 'Failed to update primary bank account.',
+    }),
+  deleteBankAccount: (bankAccountId, token) =>
+    api.delete(API_URLS.organizer, `/bankaccount/${bankAccountId}`, {
+      token,
+      fallbackError: 'Failed to remove bank account.',
+    }),
+  getDocuments: (organizerId, token) =>
+    api.get(API_URLS.organizer, `/document/organizer/${organizerId}`, {
+      token,
+      fallbackError: 'Failed to load verification documents.',
     }),
   addDocument: (payload, token) =>
     api.post(API_URLS.organizer, '/document', payload, {
       token,
-      fallbackError: 'Organizer created, but KYC document submission failed.',
+      fallbackError: 'Host profile created, but KYC document submission failed.',
       offlineMessage: 'Unable to reach organizer-service on port 9002.',
+    }),
+  reUploadDocument: (documentId, payload, token) =>
+    api.put(API_URLS.organizer, `/document/${documentId}`, payload, {
+      token,
+      fallbackError: 'Failed to re-upload document.',
+      offlineMessage: 'Unable to reach organizer-service on port 9002.',
+    }),
+};
+
+export const venueApi = {
+  getById: (venueId, token) =>
+    api.get(API_URLS.venue, `/venue/${venueId}`, {
+      token,
+      fallbackError: 'Failed to load venue.',
+    }),
+  getAll: (token) =>
+    api.get(API_URLS.venue, '/venue', {
+      token,
+      fallbackError: 'Failed to load venues.',
+    }),
+  getByOrganizerId: (organizerId, token) =>
+    api.get(API_URLS.venue, `/venue/organizer/${organizerId}`, {
+      token,
+      fallbackError: 'Failed to load host venues.',
+      offlineMessage: 'Unable to reach venue-service on port 9003.',
+    }),
+  create: (payload, token) =>
+    api.post(API_URLS.venue, '/venue', payload, {
+      token,
+      fallbackError: 'Failed to create venue.',
+      offlineMessage: 'Unable to reach venue-service. Please make sure it is running on port 9003.',
+    }),
+  update: (venueId, payload, token) =>
+    api.put(API_URLS.venue, `/venue/${venueId}`, payload, {
+      token,
+      fallbackError: 'Failed to update venue.',
+      offlineMessage: 'Unable to reach venue-service on port 9003.',
+    }),
+  changeStatus: (venueId, venueStatus, token) =>
+    api.patch(API_URLS.venue, `/venue/${venueId}/status`, { venueStatus }, {
+      token,
+      fallbackError: 'Failed to update venue status.',
+      offlineMessage: 'Unable to reach venue-service on port 9003.',
+    }),
+  delete: (venueId, token) =>
+    api.delete(API_URLS.venue, `/venue/${venueId}`, {
+      token,
+      fallbackError: 'Failed to delete venue.',
+      offlineMessage: 'Unable to reach venue-service on port 9003.',
     }),
 };
 

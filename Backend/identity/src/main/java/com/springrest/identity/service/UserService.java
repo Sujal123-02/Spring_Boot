@@ -14,5 +14,6 @@ public interface UserService {
     List<UserResponse> findAll();
     UserResponse save(CreateUserRequest createUserRequest);
     UserResponse updateUser(UpdateUserRequest updateUserRequest, UUID userId);
+    UserResponse promoteToOrganizer(UUID userId);
     void deleteById(UUID id);
 }
