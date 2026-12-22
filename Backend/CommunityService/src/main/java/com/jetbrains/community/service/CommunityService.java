@@ -6,11 +6,12 @@ import com.jetbrains.community.exception.ForbiddenException;
 import com.jetbrains.community.exception.ResourceNotFoundException;
 import com.jetbrains.community.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @Service
@@ -34,31 +35,28 @@ public class CommunityService {
     private final CommunityPollOptionRepository pollOptionRepository;
     private final CommunityPollVoteRepository pollVoteRepository;
 
-    // Straightforward per-request DB load (no in-memory cache, matching Experience & Booking services)
-    private record HubSnapshot(
-            List<CommunityClub> clubs,
-            List<ClubMembership> memberships,
-            List<ClubPost> posts,
-            List<ClubPostReply> replies,
-            List<ClubPostLike> postLikes,
-            List<ClubWeekendRsvp> rsvps,
-            List<CommunityPoll> polls,
-            List<CommunityPollOption> pollOptions,
-            List<CommunityPollVote> pollVotes
-    ) {}
+    private Map<UUID, Long> toCountMap(List<Object[]> rows) {
+        Map<UUID, Long> map = new HashMap<>();
+        for (Object[] row : rows) {
+            if (row[0] != null && row[1] != null) {
+                map.put((UUID) row[0], ((Number) row[1]).longValue());
+            }
+        }
+        return map;
+    }
 
-    private HubSnapshot loadData() {
-        return new HubSnapshot(
-                clubRepository.findAll(),
-                membershipRepository.findAll(),
-                postRepository.findAll(),
-                postReplyRepository.findAll(),
-                postLikeRepository.findAll(),
-                rsvpRepository.findAll(),
-                pollRepository.findByIsActiveTrueOrderByCreatedAtDesc(),
-                pollOptionRepository.findAll(),
-                pollVoteRepository.findAll()
-        );
+    private CommunityClub findClubBySlugOrId(String slugOrId) {
+        if (slugOrId == null || slugOrId.isBlank()) {
+            throw new ResourceNotFoundException("Club not found: " + slugOrId);
+        }
+        try {
+            UUID id = UUID.fromString(slugOrId.trim());
+            return clubRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Club not found: " + slugOrId));
+        } catch (IllegalArgumentException ignored) {
+            return clubRepository.findBySlugIgnoreCase(slugOrId.trim())
+                    .orElseThrow(() -> new ResourceNotFoundException("Club not found: " + slugOrId));
+        }
     }
 
     private void ensureClubMember(UUID clubId, UUID userId) {
@@ -83,38 +81,57 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public CommunityHubResponse getHub(String city, UUID userId) {
-        HubSnapshot snap = loadData();
+        boolean filterByCity = city != null && !city.isBlank() && !"All".equalsIgnoreCase(city);
+        String cityTrimmed = filterByCity ? city.trim() : "";
+
+        CompletableFuture<List<CommunityClub>> clubsFuture = CompletableFuture.supplyAsync(
+                () -> filterByCity ? clubRepository.findByCityIgnoreCase(cityTrimmed) : clubRepository.findAll());
+        CompletableFuture<List<ClubMembership>> userMembershipsFuture = userId != null
+                ? CompletableFuture.supplyAsync(() -> membershipRepository.findByUserId(userId))
+                : CompletableFuture.completedFuture(Collections.emptyList());
+        CompletableFuture<Map<UUID, Long>> pendingCountsFuture = CompletableFuture.supplyAsync(
+                () -> toCountMap(membershipRepository.countPendingGroupedByClub()));
+        CompletableFuture<Map<UUID, Long>> postCountsFuture = CompletableFuture.supplyAsync(
+                () -> toCountMap(postRepository.countPostsGroupedByClub()));
+        CompletableFuture<List<ClubWeekendRsvp>> rsvpsFuture = CompletableFuture.supplyAsync(rsvpRepository::findAll);
+        CompletableFuture<List<CommunityPoll>> pollsFuture = CompletableFuture.supplyAsync(
+                () -> filterByCity
+                        ? pollRepository.findByClubIdIsNullAndCityIgnoreCaseAndIsActiveTrueOrderByCreatedAtDesc(cityTrimmed)
+                        : pollRepository.findByClubIdIsNullAndIsActiveTrueOrderByCreatedAtDesc());
+
+        List<CommunityClub> clubs = clubsFuture.join();
+        List<CommunityPoll> polls = pollsFuture.join();
+
+        List<UUID> clubIds = clubs.stream().map(CommunityClub::getClubId).toList();
+        List<UUID> pollIds = polls.stream().map(CommunityPoll::getPollId).toList();
+
+        CompletableFuture<List<ClubPost>> recentPostsFuture = clubIds.isEmpty()
+                ? CompletableFuture.completedFuture(Collections.emptyList())
+                : CompletableFuture.supplyAsync(() -> postRepository.findByClubIdInOrderByCreatedAtDesc(clubIds, PageRequest.of(0, 6)));
+        CompletableFuture<List<CommunityPollOption>> optionsFuture = pollIds.isEmpty()
+                ? CompletableFuture.completedFuture(Collections.emptyList())
+                : CompletableFuture.supplyAsync(() -> pollOptionRepository.findByPollIdIn(pollIds));
+        CompletableFuture<List<CommunityPollVote>> votesFuture = (userId == null || pollIds.isEmpty())
+                ? CompletableFuture.completedFuture(Collections.emptyList())
+                : CompletableFuture.supplyAsync(() -> pollVoteRepository.findByUserIdAndPollIdIn(userId, pollIds));
 
         Map<UUID, String> userStatusByClub = new HashMap<>();
-        Map<UUID, Long> pendingByClub = new HashMap<>();
-        for (ClubMembership m : snap.memberships()) {
+        for (ClubMembership m : userMembershipsFuture.join()) {
             String st = m.getStatus() != null ? m.getStatus().toUpperCase() : STATUS_APPROVED;
-            if (userId != null && userId.equals(m.getUserId())) {
-                userStatusByClub.put(m.getClubId(), st);
-            }
-            if (STATUS_PENDING.equals(st)) {
-                pendingByClub.merge(m.getClubId(), 1L, Long::sum);
-            }
+            userStatusByClub.put(m.getClubId(), st);
         }
 
-        Map<UUID, Long> postsCountByClub = new HashMap<>();
-        for (ClubPost p : snap.posts()) {
-            postsCountByClub.merge(p.getClubId(), 1L, Long::sum);
-        }
-
-        Map<UUID, List<ClubWeekendRsvp>> rsvpsByClub = snap.rsvps().stream()
+        Map<UUID, Long> pendingByClub = pendingCountsFuture.join();
+        Map<UUID, Long> postsCountByClub = postCountsFuture.join();
+        Map<UUID, List<ClubWeekendRsvp>> rsvpsByClub = rsvpsFuture.join().stream()
                 .collect(Collectors.groupingBy(ClubWeekendRsvp::getClubId));
 
         Map<UUID, CommunityClub> clubById = new HashMap<>();
-        for (CommunityClub c : snap.clubs()) {
+        for (CommunityClub c : clubs) {
             clubById.put(c.getClubId(), c);
         }
 
-        boolean filterByCity = city != null && !city.isBlank() && !"All".equalsIgnoreCase(city);
-        String cityLower = filterByCity ? city.trim().toLowerCase() : "";
-
-        List<ClubResponse> clubResponses = snap.clubs().stream()
-                .filter(c -> !filterByCity || c.getCity().equalsIgnoreCase(cityLower))
+        List<ClubResponse> clubResponses = clubs.stream()
                 .sorted(Comparator.comparing(CommunityClub::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(c -> {
                     List<ClubWeekendRsvp> clubRsvps = rsvpsByClub.getOrDefault(c.getClubId(), Collections.emptyList());
@@ -130,34 +147,21 @@ public class CommunityService {
                 })
                 .collect(Collectors.toList());
 
-        Map<UUID, List<CommunityPollOption>> optionsByPoll = snap.pollOptions().stream()
+        Map<UUID, List<CommunityPollOption>> optionsByPoll = optionsFuture.join().stream()
                 .collect(Collectors.groupingBy(CommunityPollOption::getPollId));
 
         Map<UUID, UUID> userVotesByPoll = new HashMap<>();
-        if (userId != null) {
-            for (CommunityPollVote v : snap.pollVotes()) {
-                if (userId.equals(v.getUserId())) {
-                    userVotesByPoll.put(v.getPollId(), v.getOptionId());
-                }
-            }
+        for (CommunityPollVote v : votesFuture.join()) {
+            userVotesByPoll.put(v.getPollId(), v.getOptionId());
         }
 
-        // /community hub displays city-wide public polls only (club-exclusive polls live on /community/:slug)
-        List<PollResponse> pollResponses = snap.polls().stream()
-                .filter(p -> p.getClubId() == null)
-                .filter(p -> !filterByCity || p.getCity().equalsIgnoreCase(cityLower))
+        List<PollResponse> pollResponses = polls.stream()
                 .map(p -> toPollResponseFast(p, optionsByPoll.getOrDefault(p.getPollId(), Collections.emptyList()), userVotesByPoll.get(p.getPollId())))
                 .collect(Collectors.toList());
 
         // Recent Pulse Activity Strip (latest posts across Pune & Mumbai clubs)
-        List<CommunityHubResponse.ActivityItem> recentActivity = snap.posts().stream()
-                .filter(p -> {
-                    CommunityClub c = clubById.get(p.getClubId());
-                    if (c == null) return false;
-                    return !filterByCity || c.getCity().equalsIgnoreCase(cityLower);
-                })
-                .sorted(Comparator.comparing(ClubPost::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(6)
+        List<CommunityHubResponse.ActivityItem> recentActivity = recentPostsFuture.join().stream()
+                .filter(p -> clubById.containsKey(p.getClubId()))
                 .map(p -> {
                     CommunityClub c = clubById.get(p.getClubId());
                     return CommunityHubResponse.ActivityItem.builder()
@@ -176,7 +180,7 @@ public class CommunityService {
 
         // Accurately attributed Field Notes (slug guaranteed to match real club!)
         Map<String, CommunityClub> clubBySlug = new HashMap<>();
-        snap.clubs().forEach(c -> clubBySlug.put(c.getSlug(), c));
+        clubs.forEach(c -> clubBySlug.put(c.getSlug(), c));
 
         List<CommunityHubResponse.FieldNoteItem> fieldNotes = new ArrayList<>();
         addFieldNoteIfExists(fieldNotes, clubBySlug, "fn-tabletop", "club-tabletop", "SAT 15 NOV · PUNE",
@@ -220,19 +224,25 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public ClubWorkspaceResponse getClubWorkspace(String slugOrId, UUID userId) {
-        HubSnapshot snap = loadData();
+        CommunityClub club = findClubBySlugOrId(slugOrId);
+        UUID clubId = club.getClubId();
 
-        CommunityClub club = snap.clubs().stream()
-                .filter(c -> c.getSlug().equalsIgnoreCase(slugOrId) || c.getClubId().toString().equalsIgnoreCase(slugOrId))
-                .findFirst()
-                .orElseThrow(() -> new ResourceNotFoundException("Club not found: " + slugOrId));
+        CompletableFuture<List<ClubMembership>> membershipsFuture = CompletableFuture.supplyAsync(
+                () -> membershipRepository.findByClubId(clubId));
+        CompletableFuture<List<ClubWeekendRsvp>> rsvpsFuture = CompletableFuture.supplyAsync(
+                () -> rsvpRepository.findByClubIdOrderByCreatedAtDesc(clubId));
+        CompletableFuture<List<ClubPost>> postsFuture = CompletableFuture.supplyAsync(
+                () -> postRepository.findByClubIdOrderByIsPinnedDescCreatedAtDesc(clubId));
+
+        List<ClubMembership> clubMemberships = membershipsFuture.join();
+        List<ClubWeekendRsvp> clubRsvps = rsvpsFuture.join();
+        List<ClubPost> clubPostsRaw = postsFuture.join();
 
         String status = STATUS_NOT_JOINED;
         long pendingCount = 0;
         List<ClubMemberResponse> approvedMembers = new ArrayList<>();
 
-        for (ClubMembership m : snap.memberships()) {
-            if (!m.getClubId().equals(club.getClubId())) continue;
+        for (ClubMembership m : clubMemberships) {
             String st = m.getStatus() != null ? m.getStatus().toUpperCase() : STATUS_APPROVED;
             if (userId != null && userId.equals(m.getUserId())) {
                 status = st;
@@ -242,18 +252,6 @@ public class CommunityService {
                 approvedMembers.add(toClubMemberResponse(m, club));
             }
         }
-
-        List<ClubPost> clubPostsRaw = snap.posts().stream()
-                .filter(p -> p.getClubId().equals(club.getClubId()))
-                .sorted(Comparator
-                        .comparing((ClubPost p) -> Boolean.TRUE.equals(p.getIsPinned())).reversed()
-                        .thenComparing(ClubPost::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
-
-        List<ClubWeekendRsvp> clubRsvps = snap.rsvps().stream()
-                .filter(r -> r.getClubId().equals(club.getClubId()))
-                .sorted(Comparator.comparing(ClubWeekendRsvp::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
 
         ClubResponse clubResp = toClubResponseFast(
                 club, status, (long) clubPostsRaw.size(), (long) clubRsvps.size(), pendingCount, clubRsvps
@@ -265,15 +263,31 @@ public class CommunityService {
         List<PollResponse> clubPollResponses = Collections.emptyList();
 
         if (isApproved) {
-            Set<UUID> likedIds = new HashSet<>();
-            if (userId != null) {
-                for (ClubPostLike l : snap.postLikes()) {
-                    if (userId.equals(l.getUserId())) {
-                        likedIds.add(l.getPostId());
-                    }
-                }
-            }
-            Map<UUID, List<ClubPostReply>> repliesByPost = snap.replies().stream()
+            List<UUID> postIds = clubPostsRaw.stream().map(ClubPost::getPostId).toList();
+
+            CompletableFuture<List<ClubPostReply>> repliesFuture = postIds.isEmpty()
+                    ? CompletableFuture.completedFuture(Collections.emptyList())
+                    : CompletableFuture.supplyAsync(() -> postReplyRepository.findByPostIdInOrderByCreatedAtAsc(postIds));
+            CompletableFuture<List<ClubPostLike>> likesFuture = (userId == null || postIds.isEmpty())
+                    ? CompletableFuture.completedFuture(Collections.emptyList())
+                    : CompletableFuture.supplyAsync(() -> postLikeRepository.findByUserIdAndPostIdIn(userId, postIds));
+            CompletableFuture<List<CommunityPoll>> clubPollsFuture = CompletableFuture.supplyAsync(
+                    () -> pollRepository.findByClubIdAndIsActiveTrueOrderByCreatedAtDesc(clubId));
+
+            List<CommunityPoll> clubPolls = clubPollsFuture.join();
+            List<UUID> pollIds = clubPolls.stream().map(CommunityPoll::getPollId).toList();
+
+            CompletableFuture<List<CommunityPollOption>> optionsFuture = pollIds.isEmpty()
+                    ? CompletableFuture.completedFuture(Collections.emptyList())
+                    : CompletableFuture.supplyAsync(() -> pollOptionRepository.findByPollIdIn(pollIds));
+            CompletableFuture<List<CommunityPollVote>> votesFuture = (userId == null || pollIds.isEmpty())
+                    ? CompletableFuture.completedFuture(Collections.emptyList())
+                    : CompletableFuture.supplyAsync(() -> pollVoteRepository.findByUserIdAndPollIdIn(userId, pollIds));
+
+            Set<UUID> likedIds = likesFuture.join().stream()
+                    .map(ClubPostLike::getPostId)
+                    .collect(Collectors.toSet());
+            Map<UUID, List<ClubPostReply>> repliesByPost = repliesFuture.join().stream()
                     .collect(Collectors.groupingBy(ClubPostReply::getPostId));
 
             postResponses = clubPostsRaw.stream()
@@ -282,18 +296,13 @@ public class CommunityService {
 
             exposedRsvps = clubRsvps;
 
-            Map<UUID, List<CommunityPollOption>> optionsByPoll = snap.pollOptions().stream()
+            Map<UUID, List<CommunityPollOption>> optionsByPoll = optionsFuture.join().stream()
                     .collect(Collectors.groupingBy(CommunityPollOption::getPollId));
             Map<UUID, UUID> userVotesByPoll = new HashMap<>();
-            if (userId != null) {
-                for (CommunityPollVote v : snap.pollVotes()) {
-                    if (userId.equals(v.getUserId())) {
-                        userVotesByPoll.put(v.getPollId(), v.getOptionId());
-                    }
-                }
+            for (CommunityPollVote v : votesFuture.join()) {
+                userVotesByPoll.put(v.getPollId(), v.getOptionId());
             }
-            clubPollResponses = snap.polls().stream()
-                    .filter(p -> club.getClubId().equals(p.getClubId()))
+            clubPollResponses = clubPolls.stream()
                     .map(p -> toPollResponseFast(p, optionsByPoll.getOrDefault(p.getPollId(), Collections.emptyList()), userVotesByPoll.get(p.getPollId())))
                     .collect(Collectors.toList());
         }
@@ -461,33 +470,32 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public List<ClubMemberResponse> getClubMembers(UUID clubId, String status) {
-        HubSnapshot snap = loadData();
-        CommunityClub club = snap.clubs().stream()
-                .filter(c -> c.getClubId().equals(clubId))
-                .findFirst()
+        CommunityClub club = clubRepository.findById(clubId)
                 .orElseThrow(() -> new ResourceNotFoundException("Club not found: " + clubId));
 
         String targetStatus = (status != null && !status.isBlank())
                 ? status.trim().toUpperCase()
                 : STATUS_APPROVED;
 
-        return snap.memberships().stream()
-                .filter(m -> m.getClubId().equals(clubId))
-                .filter(m -> "ALL".equalsIgnoreCase(targetStatus)
-                        || targetStatus.equalsIgnoreCase(m.getStatus() != null ? m.getStatus() : STATUS_APPROVED))
+        List<ClubMembership> memberships = "ALL".equalsIgnoreCase(targetStatus)
+                ? membershipRepository.findByClubId(clubId)
+                : membershipRepository.findByClubIdAndStatusOrderByJoinedAtAsc(clubId, targetStatus);
+
+        return memberships.stream()
                 .map(m -> toClubMemberResponse(m, club))
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<ClubMemberResponse> getPendingJoinRequests() {
-        HubSnapshot snap = loadData();
-        Map<UUID, CommunityClub> clubMap = new HashMap<>();
-        snap.clubs().forEach(c -> clubMap.put(c.getClubId(), c));
+        List<ClubMembership> pending = membershipRepository.findByStatusOrderByJoinedAtDesc(STATUS_PENDING);
+        if (pending.isEmpty()) return Collections.emptyList();
 
-        return snap.memberships().stream()
-                .filter(m -> STATUS_PENDING.equalsIgnoreCase(m.getStatus()))
-                .sorted(Comparator.comparing(ClubMembership::getJoinedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+        Set<UUID> clubIds = pending.stream().map(ClubMembership::getClubId).collect(Collectors.toSet());
+        Map<UUID, CommunityClub> clubMap = new HashMap<>();
+        clubRepository.findAllById(clubIds).forEach(c -> clubMap.put(c.getClubId(), c));
+
+        return pending.stream()
                 .map(m -> toClubMemberResponse(m, clubMap.get(m.getClubId())))
                 .collect(Collectors.toList());
     }
@@ -529,22 +537,18 @@ public class CommunityService {
         if (experienceRef == null || experienceRef.isBlank()) {
             return MembershipCheckResponse.builder().clubFound(false).isMember(false).status(STATUS_NOT_JOINED).build();
         }
-        HubSnapshot snap = loadData();
-        String target = experienceRef.trim().toLowerCase();
-        Optional<CommunityClub> matchedClubOpt = snap.clubs().stream()
-                .filter(c -> c.getExperienceRef() != null && c.getExperienceRef().trim().toLowerCase().equals(target))
-                .findFirst();
+        Optional<CommunityClub> matchedClubOpt = clubRepository.findByExperienceRefIgnoreCase(experienceRef.trim());
 
         if (matchedClubOpt.isEmpty()) {
             return MembershipCheckResponse.builder().clubFound(false).isMember(false).status(STATUS_NOT_JOINED).build();
         }
 
         CommunityClub club = matchedClubOpt.get();
-        String status = snap.memberships().stream()
-                .filter(m -> m.getClubId().equals(club.getClubId()) && userId != null && userId.equals(m.getUserId()))
-                .map(m -> m.getStatus() != null ? m.getStatus() : STATUS_APPROVED)
-                .findFirst()
-                .orElse(STATUS_NOT_JOINED);
+        String status = (userId != null)
+                ? membershipRepository.findByClubIdAndUserId(club.getClubId(), userId)
+                        .map(m -> m.getStatus() != null ? m.getStatus() : STATUS_APPROVED)
+                        .orElse(STATUS_NOT_JOINED)
+                : STATUS_NOT_JOINED;
 
         return MembershipCheckResponse.builder()
                 .clubFound(true)
@@ -560,22 +564,28 @@ public class CommunityService {
     @Transactional(readOnly = true)
     public List<PostResponse> getClubPosts(UUID clubId, String tag, UUID userId) {
         ensureClubMember(clubId, userId);
-        HubSnapshot snap = loadData();
 
-        Set<UUID> likedIds = new HashSet<>();
-        if (userId != null) {
-            postLikeRepository.findByUserId(userId).forEach(l -> likedIds.add(l.getPostId()));
-        }
-        Map<UUID, List<ClubPostReply>> repliesByPost = snap.replies().stream()
+        boolean filterByTag = tag != null && !tag.isBlank() && !"All".equalsIgnoreCase(tag);
+        List<ClubPost> posts = filterByTag
+                ? postRepository.findByClubIdAndTagIgnoreCaseOrderByIsPinnedDescCreatedAtDesc(clubId, tag.trim())
+                : postRepository.findByClubIdOrderByIsPinnedDescCreatedAtDesc(clubId);
+
+        if (posts.isEmpty()) return Collections.emptyList();
+
+        List<UUID> postIds = posts.stream().map(ClubPost::getPostId).toList();
+        CompletableFuture<List<ClubPostReply>> repliesFuture = CompletableFuture.supplyAsync(
+                () -> postReplyRepository.findByPostIdInOrderByCreatedAtAsc(postIds));
+        CompletableFuture<List<ClubPostLike>> likesFuture = userId != null
+                ? CompletableFuture.supplyAsync(() -> postLikeRepository.findByUserIdAndPostIdIn(userId, postIds))
+                : CompletableFuture.completedFuture(Collections.emptyList());
+
+        Set<UUID> likedIds = likesFuture.join().stream()
+                .map(ClubPostLike::getPostId)
+                .collect(Collectors.toSet());
+        Map<UUID, List<ClubPostReply>> repliesByPost = repliesFuture.join().stream()
                 .collect(Collectors.groupingBy(ClubPostReply::getPostId));
 
-        return snap.posts().stream()
-                .filter(p -> p.getClubId().equals(clubId))
-                .filter(p -> tag == null || tag.isBlank() || "All".equalsIgnoreCase(tag)
-                        || p.getTag().equalsIgnoreCase(tag.trim()))
-                .sorted(Comparator
-                        .comparing((ClubPost p) -> Boolean.TRUE.equals(p.getIsPinned())).reversed()
-                        .thenComparing(ClubPost::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+        return posts.stream()
                 .map(p -> toPostResponseFast(p, repliesByPost.getOrDefault(p.getPostId(), Collections.emptyList()), likedIds.contains(p.getPostId())))
                 .collect(Collectors.toList());
     }
@@ -652,10 +662,7 @@ public class CommunityService {
     @Transactional(readOnly = true)
     public List<ClubWeekendRsvp> getWeekendRsvps(UUID clubId, UUID userId) {
         ensureClubMember(clubId, userId);
-        return loadData().rsvps().stream()
-                .filter(r -> r.getClubId().equals(clubId))
-                .sorted(Comparator.comparing(ClubWeekendRsvp::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+        return rsvpRepository.findByClubIdOrderByCreatedAtDesc(clubId);
     }
 
     public List<ClubWeekendRsvp> toggleWeekendRsvp(UUID clubId, RsvpRequest req) {
@@ -683,31 +690,51 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public List<PollResponse> getPolls(String city, UUID clubId, UUID userId) {
-        HubSnapshot snap = loadData();
-        Map<UUID, String> statusByClub = new HashMap<>();
-        if (userId != null) {
-            snap.memberships().stream()
-                    .filter(m -> userId.equals(m.getUserId()))
-                    .forEach(m -> statusByClub.put(m.getClubId(), m.getStatus() != null ? m.getStatus() : STATUS_APPROVED));
-        }
+        boolean filterCity = city != null && !city.isBlank() && !"All".equalsIgnoreCase(city);
 
-        Map<UUID, List<CommunityPollOption>> optionsByPoll = snap.pollOptions().stream()
+        CompletableFuture<List<CommunityPoll>> pollsFuture = CompletableFuture.supplyAsync(() -> {
+            if (clubId != null) {
+                return pollRepository.findByClubIdAndIsActiveTrueOrderByCreatedAtDesc(clubId);
+            }
+            return filterCity
+                    ? pollRepository.findByCityIgnoreCaseAndIsActiveTrueOrderByCreatedAtDesc(city.trim())
+                    : pollRepository.findByIsActiveTrueOrderByCreatedAtDesc();
+        });
+        CompletableFuture<List<ClubMembership>> membershipsFuture = (userId != null && clubId == null)
+                ? CompletableFuture.supplyAsync(() -> membershipRepository.findByUserId(userId))
+                : CompletableFuture.completedFuture(Collections.emptyList());
+
+        List<CommunityPoll> polls = pollsFuture.join();
+        if (filterCity && clubId != null) {
+            polls = polls.stream()
+                    .filter(p -> p.getCity().equalsIgnoreCase(city.trim()))
+                    .toList();
+        }
+        if (clubId == null) {
+            Map<UUID, String> statusByClub = new HashMap<>();
+            membershipsFuture.join().forEach(m ->
+                    statusByClub.put(m.getClubId(), m.getStatus() != null ? m.getStatus() : STATUS_APPROVED));
+            polls = polls.stream()
+                    .filter(p -> p.getClubId() == null || STATUS_APPROVED.equalsIgnoreCase(statusByClub.get(p.getClubId())))
+                    .toList();
+        }
+        if (polls.isEmpty()) return Collections.emptyList();
+
+        List<UUID> pollIds = polls.stream().map(CommunityPoll::getPollId).toList();
+        CompletableFuture<List<CommunityPollOption>> optionsFuture = CompletableFuture.supplyAsync(
+                () -> pollOptionRepository.findByPollIdIn(pollIds));
+        CompletableFuture<List<CommunityPollVote>> votesFuture = userId != null
+                ? CompletableFuture.supplyAsync(() -> pollVoteRepository.findByUserIdAndPollIdIn(userId, pollIds))
+                : CompletableFuture.completedFuture(Collections.emptyList());
+
+        Map<UUID, List<CommunityPollOption>> optionsByPoll = optionsFuture.join().stream()
                 .collect(Collectors.groupingBy(CommunityPollOption::getPollId));
         Map<UUID, UUID> userVotesByPoll = new HashMap<>();
-        if (userId != null) {
-            for (CommunityPollVote v : snap.pollVotes()) {
-                if (userId.equals(v.getUserId())) {
-                    userVotesByPoll.put(v.getPollId(), v.getOptionId());
-                }
-            }
+        for (CommunityPollVote v : votesFuture.join()) {
+            userVotesByPoll.put(v.getPollId(), v.getOptionId());
         }
 
-        boolean filterCity = city != null && !city.isBlank() && !"All".equalsIgnoreCase(city);
-        return snap.polls().stream()
-                .filter(p -> !filterCity || p.getCity().equalsIgnoreCase(city.trim()))
-                .filter(p -> clubId != null
-                        ? clubId.equals(p.getClubId())
-                        : (p.getClubId() == null || STATUS_APPROVED.equalsIgnoreCase(statusByClub.get(p.getClubId()))))
+        return polls.stream()
                 .map(p -> toPollResponseFast(p, optionsByPoll.getOrDefault(p.getPollId(), Collections.emptyList()), userVotesByPoll.get(p.getPollId())))
                 .collect(Collectors.toList());
     }
