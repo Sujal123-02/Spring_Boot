@@ -330,6 +330,17 @@ export const checkInApi = {
   markCheckIn: (payload) => api.post(API_URLS.booking, '/api/check-ins', payload),
 };
 
+export const ticketApi = {
+  getByBookingId: (bookingId) =>
+    api.get(API_URLS.booking, `/api/tickets/${bookingId}`),
+  getQrUrl: (bookingId) =>
+    `${API_URLS.booking}/api/tickets/${bookingId}/qr`,
+  verify: (payload) =>
+    api.post(API_URLS.booking, '/api/tickets/verify', payload),
+  checkIn: (payload) =>
+    api.post(API_URLS.booking, '/api/tickets/check-in', payload),
+};
+
 export const waitlistApi = {
   getBySession: (sessionId) =>
     api.get(API_URLS.booking, `/api/waitlist/session/${sessionId}`),

@@ -7,6 +7,7 @@ import com.jetbrains.booking.Exception.BookingNotFoundException;
 import com.jetbrains.booking.Mapper.BookingMapper;
 import com.jetbrains.booking.Repository.BookingRepository;
 import com.jetbrains.booking.Service.BookingService;
+import com.jetbrains.booking.Service.TicketService;
 import com.jetbrains.booking.entity.Booking;
 import com.jetbrains.booking.enums.BookingStatus;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,7 @@ public class BookingServiceImpl implements BookingService {
     private final IdentityUserClient identityUserClient;
     private final PaymentClient paymentClient;
     private final CommunityAccessClient communityAccessClient;
+    private final TicketService ticketService;
 
     @Override
     public BookingResponse createBooking(CreateBookingRequest request) {
@@ -149,6 +151,11 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Booking updated = bookingRepository.save(booking);
+        if (updated.getBookingStatus() == BookingStatus.CONFIRMED) {
+            ticketService.generateTicketForConfirmedBooking(updated);
+        } else if (updated.getBookingStatus() == BookingStatus.CANCELLED) {
+            ticketService.cancelTicketByBookingId(updated.getBookingId());
+        }
         return bookingMapper.toResponse(updated);
     }
 
@@ -168,5 +175,6 @@ public class BookingServiceImpl implements BookingService {
         booking.setBookingStatus(BookingStatus.CANCELLED);
         booking.setCancelAt(Instant.now());
         bookingRepository.save(booking);
+        ticketService.cancelTicketByBookingId(bookingId);
     }
 }
