@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import {
   ArrowLeft, ShieldCheck, Check, Clock, QrCode, Calendar,
   MapPin, Download, PhoneCall, AlertCircle, CheckCircle2,
@@ -7,7 +8,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
 import { useAuth } from '../context/AuthContext';
-import { bookingApi } from '../server';
+import { bookingApi, ticketApi } from '../server';
 import {
   isUuid,
   toBackendUuid,
@@ -52,6 +53,8 @@ export const BookingFlowPage = ({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [createdPass, setCreatedPass] = useState(null);
+  const [qrFallbackUrl, setQrFallbackUrl] = useState('');
   const [calendarSaved, setCalendarSaved] = useState(false);
 
   // One-Time Aadhaar / DigiLocker Safety Verification Modal State
@@ -65,6 +68,12 @@ export const BookingFlowPage = ({
   const [passVerificationCode, setPassVerificationCode] = useState(
     () => `WKD-${Math.floor(1000 + Math.random() * 9000)}-PNE`
   );
+
+  useEffect(() => {
+    QRCode.toDataURL(createdPass?.code || passVerificationCode, { width: 180, margin: 1 })
+      .then(setQrFallbackUrl)
+      .catch(() => {});
+  }, [createdPass, passVerificationCode]);
 
   // 10:00 Countdown Timer
   const [secondsLeft, setSecondsLeft] = useState(600);
@@ -185,7 +194,7 @@ export const BookingFlowPage = ({
       }
 
       await new Promise((res) => setTimeout(res, 450));
-      addPass({
+      const passPayload = {
         bookingId: createdBookingId,
         sessionId: session?.id || null,
         code: resolvedPassCode,
@@ -199,7 +208,9 @@ export const BookingFlowPage = ({
         attendeeName: attendeeName.trim(),
         totalPaid: total,
         bookingStatus: 'CONFIRMED'
-      });
+      };
+      addPass(passPayload);
+      setCreatedPass(passPayload);
       setStep(2);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
@@ -900,7 +911,24 @@ export const BookingFlowPage = ({
                   </div>
 
                   <div className="flex items-center gap-3 bg-white rounded-2xl p-3 shrink-0 self-start sm:self-auto">
-                    <QrCode className="w-12 h-12 text-[#1A1816]" />
+                    {createdPass?.bookingId ? (
+                      <img
+                        src={ticketApi.getQrUrl(createdPass.bookingId)}
+                        alt="Booking QR Pass"
+                        onError={(e) => {
+                          if (qrFallbackUrl) e.currentTarget.src = qrFallbackUrl;
+                        }}
+                        className="w-16 h-16 object-contain"
+                      />
+                    ) : qrFallbackUrl ? (
+                      <img
+                        src={qrFallbackUrl}
+                        alt="Booking QR Pass"
+                        className="w-16 h-16 object-contain"
+                      />
+                    ) : (
+                      <QrCode className="w-12 h-12 text-[#1A1816]" />
+                    )}
                   </div>
                 </div>
               </div>
@@ -971,10 +999,10 @@ export const BookingFlowPage = ({
 
                   <button
                     type="button"
-                    onClick={onComplete}
+                    onClick={() => onComplete?.(createdPass)}
                     className="group w-full py-4 px-6 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
-                    <span>View in My Passes</span>
+                    <span>Open Full Digital Pass</span>
                     <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform" />
                   </button>
                 </div>

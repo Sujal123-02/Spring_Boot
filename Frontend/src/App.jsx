@@ -10,6 +10,7 @@ import { CreateExperiencePage } from './pages/CreateExperiencePage';
 import { ManageSessionsPage } from './pages/ManageSessionsPage';
 import { AuthPage } from './pages/AuthPage';
 import { MyPassesPage } from './pages/MyPassesPage';
+import { DigitalPassPage } from './pages/DigitalPassPage';
 import { ProfileSettingsPage } from './pages/ProfileSettingsPage';
 import { CommunityPage } from './pages/CommunityPage';
 import { ClubDetailPage } from './pages/ClubDetailPage';
@@ -131,6 +132,7 @@ export function App() {
     return exp.sessions && exp.sessions.length > 0 ? exp.sessions[0] : null;
   });
   const [selectedGuestCount, setSelectedGuestCount] = useState(1);
+  const [selectedPass, setSelectedPass] = useState(null);
   const [pendingBooking, setPendingBooking] = useState(null);
   const [discoverCategory, setDiscoverCategory] = useState(initialRoute.category || 'all');
   const [selectedClubSlug, setSelectedClubSlug] = useState(initialRoute.clubSlug || null);
@@ -482,7 +484,22 @@ export function App() {
             initialGuestCount={selectedGuestCount}
             showToast={showToast}
             onBack={() => setCurrentView('detail')}
-            onComplete={() => navigateToView('passes')}
+            onComplete={(passData) => {
+              if (passData) {
+                setSelectedPass(passData);
+                setCurrentView('digital-pass');
+              } else {
+                navigateToView('passes');
+              }
+            }}
+          />
+        );
+      case 'digital-pass':
+        return (
+          <DigitalPassPage
+            pass={selectedPass}
+            showToast={showToast}
+            onBack={() => navigateToView('passes')}
           />
         );
       case 'passes':
@@ -493,6 +510,10 @@ export function App() {
             onTabChange={setPassesInitialTab}
             showToast={showToast}
             onExplore={() => navigateToView('discover')}
+            onOpenDigitalPass={(passData) => {
+              setSelectedPass(passData);
+              setCurrentView('digital-pass');
+            }}
             onOpenExperience={(expId) => {
               const match = experiences.find((e) => e.id === expId);
               if (match) handleSelectExperience(match);

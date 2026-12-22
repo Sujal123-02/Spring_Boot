@@ -19,6 +19,7 @@ export const MyPassesPage = ({
   onTabChange,
   onExplore,
   onOpenExperience,
+  onOpenDigitalPass,
   showToast
 }) => {
   const { passes, user, removePass } = useAuth();
@@ -202,6 +203,15 @@ export const MyPassesPage = ({
               className="px-3.5 py-2 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
             >
               {cancellingId === (pass.bookingId || pass.code) ? 'Cancelling...' : 'Cancel Pass'}
+            </button>
+          )}
+          {onOpenDigitalPass && (
+            <button
+              type="button"
+              onClick={() => onOpenDigitalPass(pass)}
+              className="px-3.5 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              Digital Pass
             </button>
           )}
           {pass.experienceId && onOpenExperience && (
