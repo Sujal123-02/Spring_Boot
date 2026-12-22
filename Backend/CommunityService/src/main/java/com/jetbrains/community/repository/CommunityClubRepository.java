@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface CommunityClubRepository extends JpaRepository<CommunityClub, UUID> {
-    Optional<CommunityClub> findBySlug(String slug);
+    Optional<CommunityClub> findBySlugIgnoreCase(String slug);
+    Optional<CommunityClub> findByExperienceRefIgnoreCase(String experienceRef);
     List<CommunityClub> findByCityIgnoreCase(String city);
 }
