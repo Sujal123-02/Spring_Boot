@@ -1,7 +1,17 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { motion, LayoutGroup } from 'framer-motion';
-import { Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CATEGORIES } from '../data/mockData';
+
+// Tactile 3D miniature icons (Airbnb-inspired) blended cleanly with mix-blend-multiply
+const CATEGORY_3D_ICONS = {
+  all: '/media/icons/3d-globe.jpg',
+  boardgames: '/media/icons/3d-boardgames.jpg',
+  sports: '/media/icons/3d-pickleball.jpg',
+  coffee: '/media/icons/3d-coffee.jpg',
+  crafts: '/media/icons/3d-pottery.jpg',
+  outdoors: '/media/icons/3d-balloon.jpg',
+};
 
 export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
   const scrollContainerRef = useRef(null);
@@ -31,15 +41,15 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
   };
 
   return (
-    <div className="w-full bg-[#FAF9F6]/95 sticky top-[68px] z-20 backdrop-blur-md">
+    <div className="w-full bg-[#FAF9F6] border-b border-[#1A1816]/8 sticky top-[68px] z-20">
       <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 relative">
-        <LayoutGroup id="watermelon-category-strip">
+        <LayoutGroup id="airbnb-3d-category-strip">
           <div className="relative flex items-center">
             {canScrollLeft && (
               <button
                 type="button"
                 onClick={() => scroll('left')}
-                className="hidden md:flex absolute -left-3 z-30 w-8 h-8 rounded-full bg-white items-center justify-center text-[#1A1816] hover:bg-[#EFECE6] transition-colors duration-150"
+                className="hidden md:flex absolute -left-3 z-30 w-8 h-8 rounded-full bg-white border border-[#1A1816]/10 items-center justify-center text-[#1A1816] hover:bg-[#EFECE6] transition-colors duration-150 cursor-pointer"
                 aria-label="Scroll left"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -49,65 +59,64 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
             <div
               ref={scrollContainerRef}
               onScroll={checkScroll}
-              className="flex items-center gap-2 overflow-x-auto py-3 no-scrollbar scroll-smooth w-full"
+              className="flex items-center gap-6 sm:gap-8 overflow-x-auto pt-2.5 pb-1 no-scrollbar scroll-smooth w-full"
             >
               {CATEGORIES.map((cat) => {
                 const isActive = selectedCategory === cat.id;
+                const icon3d = CATEGORY_3D_ICONS[cat.id];
 
                 return (
                   <button
                     key={cat.id}
                     type="button"
                     onClick={() => onSelectCategory(cat.id)}
-                    className={`group relative px-3.5 py-2 sm:px-4 rounded-full text-xs font-semibold whitespace-nowrap outline-none transition-colors duration-150 shrink-0 flex items-center gap-2 sm:gap-2.5 select-none ${
-                      isActive ? '' : 'bg-[#EFECE6] hover:bg-white text-[#1A1816]'
-                    }`}
+                    className="group relative pb-3 pt-1 whitespace-nowrap outline-none shrink-0 flex items-center gap-2.5 select-none cursor-pointer"
                   >
-                    {isActive && (
-                      <motion.div
-                        layoutId="watermelon-category-active-pill"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 420,
-                          damping: 32,
-                          mass: 0.8
-                        }}
-                        className="absolute inset-0 rounded-full bg-[#1A1816] pointer-events-none"
-                      />
-                    )}
-
-                    <div className="relative z-10 shrink-0">
-                      {cat.photo ? (
-                        <div
-                          className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full overflow-hidden aspect-square shrink-0 ${
-                            isActive ? 'ring-1 ring-white/40' : ''
+                    <div className="relative shrink-0 transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-105">
+                      {icon3d ? (
+                        <img
+                          src={icon3d}
+                          alt=""
+                          loading="eager"
+                          className={`w-8 h-8 sm:w-9 sm:h-9 object-contain mix-blend-multiply brightness-[1.05] contrast-[1.08] transition-opacity duration-150 ${
+                            isActive ? 'opacity-100' : 'opacity-85 group-hover:opacity-100'
                           }`}
-                        >
+                        />
+                      ) : cat.photo ? (
+                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl overflow-hidden bg-[#EFECE6] shrink-0">
                           <img
                             src={cat.photo}
-                            alt={cat.name}
-                            className="w-full h-full object-cover rounded-full block"
+                            alt=""
+                            className={`w-full h-full object-cover transition-opacity duration-150 ${
+                              isActive ? 'opacity-100' : 'opacity-80 group-hover:opacity-100'
+                            }`}
                             loading="lazy"
                           />
                         </div>
-                      ) : (
-                        <div
-                          className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center aspect-square shrink-0 ${
-                            isActive ? 'bg-white/20 text-white' : 'bg-[#F7E7C8] text-[#1A1816]'
-                          }`}
-                        >
-                          <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                        </div>
-                      )}
+                      ) : null}
                     </div>
 
                     <span
-                      className={`relative z-10 font-medium transition-colors duration-200 ${
-                        isActive ? 'text-white font-bold' : 'text-[#1A1816]'
+                      className={`text-xs sm:text-[13px] transition-colors duration-150 ${
+                        isActive
+                          ? 'text-[#1A1816] font-extrabold'
+                          : 'text-[#5C564E] font-semibold group-hover:text-[#1A1816]'
                       }`}
                     >
                       {cat.name}
                     </span>
+
+                    {isActive && (
+                      <motion.span
+                        layoutId="category-active-underline"
+                        transition={{
+                          type: 'spring',
+                          stiffness: 460,
+                          damping: 36
+                        }}
+                        className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-[#1A1816]"
+                      />
+                    )}
                   </button>
                 );
               })}
@@ -117,7 +126,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
               <button
                 type="button"
                 onClick={() => scroll('right')}
-                className="hidden md:flex absolute -right-3 z-30 w-8 h-8 rounded-full bg-white items-center justify-center text-[#1A1816] hover:bg-[#EFECE6] transition-colors duration-150"
+                className="hidden md:flex absolute -right-3 z-30 w-8 h-8 rounded-full bg-white border border-[#1A1816]/10 items-center justify-center text-[#1A1816] hover:bg-[#EFECE6] transition-colors duration-150 cursor-pointer"
                 aria-label="Scroll right"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -129,5 +138,3 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
     </div>
   );
 };
-
-export default CategoryBar;

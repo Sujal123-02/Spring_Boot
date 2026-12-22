@@ -7,6 +7,29 @@ import { BrandLogo } from '../components/BrandLogo';
 import { InputOTP } from '../components/watermelon/InputOTP';
 import { useAuth } from '../context/AuthContext';
 
+const AUTH_SHOWCASE_SLIDES = [
+  {
+    src: '/media/real-boardgames.jpg',
+    alt: 'Friends playing Azul tiles around a warm wooden table',
+    label: 'Board Game Social · Sat 6:00 PM · Koregaon Park'
+  },
+  {
+    src: '/media/real-kayak.jpg',
+    alt: 'Kayaking peacefully on a calm mountain lake at golden hour',
+    label: 'Mulshi Kayak & Jam · Sun 4:00 PM · Mulshi Lake'
+  },
+  {
+    src: '/media/real-pourover.jpg',
+    alt: 'Morning gooseneck kettle pour-over coffee brewing on warm wood',
+    label: 'Pour-Over & Walk · Sat 7:30 AM · Kasba Peth'
+  },
+  {
+    src: '/media/real-supper.jpg',
+    alt: 'Friends gathered around a warm candlelit supper table',
+    label: 'Local Supper Circle · Sun 7:00 PM · Bandra West'
+  }
+];
+
 export const AuthPage = ({
   initialMode = 'signin',
   onBack,
@@ -17,10 +40,19 @@ export const AuthPage = ({
   const prefersReducedMotion = useReducedMotion();
   const [authMode, setAuthMode] = useState(initialMode === 'signup' ? 'signup' : 'signin');
   const [noticeVisible, setNoticeVisible] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
 
   // Step machine: 'choose' (3 option boxes) -> 'input' (phone/email + continue) -> 'otp' (6-digit OTP + verify)
   const [step, setStep] = useState('choose');
   const [authMethod, setAuthMethod] = useState(null); // null | 'phone' | 'email'
+
+  useEffect(() => {
+    if (prefersReducedMotion) return undefined;
+    const timer = setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % AUTH_SHOWCASE_SLIDES.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [prefersReducedMotion]);
 
   // Form Fields
   const [firstName, setFirstName] = useState('');
@@ -271,23 +303,30 @@ export const AuthPage = ({
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#FAF9F6] selection:bg-[#00A8C6] selection:text-white">
       {/* ================================================================= */}
-      {/* LEFT COLUMN (lg:col-span-6): FULL-BLEED PHOTO + COMPASS STAMP     */}
+      {/* LEFT COLUMN (lg:col-span-6): REAL PHOTO REEL + COMPASS STAMP       */}
       {/* ================================================================= */}
       <div className="hidden lg:flex lg:col-span-6 relative flex-col justify-between p-10 overflow-hidden bg-[#1A1816] text-white">
-        {/* Full-Bleed Candid Photography */}
-        <motion.img
-          src="/media/exp-boardgames.jpg"
-          alt="Friends gathered over coffee and weekend board games"
-          initial={prefersReducedMotion ? false : { opacity: 0.45, scale: 1.04 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-        />
+        {/* Full-Bleed Real Photography Crossfade */}
+        <AnimatePresence mode="sync">
+          <motion.img
+            key={AUTH_SHOWCASE_SLIDES[slideIndex].src}
+            src={AUTH_SHOWCASE_SLIDES[slideIndex].src}
+            alt={AUTH_SHOWCASE_SLIDES[slideIndex].alt}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{
+              opacity: { duration: 0.9, ease: 'easeInOut' },
+              scale: { duration: 5.2, ease: 'easeOut' }
+            }}
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+          />
+        </AnimatePresence>
 
-        {/* Clean Warm Bottom-Only Scrim (Upper photo stays bright & sunlit) */}
+        {/* Stronger Warm Top & Bottom Scrim (Crisp contrast on bright photos) */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#1A1816]/85 via-[#1A1816]/25 to-transparent pointer-events-none"
+          className="absolute inset-0 bg-gradient-to-t from-[#1A1816]/92 via-[#1A1816]/40 to-[#1A1816]/45 pointer-events-none"
         />
 
         {/* Top Bar: Single White Brand Mark + Rotating Circular Compass Stamp */}
@@ -341,20 +380,43 @@ export const AuthPage = ({
           </div>
         </div>
 
-        {/* Bottom Bold Typography */}
-        <div className="relative z-10 max-w-xl">
-          <h2 className="font-hero-display text-4xl xl:text-5xl font-extrabold tracking-[-0.03em] leading-[1.05] text-white">
-            Your weekends,
-            <br />
-            <span className="text-[#F7E7C8]">offline &amp; real.</span>
-          </h2>
+        {/* Bottom Bold Typography + Live Slide Caption */}
+        <div className="relative z-10 max-w-xl space-y-5">
+          <div>
+            <h2 className="font-hero-display text-4xl xl:text-5xl font-extrabold tracking-[-0.03em] leading-[1.05] text-white">
+              Your weekends,
+              <br />
+              <span className="text-[#F7E7C8]">offline &amp; real.</span>
+            </h2>
 
-          <div className="text-white/85 text-sm font-medium mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span>Small circles (8–14)</span>
-            <span className="text-white/40">·</span>
-            <span>Solo-friendly</span>
-            <span className="text-white/40">·</span>
-            <span>Vetted hosts</span>
+            <div className="text-white/85 text-sm font-medium mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span>Small circles (8–14)</span>
+              <span className="text-white/40">·</span>
+              <span>Solo-friendly</span>
+              <span className="text-white/40">·</span>
+              <span>Vetted hosts</span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/15">
+            <span className="text-xs font-semibold text-[#F7E7C8] inline-flex items-center gap-2 truncate">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#00A8C6] shrink-0" />
+              <span className="truncate">{AUTH_SHOWCASE_SLIDES[slideIndex].label}</span>
+            </span>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {AUTH_SHOWCASE_SLIDES.map((s, idx) => (
+                <button
+                  key={s.src}
+                  type="button"
+                  aria-label={`View slide ${idx + 1}`}
+                  onClick={() => setSlideIndex(idx)}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    idx === slideIndex ? 'w-6 bg-[#F7E7C8]' : 'w-2 bg-white/60 hover:bg-white/90'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -417,22 +479,41 @@ export const AuthPage = ({
             )}
           </AnimatePresence>
 
-          {/* Crossfading Headline + Subtitle */}
+          {/* Tactile 3D Miniature Object + Crossfading Headline */}
           <AnimatePresence mode="wait">
             <motion.div
               key={`${authMode}-${step}`}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="space-y-1.5 mb-6"
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="space-y-3 mb-6"
             >
-              <h1 className="font-hero-display text-3xl sm:text-4xl font-extrabold text-[#1A1816] tracking-tight">
-                {headlineText}
-              </h1>
-              <p className="text-sm text-[#5C564E]">
-                {subtitleText}
-              </p>
+              <div className="flex items-center gap-3">
+                <img
+                  src={
+                    step === 'otp'
+                      ? '/media/icons/3d-envelope.jpg'
+                      : isSignup
+                        ? '/media/icons/3d-balloon.jpg'
+                        : '/media/icons/3d-globe.jpg'
+                  }
+                  alt=""
+                  className="w-14 h-14 object-contain mix-blend-multiply brightness-[1.05] contrast-[1.08] -ml-1 select-none pointer-events-none shrink-0"
+                />
+                <span className="px-3 py-1 rounded-full bg-[#F7E7C8] text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#1A1816]">
+                  {step === 'otp' ? 'Check Your Inbox' : isSignup ? 'New Explorer' : 'Welcome Back'}
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <h1 className="font-hero-display text-3xl sm:text-4xl font-extrabold text-[#1A1816] tracking-tight">
+                  {headlineText}
+                </h1>
+                <p className="text-sm text-[#5C564E] leading-relaxed">
+                  {subtitleText}
+                </p>
+              </div>
             </motion.div>
           </AnimatePresence>
 
@@ -451,11 +532,11 @@ export const AuthPage = ({
 
             <span
               aria-hidden="true"
-              className="w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none"
+              className="w-6 h-6 rounded-full bg-white ring-2 ring-[#FAF9F6] flex items-center justify-center absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none"
             >
               <svg
                 viewBox="0 0 24 24"
-                className={`w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                className={`w-3.5 h-3.5 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
                   isSignup ? 'rotate-[135deg]' : 'rotate-[-45deg]'
                 }`}
               >
@@ -513,16 +594,23 @@ export const AuthPage = ({
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleGoogleAuth}
-                  className="group w-full bg-white border border-[#1A1816]/12 hover:border-[#1A1816]/35 hover:bg-[#EFECE6]/45 rounded-2xl px-4 py-3.5 text-sm font-semibold text-[#1A1816] flex items-center justify-between transition-all disabled:opacity-60 cursor-pointer"
+                  className="group w-full bg-white border border-[#1A1816]/12 hover:border-[#1A1816]/30 hover:-translate-y-0.5 rounded-2xl px-4 py-3.5 text-sm font-semibold text-[#1A1816] flex items-center justify-between transition-all disabled:opacity-60 cursor-pointer"
                 >
-                  <span className="flex items-center gap-3">
-                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                    </svg>
-                    <span>Continue with Google</span>
+                  <span className="flex items-center gap-3.5">
+                    <span className="w-8 h-8 rounded-xl bg-[#FAF9F6] flex items-center justify-center shrink-0">
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                      </svg>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <span>Continue with Google</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#F7E7C8] text-[9px] font-extrabold uppercase tracking-wider text-[#1A1816]">
+                        Fastest
+                      </span>
+                    </span>
                   </span>
                   <ArrowRight className="w-4 h-4 text-[#5C564E] group-hover:text-[#1A1816] group-hover:translate-x-0.5 transition-all" />
                 </button>
@@ -532,10 +620,12 @@ export const AuthPage = ({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => handleSelectMethod('phone')}
-                  className="group w-full bg-white border border-[#1A1816]/12 hover:border-[#1A1816]/35 hover:bg-[#EFECE6]/45 rounded-2xl px-4 py-3.5 text-sm font-semibold text-[#1A1816] flex items-center justify-between transition-all disabled:opacity-60 cursor-pointer"
+                  className="group w-full bg-white border border-[#1A1816]/12 hover:border-[#1A1816]/30 hover:-translate-y-0.5 rounded-2xl px-4 py-3.5 text-sm font-semibold text-[#1A1816] flex items-center justify-between transition-all disabled:opacity-60 cursor-pointer"
                 >
-                  <span className="flex items-center gap-3">
-                    <Phone className="w-4 h-4 text-[#00A8C6] shrink-0" />
+                  <span className="flex items-center gap-3.5">
+                    <span className="w-8 h-8 rounded-xl bg-[#00A8C6]/12 flex items-center justify-center shrink-0">
+                      <Phone className="w-4 h-4 text-[#00A8C6] shrink-0" />
+                    </span>
                     <span>Continue with Number</span>
                   </span>
                   <ArrowRight className="w-4 h-4 text-[#5C564E] group-hover:text-[#1A1816] group-hover:translate-x-0.5 transition-all" />
@@ -546,14 +636,27 @@ export const AuthPage = ({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => handleSelectMethod('email')}
-                  className="group w-full bg-white border border-[#1A1816]/12 hover:border-[#1A1816]/35 hover:bg-[#EFECE6]/45 rounded-2xl px-4 py-3.5 text-sm font-semibold text-[#1A1816] flex items-center justify-between transition-all disabled:opacity-60 cursor-pointer"
+                  className="group w-full bg-white border border-[#1A1816]/12 hover:border-[#1A1816]/30 hover:-translate-y-0.5 rounded-2xl px-4 py-3.5 text-sm font-semibold text-[#1A1816] flex items-center justify-between transition-all disabled:opacity-60 cursor-pointer"
                 >
-                  <span className="flex items-center gap-3">
-                    <Mail className="w-4 h-4 text-[#00A8C6] shrink-0" />
+                  <span className="flex items-center gap-3.5">
+                    <img
+                      src="/media/icons/3d-envelope.jpg"
+                      alt=""
+                      className="w-8 h-8 object-contain mix-blend-multiply brightness-[1.05] contrast-[1.08] shrink-0 pointer-events-none"
+                    />
                     <span>Continue with Email</span>
                   </span>
                   <ArrowRight className="w-4 h-4 text-[#5C564E] group-hover:text-[#1A1816] group-hover:translate-x-0.5 transition-all" />
                 </button>
+
+                {/* Clean Consumer Trust Line */}
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-[#5C564E]">
+                  <span>No password needed</span>
+                  <span className="text-[#1A1816]/20">·</span>
+                  <span>Instant 6-digit OTP</span>
+                  <span className="text-[#1A1816]/20">·</span>
+                  <span>Free to explore</span>
+                </div>
               </motion.div>
             )}
 

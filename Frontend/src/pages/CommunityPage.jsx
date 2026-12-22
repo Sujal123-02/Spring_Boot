@@ -417,7 +417,7 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
           ) : approvedClubs.length === 0 ? (
             <div className="bg-[#F7E7C8] rounded-[24px] px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <p className="text-sm font-semibold text-[#1A1816]">
-                You haven&apos;t joined a local club yet — open any club below to join or request access.
+                You haven&apos;t joined a local club yet — open any club below to join in one click.
               </p>
               <span className="px-3.5 py-1.5 rounded-full bg-white text-xs font-bold text-[#1A1816] shrink-0">
                 0 Joined
@@ -578,6 +578,10 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
                   </div>
                 </div>
               ))}
+            </div>
+          ) : loadError && clubs.length === 0 ? (
+            <div className="bg-white rounded-[28px] p-8 text-center text-sm text-[#5C564E]">
+              Waiting for Community Service on port 9010.
             </div>
           ) : visibleClubs.length === 0 ? (
             <div className="bg-white rounded-[28px] p-10 text-center space-y-4">
