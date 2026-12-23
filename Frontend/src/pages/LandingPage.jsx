@@ -199,10 +199,8 @@ export const LandingPage = ({ onSelectExperience, onSelectCategory, onViewChange
               transition={{ duration: 0.55, delay: 0.18, ease: EASE_OUT_EXPO }}
               className="lg:col-span-5 flex flex-col justify-end space-y-5"
             >
-              {/* Tactile Partiful/Luma-inspired fanned weekend photo pass deck */}
-              <HeroWeekendScene
-                onSelectExperience={(expId) => onSelectExperience?.(resolveExperience(expId))}
-              />
+              {/* Tactile 2D Matter.js physics sticker & vibe pill playground */}
+              <HeroWeekendScene />
 
               <p className="text-[17px] lg:text-[18px] font-medium leading-[1.42] text-[#1A1816] max-w-lg">
                 Small-group board game nights, sunrise bouldering, pottery socials, and pour-over coffee labs hosted by vetted locals.

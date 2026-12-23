@@ -5,12 +5,12 @@ import { CATEGORIES } from '../data/mockData';
 
 // Tactile 3D miniature icons (Airbnb-inspired) blended cleanly with mix-blend-multiply
 const CATEGORY_3D_ICONS = {
-  all: '/media/icons/3d-globe.jpg',
-  boardgames: '/media/icons/3d-boardgames.jpg',
-  sports: '/media/icons/3d-pickleball.jpg',
-  coffee: '/media/icons/3d-coffee.jpg',
-  crafts: '/media/icons/3d-pottery.jpg',
-  outdoors: '/media/icons/3d-balloon.jpg',
+  all: '/media/icons/3d-globe.png',
+  boardgames: '/media/icons/3d-boardgames.png',
+  sports: '/media/icons/3d-pickleball.png',
+  coffee: '/media/icons/3d-coffee.png',
+  crafts: '/media/icons/3d-pottery.png',
+  outdoors: '/media/icons/3d-trek.png',
 };
 
 export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
@@ -78,7 +78,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                           src={icon3d}
                           alt=""
                           loading="eager"
-                          className={`w-8 h-8 sm:w-9 sm:h-9 object-contain mix-blend-multiply brightness-[1.05] contrast-[1.08] transition-opacity duration-150 ${
+                          className={`w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-[0_3px_5px_rgba(26,24,22,0.14)] transition-opacity duration-150 ${
                             isActive ? 'opacity-100' : 'opacity-85 group-hover:opacity-100'
                           }`}
                         />

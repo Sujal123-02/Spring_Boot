@@ -12,7 +12,7 @@ import java.util.UUID;
 @Repository
 public interface VenueResourceRepository extends JpaRepository<VenueResource, UUID> {
     List<VenueResource> findAllByVenue_VenueId(UUID venueId);
-    List<VenueResource> findAllByVenue_VenueIdAndStatus(UUID venueId, ResourceStatus status);
+    List<VenueResource> findAllByVenue_VenueIdAndResourceStatus(UUID venueId, ResourceStatus status);
     List<VenueResource> findAllByVenue_VenueIdAndResourceType(UUID venueId, ResourceType resourceType);
     boolean existsByVenue_VenueIdAndResourceNameIgnoreCase(UUID venueId, String resourceName);
 }

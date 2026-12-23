@@ -18,4 +18,10 @@ public interface ExperienceSessionClient {
 
     @PutMapping("/api/sessions/{sessionId}")
     SessionDto updateSession(@PathVariable("sessionId") UUID sessionId, @RequestBody Map<String, Object> request);
+
+    @PostMapping("/internal/sessions/{sessionId}/reserve")
+    SessionDto reserveSeats(@PathVariable("sessionId") UUID sessionId, @RequestParam("count") int count);
+
+    @PostMapping("/internal/sessions/{sessionId}/release")
+    SessionDto releaseSeats(@PathVariable("sessionId") UUID sessionId, @RequestParam("count") int count);
 }

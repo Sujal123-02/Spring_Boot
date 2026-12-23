@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  QrCode, Calendar, Clock, MapPin, ArrowRight, Ticket, Heart
+  QrCode, Calendar, Clock, MapPin, ArrowRight, Ticket, Heart,
+  ShieldCheck, X, Loader2
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
@@ -27,6 +29,7 @@ export const MyPassesPage = ({
   const [activeTab, setActiveTab] = useState(initialTab || 'upcoming');
   const [backendPasses, setBackendPasses] = useState([]);
   const [cancellingId, setCancellingId] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
 
   useEffect(() => {
     if (initialTab && ['upcoming', 'saved', 'past'].includes(initialTab)) {
@@ -89,8 +92,11 @@ export const MyPassesPage = ({
     return Array.from(byKey.values());
   }, [backendPasses, passes]);
 
-  const handleCancelPass = async (pass) => {
+  const handleConfirmCancel = async () => {
+    const pass = cancelTarget;
+    if (!pass) return;
     const targetId = pass.bookingId || pass.code;
+    const isPending = String(pass.bookingStatus || '').toUpperCase() === 'PENDING';
     setCancellingId(targetId);
     try {
       if (pass.bookingId && isUuid(pass.bookingId)) {
@@ -103,131 +109,199 @@ export const MyPassesPage = ({
         return;
       }
     }
+
+    // Move backend pass cleanly to CANCELLED archive so refund status stays visible
     setBackendPasses((prev) =>
-      prev.filter((p) => p.bookingId !== pass.bookingId && p.code !== pass.code)
+      prev.map((p) =>
+        p.bookingId === pass.bookingId || p.code === pass.code
+          ? {
+              ...p,
+              bookingStatus: 'CANCELLED',
+              cancelAt: new Date().toISOString(),
+              isPast: true
+            }
+          : p
+      )
     );
-    removePass(targetId);
+    // Remove only from local active wallet if it was a local-only pass
+    if (!pass.isBackend) {
+      removePass(targetId);
+    }
     setCancellingId(null);
-    showToast?.('Pass cancelled');
+    setCancelTarget(null);
+    showToast?.(
+      isPending
+        ? 'Seat hold cancelled and released.'
+        : 'Pass cancelled — refund initiated & seat released.'
+    );
   };
 
-  const upcomingPasses = mergedPasses.filter((p) => !p.isPast);
-  const pastPasses = mergedPasses.filter((p) => p.isPast);
+  const upcomingPasses = mergedPasses.filter((p) => {
+    const st = String(p.bookingStatus || 'CONFIRMED').toUpperCase();
+    return !p.isPast && st !== 'CANCELLED' && st !== 'EXPIRED';
+  });
+  const pastPasses = mergedPasses.filter((p) => {
+    const st = String(p.bookingStatus || 'CONFIRMED').toUpperCase();
+    return p.isPast || st === 'CANCELLED' || st === 'EXPIRED';
+  });
   const savedExperiences = experiences.filter((exp) => wishlistIds.includes(exp.id));
 
-  const renderPerforatedTicket = (pass) => (
-    <div key={pass.code} className="overflow-visible">
-      {/* Top Half */}
-      <div className="bg-[#F7E7C8] rounded-t-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-4 min-w-0">
-          <img
-            src={pass.coverImage || '/media/exp-boardgames.jpg'}
-            alt={pass.experienceTitle}
-            className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover shrink-0 bg-[#EFECE6]"
-          />
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-white text-[#1A1816] text-[10px] font-extrabold uppercase tracking-wider">
-                ADMIT {pass.guestCount || 1}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#00A8C6] text-white text-[10px] font-bold">
-                {pass.isPast ? 'Completed' : 'Confirmed Pass'}
-              </span>
-              {!pass.isPast && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#1A1816]/10 text-[#1A1816] text-[10px] font-bold">
-                  Weekend plans locked
+  const getStatusMeta = (pass) => {
+    const st = String(pass.bookingStatus || 'CONFIRMED').toUpperCase();
+    if (st === 'CANCELLED') {
+      return {
+        label: pass.paymentId ? 'Cancelled · Refunded' : 'Cancelled',
+        cls: 'bg-[#1A1816]/10 text-[#5C564E]',
+        isArchived: true,
+        isPending: false,
+      };
+    }
+    if (st === 'EXPIRED') {
+      return {
+        label: 'Hold Expired',
+        cls: 'bg-[#EFECE6] text-[#5C564E]',
+        isArchived: true,
+        isPending: false,
+      };
+    }
+    if (st === 'PENDING') {
+      return {
+        label: 'Payment Pending · 5-Min Hold',
+        cls: 'bg-[#FFFBEB] text-[#B45309]',
+        isArchived: false,
+        isPending: true,
+      };
+    }
+    return {
+      label: pass.isPast ? 'Completed' : 'Confirmed Pass',
+      cls: 'bg-[#0891B2] text-white',
+      isArchived: Boolean(pass.isPast),
+      isPending: false,
+    };
+  };
+
+  const renderPerforatedTicket = (pass) => {
+    const meta = getStatusMeta(pass);
+    const isMuted = meta.isArchived;
+
+    return (
+      <div key={pass.bookingId || pass.code} className={`overflow-visible ${isMuted ? 'opacity-80' : ''}`}>
+        {/* Top Half */}
+        <div className={`${isMuted ? 'bg-[#EFECE6]' : 'bg-[#F7E7C8]'} rounded-t-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            <img
+              src={pass.coverImage || '/media/exp-boardgames.jpg'}
+              alt={pass.experienceTitle}
+              className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover shrink-0 bg-[#EFECE6] ${isMuted ? 'grayscale-[45%]' : ''}`}
+            />
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-white text-[#1A1816] text-[10px] font-extrabold uppercase tracking-wider">
+                  ADMIT {pass.guestCount || 1}
                 </span>
-              )}
-            </div>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${meta.cls}`}>
+                  {meta.label}
+                </span>
+                {!meta.isArchived && !meta.isPending && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#1A1816]/10 text-[#1A1816] text-[10px] font-bold">
+                    Free cancel up to 24h before
+                  </span>
+                )}
+              </div>
 
-            <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#1A1816] truncate">
-              {pass.experienceTitle}
-            </h3>
+              <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#1A1816] truncate">
+                {pass.experienceTitle}
+              </h3>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5C564E] font-medium">
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#00A8C6]" />
-                {pass.date}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#00A8C6]" />
-                {pass.time}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#00A8C6]" />
-                {pass.venue}
-              </span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5C564E] font-medium">
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#0891B2]" />
+                  {pass.date}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#0891B2]" />
+                  {pass.time}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#0891B2]" />
+                  {pass.venue}
+                </span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Perforated Divider */}
-      <div className="relative bg-[#F7E7C8] py-0.5">
-        <span
-          aria-hidden="true"
-          className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#FAF9F6]"
-        />
-        <div className="border-t-2 border-dashed border-[#1A1816]/15 mx-4" />
-        <span
-          aria-hidden="true"
-          className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#FAF9F6]"
-        />
-      </div>
+        {/* Perforated Divider */}
+        <div className={`relative ${isMuted ? 'bg-[#EFECE6]' : 'bg-[#F7E7C8]'} py-0.5`}>
+          <span
+            aria-hidden="true"
+            className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#FAF9F6]"
+          />
+          <div className="border-t-2 border-dashed border-[#1A1816]/15 mx-4" />
+          <span
+            aria-hidden="true"
+            className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#FAF9F6]"
+          />
+        </div>
 
-      {/* Bottom Stub */}
-      <div className="bg-[#F7E7C8] rounded-b-[28px] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 bg-white/85 rounded-2xl px-4 py-2.5">
-          <QrCode className="w-7 h-7 text-[#1A1816] shrink-0" />
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] block leading-none">
-              Pass Code · Check-In
-            </span>
-            <span className="font-mono text-xs sm:text-sm font-extrabold text-[#1A1816]">
-              {pass.code}
-            </span>
+        {/* Bottom Stub */}
+        <div className={`${isMuted ? 'bg-[#EFECE6]' : 'bg-[#F7E7C8]'} rounded-b-[28px] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4`}>
+          <div className="flex items-center gap-3 bg-white/85 rounded-2xl px-4 py-2.5">
+            <QrCode className="w-7 h-7 text-[#1A1816] shrink-0" />
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] block leading-none">
+                {meta.isArchived ? 'Reference Code' : 'Pass Code · Check-In'}
+              </span>
+              <span className="font-mono text-xs sm:text-sm font-extrabold text-[#1A1816]">
+                {pass.code}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {pass.totalPaid !== undefined && (
+              <span className="px-3.5 py-2 rounded-full bg-white/75 text-xs font-extrabold text-[#1A1816]">
+                {String(pass.bookingStatus).toUpperCase() === 'CANCELLED' && pass.paymentId
+                  ? `Refunded ₹${pass.totalPaid}`
+                  : String(pass.bookingStatus).toUpperCase() === 'EXPIRED'
+                  ? 'Seat Released'
+                  : `Paid ₹${pass.totalPaid}`}
+              </span>
+            )}
+            {!meta.isArchived && (
+              <button
+                type="button"
+                disabled={cancellingId === (pass.bookingId || pass.code)}
+                onClick={() => setCancelTarget(pass)}
+                className="px-3.5 py-2 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {meta.isPending ? 'Cancel Hold' : 'Cancel & Refund'}
+              </button>
+            )}
+            {!meta.isArchived && onOpenDigitalPass && (
+              <button
+                type="button"
+                onClick={() => onOpenDigitalPass(pass)}
+                className="px-3.5 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                Digital Pass
+              </button>
+            )}
+            {pass.experienceId && onOpenExperience && (
+              <button
+                type="button"
+                onClick={() => onOpenExperience(pass.experienceId)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                <span>{meta.isArchived ? 'Book Again' : 'View Experience'}</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8]" />
+              </button>
+            )}
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {pass.totalPaid && (
-            <span className="px-3.5 py-2 rounded-full bg-white/75 text-xs font-extrabold text-[#1A1816]">
-              Paid ₹{pass.totalPaid}
-            </span>
-          )}
-          {!pass.isPast && (
-            <button
-              type="button"
-              disabled={cancellingId === (pass.bookingId || pass.code)}
-              onClick={() => handleCancelPass(pass)}
-              className="px-3.5 py-2 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {cancellingId === (pass.bookingId || pass.code) ? 'Cancelling...' : 'Cancel Pass'}
-            </button>
-          )}
-          {onOpenDigitalPass && (
-            <button
-              type="button"
-              onClick={() => onOpenDigitalPass(pass)}
-              className="px-3.5 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
-            >
-              Digital Pass
-            </button>
-          )}
-          {pass.experienceId && onOpenExperience && (
-            <button
-              type="button"
-              onClick={() => onOpenExperience(pass.experienceId)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
-            >
-              <span>View Experience</span>
-              <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8]" />
-            </button>
-          )}
-        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 py-8 space-y-6">
@@ -258,7 +332,7 @@ export const MyPassesPage = ({
           tabs={[
             { id: 'upcoming', label: `Upcoming Passes (${upcomingPasses.length})` },
             { id: 'saved', label: `Saved (${savedExperiences.length})` },
-            { id: 'past', label: `Past Weekends (${pastPasses.length})` }
+            { id: 'past', label: `Past & Cancelled (${pastPasses.length})` }
           ]}
           activeId={activeTab}
           onChange={handleTabSelect}
@@ -378,10 +452,10 @@ export const MyPassesPage = ({
         pastPasses.length === 0 ? (
           <div className="bg-white rounded-[32px] p-12 text-center space-y-3">
             <h2 className="font-display text-xl font-extrabold text-[#1A1816]">
-              No past weekends logged yet
+              No past, expired, or cancelled passes
             </h2>
             <p className="text-sm text-[#5C564E] max-w-md mx-auto">
-              After you attend a booked session, your weekend pass archive will live right here.
+              Completed weekends, cancelled refunds, and expired 5-minute seat holds will show up here for your records.
             </p>
           </div>
         ) : (
@@ -390,6 +464,115 @@ export const MyPassesPage = ({
           </div>
         )
       )}
+
+      {/* Cancel & Refund Breakdown Modal (Airbnb Experiences–inspired) */}
+      <AnimatePresence>
+        {cancelTarget && (() => {
+          const isPending = String(cancelTarget.bookingStatus || '').toUpperCase() === 'PENDING';
+          const isBusy = cancellingId === (cancelTarget.bookingId || cancelTarget.code);
+          const paid = cancelTarget.totalPaid ?? 0;
+
+          return (
+            <motion.div
+              key="cancel-modal-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => !isBusy && setCancelTarget(null)}
+              className="fixed inset-0 z-[100] bg-[#1A1816]/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 6 }}
+                transition={{ duration: 0.2 }}
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white rounded-[32px] p-6 sm:p-7 max-w-md w-full space-y-5"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0891B2] block">
+                      {isPending ? 'Release Seat Hold' : 'Cancel & Refund Preview'}
+                    </span>
+                    <h3 className="font-hero-display text-2xl font-extrabold text-[#1A1816]">
+                      {isPending ? 'Release your hold?' : 'Cancel this pass?'}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => setCancelTarget(null)}
+                    aria-label="Close modal"
+                    className="w-9 h-9 rounded-full bg-[#EFECE6] hover:bg-[#E5DDD0] flex items-center justify-center text-[#1A1816] shrink-0 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="rounded-2xl bg-[#F7E7C8]/65 p-4 space-y-1">
+                  <p className="font-display text-sm font-extrabold text-[#1A1816]">
+                    {cancelTarget.experienceTitle}
+                  </p>
+                  <p className="text-xs text-[#5C564E] font-medium">
+                    {cancelTarget.date} · {cancelTarget.time}
+                  </p>
+                </div>
+
+                {!isPending && (
+                  <div className="rounded-2xl bg-[#EFECE6]/60 p-4 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between text-[#5C564E]">
+                      <span>Amount paid</span>
+                      <span className="font-bold text-[#1A1816]">₹{paid}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[#5C564E]">
+                      <span>Cancellation fee</span>
+                      <span className="font-bold text-[#1A1816]">₹0</span>
+                    </div>
+                    <div className="pt-2.5 border-t border-[#1A1816]/10 flex items-center justify-between text-sm font-extrabold text-[#1A1816]">
+                      <span>Estimated refund</span>
+                      <span className="text-[#0891B2]">₹{paid}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 pt-1 text-[11px] font-medium text-[#5C564E]">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#0891B2] shrink-0" />
+                      <span>Refunded to original payment method (3–5 business days).</span>
+                    </div>
+                  </div>
+                )}
+
+                <p className="text-xs text-[#5C564E] leading-relaxed">
+                  Your reserved seat will be released immediately so other guests can book it.
+                </p>
+
+                <div className="flex items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => setCancelTarget(null)}
+                    className="flex-1 py-3 rounded-full bg-[#EFECE6] hover:bg-[#E5DDD0] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Keep Pass
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleConfirmCancel}
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    {isBusy ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F7E7C8]" />
+                        <span>Processing...</span>
+                      </>
+                    ) : (
+                      <span>{isPending ? 'Release Hold' : 'Confirm Refund'}</span>
+                    )}
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
     </div>
   );
 };

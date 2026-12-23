@@ -3,25 +3,19 @@ import QRCode from 'qrcode';
 import {
   ArrowLeft, ShieldCheck, Check, Clock, QrCode, Calendar,
   MapPin, Download, PhoneCall, AlertCircle, CheckCircle2,
-  CreditCard, Smartphone, Sparkles, Lock, ArrowRight, Loader2, X
+  Sparkles, Lock, ArrowRight, Loader2, X, ChevronDown, Users, UserPlus
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
 import { useAuth } from '../context/AuthContext';
-import { bookingApi, ticketApi, paymentApi } from '../server';
+import { bookingApi, ticketApi, paymentApi, savedGuestApi, api, API_URLS } from '../server';
 import {
   isUuid,
-  toBackendUuid,
   generateUuid,
   isNetworkOfflineError
 } from '../lib/backendSync';
 
-const UPI_APPS = [
-  { id: 'gpay', label: 'Google Pay', handle: '@okicici' },
-  { id: 'phonepe', label: 'PhonePe', handle: '@ybl' },
-  { id: 'paytm', label: 'Paytm', handle: '@paytm' },
-  { id: 'bhim', label: 'BHIM', handle: '@upi' }
-];
+const RAZORPAY_METHODS = ['UPI · GPay / PhonePe', 'Cards', 'Netbanking', 'Wallets'];
+const RELATIONSHIP_OPTIONS = ['FRIEND', 'PARTNER', 'FAMILY', 'COLLEAGUE', 'OTHER'];
 
 export const BookingFlowPage = ({
   experience,
@@ -30,26 +24,38 @@ export const BookingFlowPage = ({
   onBack,
   onComplete
 }) => {
-  const { user, addPass, verifyIdentity } = useAuth();
+  const { user, addPass } = useAuth();
   const [step, setStep] = useState(1);
-  const guestCount = initialGuestCount;
+  const [guestCount, setGuestCount] = useState(Math.max(1, initialGuestCount));
+  const maxGuestsAllowed = Math.max(
+    guestCount,
+    Math.min(session?.availableSpots || 6, 6)
+  );
 
-  // Required Attendee Details
-  const [attendeeName, setAttendeeName] = useState(user?.name || 'Parth Deshmukh');
-  const [attendeeEmail, setAttendeeEmail] = useState(user?.email || 'deshmukhparth080@gmail.com');
-  const [attendeePhone, setAttendeePhone] = useState(user?.phone || '+91 98221 44021');
-  const [emergencyContact, setEmergencyContact] = useState('+91 98220 11234');
+  // Required Attendee Details (minimal 3-field checkout per Luma / Airbnb best practices)
+  const [attendeeName, setAttendeeName] = useState(user?.name || '');
+  const [attendeeEmail, setAttendeeEmail] = useState(user?.email || '');
+  const [attendeePhone, setAttendeePhone] = useState(user?.phone || '');
+  // Progressive profiling: optional fields tucked inside a collapsible toggle
+  const [showOptionalDetails, setShowOptionalDetails] = useState(false);
+  const [emergencyContact, setEmergencyContact] = useState('');
   const [specialNote, setSpecialNote] = useState('');
-  const [coGuests, setCoGuests] = useState([]);
-  const [acceptedWaiver, setAcceptedWaiver] = useState(true);
 
-  // Payment Details
-  const [paymentMethod, setPaymentMethod] = useState('upi');
-  const [selectedUpiApp, setSelectedUpiApp] = useState('gpay');
-  const [upiId, setUpiId] = useState('parth.deshmukh@okicici');
-  const [cardNumber, setCardNumber] = useState('4532 •••• •••• 8891');
-  const [cardExpiry, setCardExpiry] = useState('08/28');
-  const [cardCvv, setCardCvv] = useState('***');
+  // RedBus / MakeMyTrip-style Saved Co-Travellers synced to Identity Service (/user/{userId}/guests)
+  const [savedGuests, setSavedGuests] = useState([]);
+  const [selectedSavedGuestIds, setSelectedSavedGuestIds] = useState([]);
+  const [coGuests, setCoGuests] = useState([]);
+  const [showAddCoGuestForm, setShowAddCoGuestForm] = useState(false);
+  const [newCoGuest, setNewCoGuest] = useState({
+    fullName: '',
+    mobileNumber: '',
+    email: '',
+    relationshipType: 'FRIEND',
+  });
+  const [savingCoGuest, setSavingCoGuest] = useState(false);
+  const [coGuestError, setCoGuestError] = useState('');
+
+  const [acceptedWaiver, setAcceptedWaiver] = useState(true);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -57,12 +63,23 @@ export const BookingFlowPage = ({
   const [qrFallbackUrl, setQrFallbackUrl] = useState('');
   const [calendarSaved, setCalendarSaved] = useState(false);
 
-  // One-Time Aadhaar / DigiLocker Safety Verification Modal State
-  const [showKycModal, setShowKycModal] = useState(false);
-  const [kycStep, setKycStep] = useState(1); // 1: 12-digit Aadhaar, 2: 6-digit OTP
-  const [aadhaarInput, setAadhaarInput] = useState('');
-  const [kycOtp, setKycOtp] = useState('');
-  const [kycError, setKycError] = useState('');
+  // Load saved co-travellers from IdentityService when user has a real UUID + token
+  useEffect(() => {
+    if (!user?.id || !isUuid(user.id)) return undefined;
+    let active = true;
+    savedGuestApi
+      .listByUser(user.id, user.token)
+      .then((list) => {
+        if (!active || !Array.isArray(list)) return;
+        setSavedGuests(list);
+      })
+      .catch(() => {
+        // Offline or unauthenticated — keep empty gracefully
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.token]);
 
   // Fixed verification pass code for this booking ticket (updated with backend booking ID if live)
   const [passVerificationCode, setPassVerificationCode] = useState(
@@ -75,16 +92,23 @@ export const BookingFlowPage = ({
       .catch(() => {});
   }, [createdPass, passVerificationCode]);
 
-  // 10:00 Countdown Timer
-  const [secondsLeft, setSecondsLeft] = useState(600);
+  // 5:00 Hold Countdown Timer — matches backend BookingServiceImpl expireAt = now + 5 min
+  const HOLD_DURATION_SECONDS = 300;
+  const [secondsLeft, setSecondsLeft] = useState(HOLD_DURATION_SECONDS);
+  const isHoldExpired = step === 1 && secondsLeft <= 0;
 
   useEffect(() => {
-    if (secondsLeft <= 0) return undefined;
+    if (step !== 1 || secondsLeft <= 0) return undefined;
     const timer = setInterval(() => {
-      setSecondsLeft((prev) => prev - 1);
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [secondsLeft]);
+  }, [step, secondsLeft]);
+
+  const handleRestartHold = () => {
+    setFormError('');
+    setSecondsLeft(HOLD_DURATION_SECONDS);
+  };
 
   // Keep co-guest array synced with guestCount - 1
   useEffect(() => {
@@ -115,36 +139,22 @@ export const BookingFlowPage = ({
     ? `${experience.location.venueName}, ${experience.location.city}`
     : 'Dice & Drip Board Game Lounge, Pune';
 
-  const handleSelectUpiApp = (app) => {
-    setSelectedUpiApp(app.id);
-    const handlePrefix = (attendeeName || 'parth.deshmukh')
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '.')
-      .replace(/^\.|\.$/g, '') || 'guest';
-    setUpiId(`${handlePrefix}${app.handle}`);
-  };
-
   const validateCheckoutForm = () => {
     setFormError('');
-    if (!attendeeName.trim() || !attendeeEmail.trim() || !attendeePhone.trim() || !emergencyContact.trim()) {
-      setFormError('Please fill in all required (*) attendee and emergency contact fields.');
+    if (!attendeeName.trim() || !attendeeEmail.trim() || !attendeePhone.trim()) {
+      setFormError('Please enter your full name, email address, and mobile number.');
       return false;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(attendeeEmail.trim())) {
       setFormError('Please enter a valid email address.');
       return false;
     }
-    if (attendeePhone.replace(/\D/g, '').length < 10 || emergencyContact.replace(/\D/g, '').length < 10) {
-      setFormError('Please enter valid 10-digit phone numbers for attendee and emergency contact.');
+    if (attendeePhone.replace(/\D/g, '').length < 10) {
+      setFormError('Please enter a valid 10-digit mobile number.');
       return false;
     }
-    if (paymentMethod === 'upi' && !upiId.trim()) {
-      setFormError('Please enter a valid UPI ID (e.g. name@okaxis).');
-      return false;
-    }
-    if (paymentMethod === 'card' && (!cardNumber.trim() || !cardExpiry.trim() || !cardCvv.trim())) {
-      setFormError('Please enter your card number, expiry date, and CVV.');
+    if (emergencyContact.trim() && emergencyContact.replace(/\D/g, '').length < 10) {
+      setFormError('Please enter a valid 10-digit emergency contact number (or leave it blank).');
       return false;
     }
     if (!acceptedWaiver) {
@@ -203,11 +213,36 @@ export const BookingFlowPage = ({
       let createdBookingId = null;
       let backendPaymentId = null;
 
+      // Resolve a real IdentityService UUID so demo/local accounts don't trigger a 404
+      let resolvedUserId = isUuid(user?.id) ? user.id.trim() : null;
+      if (!resolvedUserId && attendeeEmail.trim()) {
+        try {
+          const users = await api.get(API_URLS.identity, '/user');
+          if (Array.isArray(users)) {
+            const match = users.find(
+              (u) => String(u?.email || '').toLowerCase() === attendeeEmail.trim().toLowerCase()
+            );
+            if (match?.userId && isUuid(match.userId)) {
+              resolvedUserId = match.userId;
+            }
+          }
+        } catch {
+          // identity offline or unreachable — fall back below
+        }
+      }
+
       if (session?.id && isUuid(session.id)) {
+        if (!resolvedUserId) {
+          setFormError(
+            'Your current account is a preview profile. Please sign in with a registered Weekend account (matching your email) to create a live booking.'
+          );
+          setIsSubmitting(false);
+          return;
+        }
         try {
           const created = await bookingApi.create({
             sessionId: session.id,
-            userId: toBackendUuid(user?.id, 'USER'),
+            userId: resolvedUserId,
             seatNumber: `PASS-${guestCount}`,
             amount: total
           });
@@ -295,53 +330,121 @@ export const BookingFlowPage = ({
 
   const handlePay = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    if (isHoldExpired) {
+      setFormError('Your 5-minute seat hold expired. Please restart the hold to continue.');
+      return;
+    }
     if (!validateCheckoutForm()) return;
-
-    if (!user?.isVerified) {
-      setKycStep(1);
-      setKycOtp('');
-      setKycError('');
-      setShowKycModal(true);
-      return;
-    }
-
     await executeBookingAndPayment();
   };
 
-  const handleAadhaarChange = (raw) => {
-    const digits = raw.replace(/\D/g, '').slice(0, 12);
-    const formatted = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
-    setAadhaarInput(formatted);
-    if (kycError) setKycError('');
-  };
-
-  const handleSendKycOtp = (e) => {
-    e.preventDefault();
-    const digits = aadhaarInput.replace(/\D/g, '');
-    if (digits.length !== 12) {
-      setKycError('Please enter a valid 12-digit Aadhaar number.');
+  const toggleSavedCoGuest = (guest) => {
+    const gid = guest.savedGuestId || guest.id;
+    const alreadyPicked = selectedSavedGuestIds.includes(gid);
+    if (alreadyPicked) {
+      setSelectedSavedGuestIds((prev) => prev.filter((id) => id !== gid));
+      setCoGuests((prev) => {
+        const idx = prev.findIndex((name) => name === guest.fullName);
+        if (idx === -1) return prev;
+        return prev.filter((_, i) => i !== idx);
+      });
+      setGuestCount((c) => Math.max(1, c - 1));
+      setCoGuestError('');
       return;
     }
-    setKycError('');
-    setKycStep(2);
-  };
 
-  const handleVerifyAndComplete = async (e) => {
-    e.preventDefault();
-    const otpDigits = kycOtp.replace(/\D/g, '');
-    if (otpDigits.length !== 6) {
-      setKycError('Please enter a 6-digit verification OTP.');
+    if (guestCount >= maxGuestsAllowed) {
+      setCoGuestError(`Maximum ${maxGuestsAllowed} pass${maxGuestsAllowed > 1 ? 'es' : ''} available for this session.`);
       return;
     }
-    const aadhaarDigits = aadhaarInput.replace(/\D/g, '');
-    const last4 = aadhaarDigits.slice(-4);
-    // Never store raw Aadhaar number; clear transient input and persist only masked suffix + isVerified
-    verifyIdentity({ maskedLast4: last4 });
-    setAadhaarInput('');
-    setKycOtp('');
-    setKycError('');
-    setShowKycModal(false);
-    await executeBookingAndPayment();
+    setCoGuestError('');
+    setSelectedSavedGuestIds((prev) => [...prev, gid]);
+    setGuestCount((c) => c + 1);
+    setCoGuests((prev) => {
+      const next = [...prev];
+      const emptyIdx = next.findIndex((v) => !v.trim());
+      if (emptyIdx !== -1) {
+        next[emptyIdx] = guest.fullName;
+        return next;
+      }
+      return [...next, guest.fullName];
+    });
+  };
+
+  const handleAddEmptyCoGuest = () => {
+    if (guestCount >= maxGuestsAllowed) {
+      setCoGuestError(`Maximum ${maxGuestsAllowed} pass${maxGuestsAllowed > 1 ? 'es' : ''} available for this session.`);
+      return;
+    }
+    setCoGuestError('');
+    setGuestCount((c) => c + 1);
+  };
+
+  const handleRemoveCoGuestSlot = (idx) => {
+    const removedName = coGuests[idx];
+    if (removedName) {
+      const matched = savedGuests.find((sg) => sg.fullName === removedName);
+      if (matched) {
+        const gid = matched.savedGuestId || matched.id;
+        setSelectedSavedGuestIds((prev) => prev.filter((id) => id !== gid));
+      }
+    }
+    setCoGuests((prev) => prev.filter((_, i) => i !== idx));
+    setGuestCount((c) => Math.max(1, c - 1));
+    setCoGuestError('');
+  };
+
+  const handleSaveNewCoGuest = async (e) => {
+    e.preventDefault();
+    setCoGuestError('');
+    const fullName = newCoGuest.fullName.trim();
+    const mobileNumber = newCoGuest.mobileNumber.trim();
+    const email = newCoGuest.email.trim();
+    if (!fullName || !mobileNumber) {
+      setCoGuestError('Full name and mobile number are required to save a co-traveller.');
+      return;
+    }
+
+    setSavingCoGuest(true);
+    let savedRecord = {
+      savedGuestId: generateUuid(),
+      fullName,
+      mobileNumber,
+      email: email || undefined,
+      relationshipType: newCoGuest.relationshipType,
+    };
+
+    if (user?.id && isUuid(user.id)) {
+      try {
+        const res = await savedGuestApi.create(
+          user.id,
+          {
+            fullName,
+            mobileNumber,
+            ...(email ? { email } : {}),
+            relationshipType: newCoGuest.relationshipType,
+          },
+          user.token
+        );
+        if (res?.savedGuestId) savedRecord = res;
+      } catch (err) {
+        if (!isNetworkOfflineError(err)) {
+          setCoGuestError(err.message || 'Could not save co-traveller to your profile.');
+          setSavingCoGuest(false);
+          return;
+        }
+      }
+    }
+
+    setSavedGuests((prev) => [...prev, savedRecord]);
+    if (guestCount < maxGuestsAllowed) {
+      setSelectedSavedGuestIds((prev) => [...prev, savedRecord.savedGuestId]);
+      setGuestCount((c) => c + 1);
+      setCoGuests((prev) => [...prev, savedRecord.fullName]);
+    }
+    setNewCoGuest({ fullName: '', mobileNumber: '', email: '', relationshipType: 'FRIEND' });
+    setShowAddCoGuestForm(false);
+    setSavingCoGuest(false);
   };
 
   const handleAddToCalendar = () => {
@@ -426,18 +529,44 @@ export const BookingFlowPage = ({
                   </div>
                 </div>
 
-                {/* Crisp Live Hold Timer Pill */}
+                {/* Crisp Live 5-Min Hold Timer Pill with Progress Hairline */}
                 <div
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold self-start lg:self-auto shrink-0 ${
-                    secondsLeft < 120 ? 'bg-[#FFF7ED] text-[#EA580C]' : 'bg-white text-[#1A1816]'
+                  className={`relative overflow-hidden rounded-full px-4 py-2 text-sm font-semibold self-start lg:self-auto shrink-0 transition-colors ${
+                    isHoldExpired
+                      ? 'bg-[#1A1816] text-[#F7E7C8]'
+                      : secondsLeft < 60
+                      ? 'bg-[#FFFBEB] text-[#B45309]'
+                      : 'bg-white text-[#1A1816]'
                   }`}
                 >
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      secondsLeft < 120 ? 'bg-[#EA580C]' : 'bg-[#00A8C6]'
-                    }`}
-                  />
-                  <span>Pass held for {formatTimer(secondsLeft)}</span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isHoldExpired
+                          ? 'bg-[#E07A5F]'
+                          : secondsLeft < 60
+                          ? 'bg-[#D97706] animate-pulse'
+                          : 'bg-[#0891B2]'
+                      }`}
+                    />
+                    <span>
+                      {isHoldExpired
+                        ? 'Seat hold expired'
+                        : `Seat held for ${formatTimer(secondsLeft)}`}
+                    </span>
+                  </div>
+                  {!isHoldExpired && (
+                    <div className="absolute inset-x-0 bottom-0 h-[2.5px] bg-[#1A1816]/8">
+                      <div
+                        className={`h-full transition-all duration-1000 linear ${
+                          secondsLeft < 60 ? 'bg-[#D97706]' : 'bg-[#0891B2]'
+                        }`}
+                        style={{
+                          width: `${Math.max(0, (secondsLeft / HOLD_DURATION_SECONDS) * 100)}%`
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -447,35 +576,35 @@ export const BookingFlowPage = ({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 {/* LEFT COLUMN (lg:col-span-7): WARM TACTILE CHECKOUT FORM */}
                 <form onSubmit={handlePay} noValidate className="lg:col-span-7 space-y-6">
-                  {/* Card 1: Attendee & Safety Details */}
+                  {/* Card 1: Minimal Attendee Details (3 required fields + optional collapsible extras) */}
                   <div className="bg-white rounded-[28px] p-6 sm:p-7 space-y-4">
                     <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3 gap-2">
                       <span className="text-xs font-extrabold uppercase tracking-wider text-[#1A1816]">
-                        01. Attendee &amp; Safety Details
+                        01. Your Pass Details
                       </span>
                       <div className="flex items-center gap-2">
                         {user?.isVerified ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#00A8C6]/15 text-[#007B91] text-[11px] font-bold">
                             <ShieldCheck className="w-3 h-3" />
-                            ✓ Verified
+                            Verified
                           </span>
                         ) : (
                           <span className="px-2.5 py-0.5 rounded-full bg-[#EFECE6] text-[#5C564E] text-[10px] font-bold">
-                            KYC at payment
+                            Takes 30 sec
                           </span>
                         )}
-                        <span className="text-[11px] text-[#5C564E]">
-                          <span className="text-[#EA580C] font-bold">*</span> Required
-                        </span>
                       </div>
                     </div>
 
                     <div>
-                      <label className={labelClass}>
-                        Primary Attendee Full Name <span className="text-[#EA580C]">*</span>
+                      <label htmlFor="checkout-name" className={labelClass}>
+                        Full Name <span className="text-[#0891B2]">*</span>
                       </label>
                       <input
+                        id="checkout-name"
+                        name="name"
                         type="text"
+                        autoComplete="name"
                         required
                         placeholder="e.g. Parth Deshmukh"
                         value={attendeeName}
@@ -486,11 +615,14 @@ export const BookingFlowPage = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className={labelClass}>
-                          Email Address <span className="text-[#EA580C]">*</span>
+                        <label htmlFor="checkout-email" className={labelClass}>
+                          Email (for your QR pass) <span className="text-[#0891B2]">*</span>
                         </label>
                         <input
+                          id="checkout-email"
+                          name="email"
                           type="email"
+                          autoComplete="email"
                           required
                           placeholder="you@example.com"
                           value={attendeeEmail}
@@ -499,11 +631,14 @@ export const BookingFlowPage = ({
                         />
                       </div>
                       <div>
-                        <label className={labelClass}>
-                          WhatsApp Mobile Number <span className="text-[#EA580C]">*</span>
+                        <label htmlFor="checkout-phone" className={labelClass}>
+                          Mobile / WhatsApp <span className="text-[#0891B2]">*</span>
                         </label>
                         <input
+                          id="checkout-phone"
+                          name="phone"
                           type="tel"
+                          autoComplete="tel"
                           required
                           placeholder="+91 98221 44021"
                           value={attendeePhone}
@@ -513,46 +648,232 @@ export const BookingFlowPage = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className={labelClass}>
-                          Emergency Contact Number <span className="text-[#EA580C]">*</span>
-                        </label>
-                        <div className="relative">
-                          <PhoneCall className="w-4 h-4 text-[#5C564E] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                          <input
-                            type="tel"
-                            required
-                            placeholder="+91 98220 11234"
-                            value={emergencyContact}
-                            onChange={(e) => setEmergencyContact(e.target.value)}
-                            className={`${inputClass} pl-10`}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className={labelClass}>
-                          Dietary / Gear Note (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="e.g. Beginner friendly, veg snack..."
-                          value={specialNote}
-                          onChange={(e) => setSpecialNote(e.target.value)}
-                          className={inputClass}
+                    {/* Optional Extras Accordion (keeps solo checkout fast & calm) */}
+                    <div className="pt-2 border-t border-[#EFECE6]">
+                      <button
+                        type="button"
+                        onClick={() => setShowOptionalDetails((v) => !v)}
+                        className="w-full flex items-center justify-between text-xs font-bold text-[#5C564E] hover:text-[#1A1816] transition-colors cursor-pointer py-1"
+                      >
+                        <span>+ Add emergency contact or host note (optional)</span>
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-200 ${
+                            showOptionalDetails ? 'rotate-180' : ''
+                          }`}
                         />
-                      </div>
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {showOptionalDetails && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3">
+                              <div>
+                                <label htmlFor="checkout-emergency" className={labelClass}>
+                                  Emergency Contact (Optional)
+                                </label>
+                                <div className="relative">
+                                  <PhoneCall className="w-4 h-4 text-[#5C564E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                  <input
+                                    id="checkout-emergency"
+                                    name="emergencyContact"
+                                    type="tel"
+                                    placeholder="+91 98220 11234"
+                                    value={emergencyContact}
+                                    onChange={(e) => setEmergencyContact(e.target.value)}
+                                    className={`${inputClass} pl-10`}
+                                  />
+                                </div>
+                              </div>
+                              <div>
+                                <label htmlFor="checkout-note" className={labelClass}>
+                                  Dietary / Gear Note (Optional)
+                                </label>
+                                <input
+                                  id="checkout-note"
+                                  name="specialNote"
+                                  type="text"
+                                  placeholder="e.g. Beginner friendly, veg snack..."
+                                  value={specialNote}
+                                  onChange={(e) => setSpecialNote(e.target.value)}
+                                  className={inputClass}
+                                />
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
 
-                    {coGuests.length > 0 && (
-                      <div className="pt-3 border-t border-[#EFECE6] space-y-3">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#1A1816] block">
-                          Additional Guest Names ({coGuests.length})
+                    {/* Co-Travellers Section — ALWAYS VISIBLE (RedBus / MakeMyTrip UX) */}
+                    <div className="pt-4 border-t border-[#EFECE6] space-y-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#1A1816]">
+                          <Users className="w-3.5 h-3.5 text-[#0891B2]" />
+                          Co-Travellers ({coGuests.length} added)
                         </span>
+                        <div className="flex flex-wrap items-center gap-3">
+                          {guestCount < maxGuestsAllowed && (
+                            <button
+                              type="button"
+                              onClick={handleAddEmptyCoGuest}
+                              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EFECE6] hover:bg-[#F7E7C8] text-[11px] font-bold text-[#1A1816] transition-colors cursor-pointer"
+                            >
+                              <span>+ Add guest</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCoGuestError('');
+                              setShowAddCoGuestForm((v) => !v);
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0891B2] hover:text-[#1A1816] transition-colors cursor-pointer"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                            <span>{showAddCoGuestForm ? 'Close' : 'Save new to Profile'}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* RedBus / MakeMyTrip-style 1-Tap Saved Co-Traveller Chips */}
+                      {savedGuests.length > 0 ? (
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] block">
+                            Tap any saved co-traveller to add a pass instantly
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {savedGuests.map((sg) => {
+                              const gid = sg.savedGuestId || sg.id;
+                              const isPicked = selectedSavedGuestIds.includes(gid);
+                              return (
+                                <button
+                                  key={gid}
+                                  type="button"
+                                  onClick={() => toggleSavedCoGuest(sg)}
+                                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                                    isPicked
+                                      ? 'bg-[#1A1816] text-white'
+                                      : 'bg-[#F7E7C8]/75 hover:bg-[#F7E7C8] text-[#1A1816]'
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+                                      isPicked ? 'bg-[#0891B2] text-white' : 'bg-white text-transparent'
+                                    }`}
+                                  >
+                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                  </span>
+                                  <span>{sg.fullName}</span>
+                                  {sg.relationshipType && (
+                                    <span className={`text-[10px] font-semibold uppercase ${isPicked ? 'text-[#F7E7C8]' : 'text-[#5C564E]'}`}>
+                                      {sg.relationshipType}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        !showAddCoGuestForm && coGuests.length === 0 && (
+                          <p className="text-[11px] font-medium text-[#5C564E]">
+                            Bringing friends or family? Click <strong className="text-[#1A1816]">+ Add guest</strong> or save regular co-travellers to your Profile for 1-tap booking next time.
+                          </p>
+                        )
+                      )}
+
+                      {/* Inline Save New Co-Traveller Form (matches Identity SavedGuestRequest) */}
+                      <AnimatePresence initial={false}>
+                        {showAddCoGuestForm && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="rounded-2xl bg-[#F7E7C8]/55 p-4 space-y-3">
+                              <span className="text-[11px] font-bold text-[#1A1816] block">
+                                Save a co-traveller to your Profile (1-tap reuse on future bookings)
+                              </span>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input
+                                  type="text"
+                                  placeholder="Full Name *"
+                                  value={newCoGuest.fullName}
+                                  onChange={(e) => setNewCoGuest((p) => ({ ...p, fullName: e.target.value }))}
+                                  className="w-full px-3.5 py-2.5 rounded-xl bg-white text-xs font-medium text-[#1A1816] focus:outline-none focus:ring-2 focus:ring-[#0891B2]/40"
+                                />
+                                <input
+                                  type="tel"
+                                  placeholder="Mobile Number *"
+                                  value={newCoGuest.mobileNumber}
+                                  onChange={(e) => setNewCoGuest((p) => ({ ...p, mobileNumber: e.target.value }))}
+                                  className="w-full px-3.5 py-2.5 rounded-xl bg-white text-xs font-medium text-[#1A1816] focus:outline-none focus:ring-2 focus:ring-[#0891B2]/40"
+                                />
+                                <input
+                                  type="email"
+                                  placeholder="Email (Optional)"
+                                  value={newCoGuest.email}
+                                  onChange={(e) => setNewCoGuest((p) => ({ ...p, email: e.target.value }))}
+                                  className="w-full px-3.5 py-2.5 rounded-xl bg-white text-xs font-medium text-[#1A1816] focus:outline-none focus:ring-2 focus:ring-[#0891B2]/40"
+                                />
+                                <div className="flex flex-wrap gap-1.5 items-center">
+                                  {RELATIONSHIP_OPTIONS.map((rel) => (
+                                    <button
+                                      key={rel}
+                                      type="button"
+                                      onClick={() => setNewCoGuest((p) => ({ ...p, relationshipType: rel }))}
+                                      className={`px-2.5 py-1.5 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
+                                        newCoGuest.relationshipType === rel
+                                          ? 'bg-[#1A1816] text-white'
+                                          : 'bg-white text-[#5C564E] hover:text-[#1A1816]'
+                                      }`}
+                                    >
+                                      {rel}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={savingCoGuest}
+                                onClick={handleSaveNewCoGuest}
+                                className="px-4 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                              >
+                                {savingCoGuest ? 'Saving...' : 'Save & Add to Pass'}
+                              </button>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+
+                      {coGuestError && (
+                        <p className="text-[11px] font-semibold text-[#B45309]">{coGuestError}</p>
+                      )}
+
+                      {coGuests.length > 0 && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {coGuests.map((guestVal, idx) => (
-                            <div key={idx}>
-                              <label className={labelClass}>Guest {idx + 2} Full Name</label>
+                            <div key={idx} className="relative">
+                              <div className="flex items-center justify-between mb-1.5">
+                                <label className="text-[11px] font-bold uppercase tracking-wider text-[#5C564E]">
+                                  Guest {idx + 2} Full Name
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveCoGuestSlot(idx)}
+                                  className="text-[10px] font-bold text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
+                                  aria-label={`Remove guest ${idx + 2}`}
+                                >
+                                  Remove
+                                </button>
+                              </div>
                               <input
                                 type="text"
                                 placeholder={`Name of Guest ${idx + 2}`}
@@ -567,121 +888,36 @@ export const BookingFlowPage = ({
                             </div>
                           ))}
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
 
-                  {/* Card 2: Payment Method */}
-                  <div className="bg-white rounded-[28px] p-6 sm:p-7 space-y-5">
-                    <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3">
+                  {/* Card 2: Secure Payment via Razorpay (Zero Duplicate Fake Forms) */}
+                  <div className="bg-white rounded-[28px] p-6 sm:p-7 space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3 gap-2">
                       <span className="text-xs font-extrabold uppercase tracking-wider text-[#1A1816]">
-                        02. Payment Method <span className="text-[#EA580C]">*</span>
+                        02. Secure Checkout
                       </span>
-                      <span className="text-[11px] text-[#00A8C6] font-bold flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5" /> 256-bit Encrypted
+                      <span className="text-[11px] text-[#0891B2] font-bold flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5" /> Powered by Razorpay
                       </span>
                     </div>
 
-                    <ContinuousTabs
-                      tabs={[
-                        { id: 'upi', label: 'Instant UPI' },
-                        { id: 'card', label: 'Credit / Debit Card' }
-                      ]}
-                      activeId={paymentMethod}
-                      onChange={setPaymentMethod}
-                      layoutId="checkout-payment-tabs"
-                    />
-
-                    {paymentMethod === 'upi' ? (
-                      <div className="space-y-4">
-                        <div className="space-y-2">
-                          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
-                            Quick UPI App
+                    <div className="rounded-2xl bg-[#EFECE6]/55 p-4 space-y-3">
+                      <p className="text-xs sm:text-sm font-medium text-[#1A1816] leading-relaxed">
+                        Click below to open Razorpay’s secure checkout popup and pay with whichever method you prefer—no need to enter card or UPI details twice.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {RAZORPAY_METHODS.map((method) => (
+                          <span
+                            key={method}
+                            className="px-3 py-1 rounded-full bg-white text-[11px] font-bold text-[#1A1816]"
+                          >
+                            {method}
                           </span>
-                          <div className="flex flex-wrap gap-2">
-                            {UPI_APPS.map((app) => {
-                              const isSelected = selectedUpiApp === app.id;
-                              return (
-                                <button
-                                  key={app.id}
-                                  type="button"
-                                  onClick={() => handleSelectUpiApp(app)}
-                                  className={`px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                                    isSelected
-                                      ? 'bg-[#1A1816] text-white'
-                                      : 'bg-[#EFECE6] hover:bg-[#F7E7C8] text-[#1A1816]'
-                                  }`}
-                                >
-                                  {app.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className={labelClass}>
-                            Enter UPI ID <span className="text-[#EA580C]">*</span>
-                          </label>
-                          <div className="relative">
-                            <Smartphone className="w-4 h-4 text-[#00A8C6] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                            <input
-                              type="text"
-                              required
-                              placeholder="yourname@okaxis / @ybl"
-                              value={upiId}
-                              onChange={(e) => setUpiId(e.target.value)}
-                              className={`${inputClass} pl-10 font-mono`}
-                            />
-                          </div>
-                        </div>
+                        ))}
                       </div>
-                    ) : (
-                      <div className="space-y-3.5">
-                        <div>
-                          <label className={labelClass}>
-                            Card Number <span className="text-[#EA580C]">*</span>
-                          </label>
-                          <div className="relative">
-                            <CreditCard className="w-4 h-4 text-[#00A8C6] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                            <input
-                              type="text"
-                              required
-                              value={cardNumber}
-                              onChange={(e) => setCardNumber(e.target.value)}
-                              className={`${inputClass} pl-10 font-mono`}
-                            />
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-3.5">
-                          <div>
-                            <label className={labelClass}>
-                              Expiry (MM/YY) <span className="text-[#EA580C]">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={cardExpiry}
-                              onChange={(e) => setCardExpiry(e.target.value)}
-                              className={`${inputClass} font-mono`}
-                            />
-                          </div>
-                          <div>
-                            <label className={labelClass}>
-                              CVV <span className="text-[#EA580C]">*</span>
-                            </label>
-                            <input
-                              type="password"
-                              required
-                              maxLength={4}
-                              value={cardCvv}
-                              onChange={(e) => setCardCvv(e.target.value)}
-                              className={`${inputClass} font-mono`}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                    </div>
 
                     {/* Custom Matte Checkbox */}
                     <button
@@ -689,7 +925,7 @@ export const BookingFlowPage = ({
                       role="checkbox"
                       aria-checked={acceptedWaiver}
                       onClick={() => setAcceptedWaiver((v) => !v)}
-                      className="w-full pt-3 border-t border-[#EFECE6] flex items-start gap-3 text-left cursor-pointer"
+                      className="w-full pt-2 flex items-start gap-3 text-left cursor-pointer"
                     >
                       <span
                         className={`mt-0.5 w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
@@ -704,7 +940,7 @@ export const BookingFlowPage = ({
                         I agree to the{' '}
                         <strong className="text-[#1A1816]">Weekend Community Safety Guidelines</strong> and{' '}
                         <strong className="text-[#1A1816]">24-hour free cancellation policy</strong>.{' '}
-                        <span className="text-[#EA580C] font-bold">*</span>
+                        <span className="text-[#0891B2] font-bold">*</span>
                       </span>
                     </button>
                   </div>
@@ -716,26 +952,46 @@ export const BookingFlowPage = ({
                     </div>
                   )}
 
-                  {/* Full-Width Primary CTA Pill */}
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="group w-full py-4 px-6 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-60 cursor-pointer"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin text-[#F7E7C8]" />
-                        <span>Processing payment...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>
-                          {`Pay ₹${total} via ${paymentMethod === 'upi' ? 'UPI' : 'Card'} & Get Pass`}
-                        </span>
-                        <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
-                      </>
-                    )}
-                  </button>
+                  {/* Full-Width Primary CTA Pill (locks gracefully if 5-min hold expires) */}
+                  {isHoldExpired ? (
+                    <div className="rounded-[24px] bg-[#F7E7C8] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <p className="text-sm font-extrabold text-[#1A1816]">
+                          Your 5-minute seat hold expired
+                        </p>
+                        <p className="text-xs text-[#5C564E] leading-relaxed">
+                          Unpaid holds auto-release so other guests can book fairly. Re-check availability to lock a fresh 5-minute hold.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRestartHold}
+                        className="px-5 py-3 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                      >
+                        Restart 5-Min Hold
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="group w-full py-4 px-6 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin text-[#F7E7C8]" />
+                          <span>Processing payment...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>
+                            {`Pay ₹${total} & Get Pass`}
+                          </span>
+                          <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
+                        </>
+                      )}
+                    </button>
+                  )}
                 </form>
 
                 {/* RIGHT COLUMN (lg:col-span-5): STICKY PHOTO-BACKED PERFORATED TICKET PREVIEW */}
@@ -1081,143 +1337,6 @@ export const BookingFlowPage = ({
                 </div>
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ONE-TIME SAFETY VERIFICATION (AADHAAR / DIGILOCKER KYC MODAL) */}
-      <AnimatePresence>
-        {showKycModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => setShowKycModal(false)}
-            className="fixed inset-0 z-50 bg-[#1A1816]/40 backdrop-blur-xs flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              aria-modal="true"
-              aria-label="One-time Safety Verification"
-              className="bg-white rounded-[32px] p-7 w-full max-w-md space-y-5"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1.5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7E7C8] text-[#1A1816] text-[10px] font-extrabold uppercase tracking-wider">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#00A8C6]" />
-                    DigiLocker / Aadhaar KYC
-                  </span>
-                  <h2 className="font-hero-display text-2xl font-extrabold text-[#1A1816]">
-                    One-time Safety Verification
-                  </h2>
-                  <p className="text-xs text-[#5C564E] leading-relaxed">
-                    To keep Weekend cohorts safe and zero-scalp, verify your identity once via Aadhaar / DigiLocker.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowKycModal(false)}
-                  aria-label="Close verification"
-                  className="w-8 h-8 rounded-full bg-[#EFECE6] hover:bg-[#E5DDD0] text-[#1A1816] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {kycStep === 1 ? (
-                <form onSubmit={handleSendKycOtp} noValidate className="space-y-4">
-                  <div>
-                    <label className={labelClass}>12-Digit Aadhaar Number</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="XXXX XXXX XXXX"
-                      value={aadhaarInput}
-                      onChange={(e) => handleAadhaarChange(e.target.value)}
-                      className={`${inputClass} font-mono text-base tracking-wider`}
-                    />
-                    <span className="text-[11px] text-[#5C564E] mt-1.5 block">
-                      We never store your full Aadhaar number — only a verified status token.
-                    </span>
-                  </div>
-
-                  {kycError && (
-                    <div className="p-3 rounded-2xl bg-[#FFF7ED] text-xs font-semibold text-[#EA580C] flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
-                      <span>{kycError}</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="w-full py-3.5 px-6 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <span>Send Verification OTP</span>
-                    <ArrowRight className="w-4 h-4 text-[#F7E7C8]" />
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handleVerifyAndComplete} noValidate className="space-y-4">
-                  <div className="bg-[#EFECE6]/70 rounded-2xl px-4 py-3 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#1A1816]">
-                      Aadhaar ending in <strong className="font-mono">{aadhaarInput.replace(/\D/g, '').slice(-4)}</strong>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setKycStep(1);
-                        setKycOtp('');
-                        setKycError('');
-                      }}
-                      className="text-[#00A8C6] font-bold hover:underline cursor-pointer"
-                    >
-                      Change
-                    </button>
-                  </div>
-
-                  <div>
-                    <label className={labelClass}>Enter 6-Digit OTP</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      placeholder="• • • • • •"
-                      value={kycOtp}
-                      onChange={(e) => {
-                        setKycOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
-                        if (kycError) setKycError('');
-                      }}
-                      className={`${inputClass} font-mono text-center text-lg tracking-[0.4em]`}
-                    />
-                    <span className="text-[11px] text-[#007B91] font-semibold mt-1.5 block">
-                      Demo mode: enter any 6 digits, e.g., 123456
-                    </span>
-                  </div>
-
-                  {kycError && (
-                    <div className="p-3 rounded-2xl bg-[#FFF7ED] text-xs font-semibold text-[#EA580C] flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
-                      <span>{kycError}</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="w-full py-3.5 px-6 rounded-full bg-[#00A8C6] hover:bg-[#0092AD] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <span>Verify &amp; Complete Payment</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </form>
-              )}
-            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

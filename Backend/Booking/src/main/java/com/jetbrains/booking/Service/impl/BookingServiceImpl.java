@@ -7,7 +7,6 @@ import com.jetbrains.booking.Exception.BookingNotFoundException;
 import com.jetbrains.booking.Mapper.BookingMapper;
 import com.jetbrains.booking.Repository.BookingRepository;
 import com.jetbrains.booking.Service.BookingService;
-import com.jetbrains.booking.Service.TicketService;
 import com.jetbrains.booking.entity.Booking;
 import com.jetbrains.booking.enums.BookingStatus;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +25,7 @@ import com.jetbrains.booking.client.ExperienceSessionClient;
 import com.jetbrains.booking.client.IdentityUserClient;
 import com.jetbrains.booking.client.PaymentClient;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -43,7 +43,6 @@ public class BookingServiceImpl implements BookingService {
     private final IdentityUserClient identityUserClient;
     private final PaymentClient paymentClient;
     private final CommunityAccessClient communityAccessClient;
-    private final TicketService ticketService;
 
     @Override
     public BookingResponse createBooking(CreateBookingRequest request) {
@@ -78,24 +77,40 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        Booking booking = Booking.builder()
-                .sessionId(request.getSessionId())
-                .userId(request.getUserId())
-                .seatNumber(request.getSeatNumber())
-                .amount(request.getAmount())
-                .bookingStatus(BookingStatus.PENDING)
-                .build();
+        // Atomically reserve 1 seat in ExperienceService (9005)
+        experienceSessionClient.reserveSeats(request.getSessionId(), 1);
 
-        Booking saved = bookingRepository.save(booking);
+        Booking saved;
+        PaymentResponseDto payment;
+        try {
+            Booking booking = Booking.builder()
+                    .sessionId(request.getSessionId())
+                    .userId(request.getUserId())
+                    .seatNumber(request.getSeatNumber())
+                    .amount(request.getAmount())
+                    .bookingStatus(BookingStatus.PENDING)
+                    .expireAt(Instant.now().plus(Duration.ofMinutes(5)))
+                    .build();
 
-        // Initiate payment record in PaymentService (9006)
-        PaymentResponseDto payment = paymentClient.createPayment(
-                PaymentRequestDto.builder()
-                        .bookingId(saved.getBookingId())
-                        .amount(saved.getAmount())
-                        .provider("RAZORPAY")
-                        .build()
-        );
+            saved = bookingRepository.save(booking);
+
+            // Initiate payment record in PaymentService (9006)
+            payment = paymentClient.createPayment(
+                    PaymentRequestDto.builder()
+                            .bookingId(saved.getBookingId())
+                            .amount(saved.getAmount())
+                            .provider("RAZORPAY")
+                            .build()
+            );
+        } catch (RuntimeException ex) {
+            try {
+                experienceSessionClient.releaseSeats(request.getSessionId(), 1);
+            } catch (Exception releaseEx) {
+                log.error("Failed to release seat for session {} after booking error", request.getSessionId(), releaseEx);
+            }
+            throw ex;
+        }
+
         saved.setPaymentId(payment.getPaymentId());
         saved = bookingRepository.save(saved);
 
@@ -141,6 +156,7 @@ public class BookingServiceImpl implements BookingService {
             booking.setBookingStatus(request.getBookingStatus());
             if (request.getBookingStatus() == BookingStatus.CONFIRMED && booking.getBookedAt() == null) {
                 booking.setBookedAt(Instant.now());
+                booking.setExpireAt(null);
             }
         }
         if (request.getPaymentId() != null) {
@@ -151,11 +167,6 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Booking updated = bookingRepository.save(booking);
-        if (updated.getBookingStatus() == BookingStatus.CONFIRMED) {
-            ticketService.generateTicketForConfirmedBooking(updated);
-        } else if (updated.getBookingStatus() == BookingStatus.CANCELLED) {
-            ticketService.cancelTicketByBookingId(updated.getBookingId());
-        }
         return bookingMapper.toResponse(updated);
     }
 
@@ -164,6 +175,10 @@ public class BookingServiceImpl implements BookingService {
         log.info("Cancelling booking: {}", bookingId);
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
+
+        if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
+            throw new IllegalStateException("This booking has already been cancelled.");
+        }
 
         if (booking.getPaymentId() != null) {
             paymentClient.requestRefund(
@@ -174,7 +189,10 @@ public class BookingServiceImpl implements BookingService {
 
         booking.setBookingStatus(BookingStatus.CANCELLED);
         booking.setCancelAt(Instant.now());
+        booking.setExpireAt(null);
         bookingRepository.save(booking);
-        ticketService.cancelTicketByBookingId(bookingId);
+
+        experienceSessionClient.releaseSeats(booking.getSessionId(), 1);
     }
+
 }
