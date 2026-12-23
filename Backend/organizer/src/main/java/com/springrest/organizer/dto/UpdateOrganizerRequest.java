@@ -10,4 +10,8 @@ import lombok.Setter;
 public class UpdateOrganizerRequest {
     private String organizerName;
     private String description;
+    private String city;
+    private String logoUrl;
+    private String instagramHandle;
+    private String websiteUrl;
 }

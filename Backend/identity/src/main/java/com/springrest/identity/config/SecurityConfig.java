@@ -38,8 +38,9 @@ public class SecurityConfig {
                         .requestMatchers("/auth/contact/verify").authenticated()
                         .requestMatchers("/auth/**", "/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/user/*/guests").authenticated()
-                        // Temporarily allow GET /user/** so organizer-service Feign calls keep working until JWT forwarding / gateway is added
+                        // Temporarily allow GET /user/** and promote-organizer so organizer-service Feign calls keep working until JWT forwarding / gateway is added
                         .requestMatchers(HttpMethod.GET, "/user/**").permitAll()
+                        .requestMatchers(HttpMethod.PATCH, "/user/*/promote-organizer").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

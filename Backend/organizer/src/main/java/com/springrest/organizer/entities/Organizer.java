@@ -41,6 +41,18 @@ public class Organizer {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(length = 40)
+    private String city;
+
+    @Column(length = 500)
+    private String logoUrl;
+
+    @Column(length = 100)
+    private String instagramHandle;
+
+    @Column(length = 250)
+    private String websiteUrl;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private VerificationStatus verificationStatus =

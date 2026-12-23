@@ -15,11 +15,11 @@
 - [ ] Separate database schema per microservice (e.g., `weekend_organizer` instead of sharing `weekend` with `identity`) and externalize DB credentials via environment variables.
 
 ### 2. Inter-Service Communication (Identity ↔ Organizer)
-- [ ] Re-enable and align `Role.ORGANIZER` / `UserStatus.ACTIVE` verification in `OrganizerServiceImplementation` (`save` & `findByUserId`) once `identity-service` supports user activation and role promotion.
-- [ ] Decide how `User.role` in `identity` gets promoted from `USER` to `ORGANIZER` (e.g., event-driven via Kafka/RabbitMQ or synchronous call when organizer is verified/created).
+- [ ] Re-enable and align `Role.ORGANIZER` / `UserStatus.ACTIVE` verification in `OrganizerServiceImplementation` (`save` & `findByUserId`) once admin verification flow is finalized.
+- [ ] Replace temporary `PATCH /user/*/promote-organizer` `permitAll()` with gateway/service-to-service auth.
 
 ### 3. Repositories, Services & Controllers
-- [ ] Support actual `MultipartFile` upload + S3/local storage in `DocumentController` / `DocumentService` (instead of passing `storageKey` string directly), and `.trim()` `storageKey` & `rejectionReason`.
+- [ ] **IMPORTANT:** Wire real file upload (`MultipartFile` + Cloudinary/S3) in `DocumentController` / `DocumentService` AND remove the temporary frontend upload checkbox mock (`storageKey` placeholder) once the storage platform is decided.
 - [ ] Add optional `GET /document?status=...` filter using `findAllByVerificationStatus` for admin review queue, and clean up unused imports in `DocumentController`, `OrganizerController`, `BankAccountService`, `BankAccountRepository`, `BankAccountServiceImplementation`, `OrganizerDocument`.
 - [ ] Return `Optional<Organizer>` from `OrganizerRepository.findByUserId(UUID userId)` and add `Pageable` support (`Page<...>`) for `findAll` endpoints.
 - [ ] Add admin verification & reactivation endpoints for `Organizer` (`PATCH /organizer/{organizerId}/verification`, `PATCH /organizer/{organizerId}/status`).
@@ -42,6 +42,9 @@
 
 ## Completed Tasks
 
+- [x] Add CORS configuration (`CorsConfig`) in `organizer-service` for `http://localhost:3000`.
+- [x] Add synchronous role promotion from `USER` to `ORGANIZER` (`PATCH /user/{userId}/promote-organizer` via Feign `UserIdentityService`) on organizer creation.
+- [x] Add `city`, `logoUrl`, `instagramHandle`, and `websiteUrl` attributes to `Organizer` entity & DTOs.
 - [x] Fix MySQL reserved keyword in `BankAccount`: rename `primary` column to `isPrimary` (`is_primary`).
 - [x] Change `BankAccount.accountNumber` from `Long` to `String` (`length = 20`) and standardize `verificationStatus` (`length = 30`) and `createdAt` (`nullable = false, updatable = false`).
 - [x] Add `@Table(name = "bank_account")` and `@JoinColumn(name = "organizer_id", ...)` in `BankAccount`.

@@ -61,6 +61,11 @@ public class UserController {
         userService.deleteById(userId);
     }
 
+    @PatchMapping("/{userId}/promote-organizer")
+    public UserResponse promoteToOrganizer(@PathVariable UUID userId) {
+        return userService.promoteToOrganizer(userId);
+    }
+
     @GetMapping("/{userId}/guests")
     public ResponseEntity<List<SavedGuestResponse>> findGuests(
             @PathVariable UUID userId,

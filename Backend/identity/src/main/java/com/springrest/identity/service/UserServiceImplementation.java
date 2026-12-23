@@ -5,6 +5,7 @@ import com.springrest.identity.dto.CreateUserRequest;
 import com.springrest.identity.dto.UpdateUserRequest;
 import com.springrest.identity.dto.UserResponse;
 import com.springrest.identity.entity.User;
+import com.springrest.identity.enums.Role;
 import com.springrest.identity.enums.UserStatus;
 import com.springrest.identity.exceptionHandling.DuplicateEmailException;
 import com.springrest.identity.exceptionHandling.DuplicateMobileNumberException;
@@ -151,6 +152,21 @@ public class UserServiceImplementation implements UserService {
 
         User updatedUser = userDao.saveAndFlush(user);
         return UserToUserResponse(updatedUser);
+    }
+
+    @Transactional
+    @Override
+    public UserResponse promoteToOrganizer(UUID userId) {
+        User user = userDao.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException("User with userId " + userId + " not found"));
+        if (user.getStatus().equals(UserStatus.DEACTIVATED)) {
+            throw new UserNotFoundException("User with userId " + userId + " not found");
+        }
+        if (user.getRole() != Role.ORGANIZER && user.getRole() != Role.ADMIN) {
+            user.setRole(Role.ORGANIZER);
+            user = userDao.saveAndFlush(user);
+        }
+        return UserToUserResponse(user);
     }
 
     @Transactional

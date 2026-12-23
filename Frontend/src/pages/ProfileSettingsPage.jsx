@@ -13,9 +13,6 @@ import {
   Flame,
   AlertCircle,
   Trash2,
-  Building2,
-  Landmark,
-  FileCheck2,
   Camera,
   MapPin,
   Calendar,
@@ -35,7 +32,6 @@ import { InputOTP } from '../components/watermelon/InputOTP';
 const NAME_REGEX = /^[A-Za-z][A-Za-z\s'-]{0,49}$/;
 const EMAIL_REGEX = /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const MOBILE_REGEX = /^(?!(\d)\1{9})[6-9]\d{9}$/;
-const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
 const HOME_HUBS = ['Pune', 'Mumbai'];
 const RELATIONSHIP_OPTIONS = ['Friend', 'Partner', 'Family', 'Colleague'];
@@ -62,6 +58,7 @@ const formatMemberSince = (createdAt) => {
 export const ProfileSettingsPage = ({
   experiences = [],
   onSelectExperience,
+  onBecomeHost,
   onSwitchToHost,
   onSwitchToGuest,
   onOpenPasses,
@@ -80,7 +77,7 @@ export const ProfileSettingsPage = ({
     verifyAndAttachContact,
     updateSocialProfile,
     deactivateAccount,
-    submitOrganizerOnboarding
+    fetchHostProfile
   } = useAuth();
 
   const { wishlistIds, toggleWishlist } = useWishlist();
@@ -108,21 +105,6 @@ export const ProfileSettingsPage = ({
   const [contactError, setContactError] = useState('');
   const [contactBusy, setContactBusy] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
-
-  // Host Onboarding Modal
-  const [showHostModal, setShowHostModal] = useState(false);
-  const [hostForm, setHostForm] = useState({
-    organizerName: '',
-    description: '',
-    accountHolderName: '',
-    accountNumber: '',
-    ifsc: '',
-    upiId: '',
-    documentType: 'IDENTITY_PROOF',
-    storageKey: ''
-  });
-  const [hostError, setHostError] = useState('');
-  const [submittingHost, setSubmittingHost] = useState(false);
 
   // Deactivate Account Modal
   const [showDeactivateModal, setShowDeactivateModal] = useState(false);
@@ -327,64 +309,21 @@ export const ProfileSettingsPage = ({
     }
   };
 
-  const handleBecomeHostClick = () => {
+  const handleBecomeHostClick = async () => {
     if (user?.organizerId) {
       onSwitchToHost?.();
       return;
     }
-    setHostForm((prev) => ({
-      ...prev,
-      organizerName: prev.organizerName || user?.name || '',
-      accountHolderName: prev.accountHolderName || user?.name || ''
-    }));
-    setHostError('');
-    setShowHostModal(true);
-  };
-
-  const handleSubmitHostOnboarding = async (e) => {
-    e.preventDefault();
-    if (!hostForm.organizerName.trim() || hostForm.description.trim().length < 10) {
-      setHostError('Provide an organizer name and a brief description (at least 10 characters).');
-      return;
-    }
-    if (
-      !hostForm.accountHolderName.trim() ||
-      !/^\d{9,18}$/.test(hostForm.accountNumber.trim()) ||
-      !IFSC_REGEX.test(hostForm.ifsc.trim().toUpperCase())
-    ) {
-      setHostError('Enter valid bank details (9–18 digit account number and 11-character IFSC).');
-      return;
-    }
-    if (!hostForm.storageKey.trim()) {
-      setHostError('Provide a KYC document reference / file key.');
-      return;
-    }
-
-    setSubmittingHost(true);
-    setHostError('');
     try {
-      await submitOrganizerOnboarding({
-        organizerName: hostForm.organizerName,
-        description: hostForm.description,
-        bankAccount: {
-          accountHolderName: hostForm.accountHolderName,
-          accountNumber: hostForm.accountNumber,
-          ifsc: hostForm.ifsc,
-          upiId: hostForm.upiId
-        },
-        document: {
-          documentType: hostForm.documentType,
-          storageKey: hostForm.storageKey
-        }
-      });
-      setShowHostModal(false);
-      showToast?.('Welcome to Weekend Host Studio!');
-      onSwitchToHost?.();
-    } catch (err) {
-      setHostError(err?.message || 'Could not complete organizer onboarding.');
-    } finally {
-      setSubmittingHost(false);
+      const existing = await fetchHostProfile?.();
+      if (existing?.organizerId) {
+        onSwitchToHost?.();
+        return;
+      }
+    } catch {
+      // Organizer service unavailable or not onboarded yet — continue to signup
     }
+    onBecomeHost?.();
   };
 
   const handleConfirmDeactivate = async () => {
@@ -540,20 +479,14 @@ export const ProfileSettingsPage = ({
         onChange={handlePhotoUpload}
       />
 
-      {/* 1. Full-Width Top: Hero Card */}
-      <div
-        className={`rounded-[28px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 ${
-          isHost ? 'bg-[#00A8C6] text-white' : 'bg-[#F7E7C8] text-[#1A1816]'
-        }`}
-      >
+      {/* 1. Full-Width Top: Hero Card (Always Guest Mode on ProfileSettingsPage) */}
+      <div className="rounded-[28px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 bg-[#F7E7C8] text-[#1A1816]">
         <div className="flex items-center gap-5">
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             title="Upload profile photo"
-            className={`relative w-18 h-18 rounded-2xl overflow-hidden flex items-center justify-center font-hero-display text-2xl font-extrabold shrink-0 group cursor-pointer shadow-sm ${
-              isHost ? 'bg-white text-[#1A1816]' : 'bg-[#1A1816] text-white'
-            }`}
+            className="relative w-[108px] h-[108px] rounded-2xl overflow-hidden flex items-center justify-center font-hero-display text-4xl font-extrabold shrink-0 group cursor-pointer shadow-sm bg-[#1A1816] text-white"
           >
             {user?.avatarUrl ? (
               <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
@@ -561,25 +494,17 @@ export const ProfileSettingsPage = ({
               <span>{user?.avatarInitials || 'WM'}</span>
             )}
             <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <Camera className="w-5 h-5 text-white" />
+              <Camera className="w-6 h-6 text-white" />
             </span>
           </button>
 
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${
-                  isHost ? 'bg-white/20 text-white' : 'bg-white text-[#1A1816]'
-                }`}
-              >
-                {isHost ? 'HOST' : 'GUEST'}
+              <span className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white text-[#1A1816]">
+                GUEST
               </span>
               {user?.isVerified && (
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                    isHost ? 'bg-[#F7E7C8] text-[#1A1816]' : 'bg-[#00A8C6] text-white'
-                  }`}
-                >
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#00A8C6] text-white">
                   ✓ Verified
                 </span>
               )}
@@ -589,12 +514,8 @@ export const ProfileSettingsPage = ({
               {user?.name || 'Weekend Member'}
             </h1>
 
-            <p
-              className={`text-xs sm:text-sm font-medium flex flex-wrap items-center gap-1.5 ${
-                isHost ? 'text-white/90' : 'text-[#5C564E]'
-              }`}
-            >
-              <MapPin className={`w-3.5 h-3.5 ${isHost ? 'text-[#F7E7C8]' : 'text-[#00A8C6]'}`} />
+            <p className="text-xs sm:text-sm font-medium flex flex-wrap items-center gap-1.5 text-[#5C564E]">
+              <MapPin className="w-3.5 h-3.5 text-[#00A8C6]" />
               <span>{user?.homeHub || 'Pune & Mumbai'}</span>
               <span>•</span>
               <span>Member since {formatMemberSince(user?.createdAt)}</span>
@@ -607,9 +528,9 @@ export const ProfileSettingsPage = ({
             <button
               type="button"
               onClick={onSwitchToHost}
-              className="text-xs font-bold underline underline-offset-4 text-white hover:text-[#F7E7C8] cursor-pointer whitespace-nowrap"
+              className="text-xs font-bold underline underline-offset-4 text-[#1A1816] hover:text-[#007B91] cursor-pointer whitespace-nowrap"
             >
-              Open Host Studio →
+              Switch to Host Mode →
             </button>
           ) : (
             <button
@@ -1279,7 +1200,7 @@ export const ProfileSettingsPage = ({
                             type="tel"
                             inputMode="numeric"
                             maxLength={10}
-                            placeholder="9822144021"
+                            placeholder="10-digit mobile number"
                             value={contactInput}
                             onChange={(e) => setContactInput(e.target.value.replace(/\D/g, '').slice(0, 10))}
                             className="flex-1 px-3.5 py-2.5 text-sm text-[#1A1816] focus:outline-none"
@@ -1288,7 +1209,7 @@ export const ProfileSettingsPage = ({
                       ) : (
                         <input
                           type="email"
-                          placeholder="you@example.com"
+                          placeholder="Email address"
                           value={contactInput}
                           onChange={(e) => setContactInput(e.target.value)}
                           className={`${inputClass} flex-1`}
@@ -1412,10 +1333,10 @@ export const ProfileSettingsPage = ({
                 {isHost ? (
                   <button
                     type="button"
-                    onClick={onSwitchToGuest}
-                    className="w-full py-2.5 px-4 rounded-full border border-[#1A1816]/15 hover:border-[#1A1816] text-xs font-bold text-[#1A1816] flex items-center justify-between transition-colors cursor-pointer"
+                    onClick={onSwitchToHost}
+                    className="w-full py-2.5 px-4 rounded-full border border-[#00A8C6]/35 hover:bg-[#00A8C6]/8 text-xs font-bold text-[#007B91] flex items-center justify-between transition-colors cursor-pointer"
                   >
-                    <span>Switch to Guest view</span>
+                    <span>Switch to Host Mode</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#00A8C6]" />
                   </button>
                 ) : (
@@ -1440,150 +1361,6 @@ export const ProfileSettingsPage = ({
               </div>
             </div>
           </aside>
-        </div>
-      )}
-
-      {/* Become a Host / Organizer Onboarding Modal */}
-      {showHostModal && (
-        <div className="fixed inset-0 z-50 bg-[#1A1816]/55 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#FAF9F6] border border-[#1A1816]/12 rounded-[28px] max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <span className="inline-block px-3 py-1 rounded-full bg-[#F7E7C8] text-[11px] font-bold uppercase tracking-wider text-[#1A1816] mb-2">
-                  Organizer Onboarding
-                </span>
-                <h3 className="font-hero-display text-2xl font-extrabold text-[#1A1816]">
-                  Become a Weekend Host
-                </h3>
-                <p className="text-xs text-[#5C564E] mt-1">
-                  Set up your organizer profile, payout account, and KYC details to publish experiences.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowHostModal(false)}
-                className="p-2 rounded-full hover:bg-[#EFECE6] text-[#5C564E] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmitHostOnboarding} className="space-y-5">
-              <div className="bg-white rounded-2xl p-4 space-y-3 border border-[#1A1816]/8">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1A1816]">
-                  <Building2 className="w-4 h-4 text-[#00A8C6]" />
-                  <span>Organizer Profile</span>
-                </div>
-                <input
-                  type="text"
-                  placeholder="Organizer / Studio Name"
-                  value={hostForm.organizerName}
-                  onChange={(e) => setHostForm((p) => ({ ...p, organizerName: e.target.value }))}
-                  className={inputClass}
-                />
-                <textarea
-                  rows={2}
-                  placeholder="Tell guests what kinds of weekend circles you host..."
-                  value={hostForm.description}
-                  onChange={(e) => setHostForm((p) => ({ ...p, description: e.target.value }))}
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="bg-white rounded-2xl p-4 space-y-3 border border-[#1A1816]/8">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1A1816]">
-                  <Landmark className="w-4 h-4 text-[#00A8C6]" />
-                  <span>Primary Payout Bank Account</span>
-                </div>
-                <input
-                  type="text"
-                  placeholder="Account Holder Name"
-                  value={hostForm.accountHolderName}
-                  onChange={(e) => setHostForm((p) => ({ ...p, accountHolderName: e.target.value }))}
-                  className={inputClass}
-                />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    placeholder="Account Number"
-                    value={hostForm.accountNumber}
-                    onChange={(e) =>
-                      setHostForm((p) => ({ ...p, accountNumber: e.target.value.replace(/\D/g, '') }))
-                    }
-                    className={inputClass}
-                  />
-                  <input
-                    type="text"
-                    maxLength={11}
-                    placeholder="IFSC (e.g. HDFC0001234)"
-                    value={hostForm.ifsc}
-                    onChange={(e) =>
-                      setHostForm((p) => ({ ...p, ifsc: e.target.value.toUpperCase() }))
-                    }
-                    className={inputClass}
-                  />
-                </div>
-                <input
-                  type="text"
-                  placeholder="UPI ID (optional, e.g. name@okaxis)"
-                  value={hostForm.upiId}
-                  onChange={(e) => setHostForm((p) => ({ ...p, upiId: e.target.value }))}
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="bg-white rounded-2xl p-4 space-y-3 border border-[#1A1816]/8">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1A1816]">
-                  <FileCheck2 className="w-4 h-4 text-[#00A8C6]" />
-                  <span>KYC Verification Document</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <select
-                    value={hostForm.documentType}
-                    onChange={(e) => setHostForm((p) => ({ ...p, documentType: e.target.value }))}
-                    className={inputClass}
-                  >
-                    <option value="IDENTITY_PROOF">Identity Proof (PAN / Aadhaar)</option>
-                    <option value="ADDRESS_PROOF">Address Proof</option>
-                    <option value="BUSINESS_REGISTRATION">Business Registration</option>
-                    <option value="OTHER">Other</option>
-                  </select>
-                  <input
-                    type="text"
-                    placeholder="Document Ref / Storage Key"
-                    value={hostForm.storageKey}
-                    onChange={(e) => setHostForm((p) => ({ ...p, storageKey: e.target.value }))}
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              {hostError && (
-                <p className="text-xs font-semibold text-[#C53030] flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{hostError}</span>
-                </p>
-              )}
-
-              <div className="flex items-center justify-end gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowHostModal(false)}
-                  className="px-5 py-2.5 rounded-full border border-[#1A1816]/15 text-xs font-bold text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingHost}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#00A8C6] hover:bg-[#0092AD] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
-                >
-                  <span>{submittingHost ? 'Setting up Studio...' : 'Submit & Open Host Studio'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
 
@@ -1654,7 +1431,7 @@ export const ProfileSettingsPage = ({
                 <input
                   type="text"
                   autoFocus
-                  placeholder="Riya Sharma"
+                  placeholder="Full name"
                   value={guestForm.fullName}
                   onChange={(e) => setGuestForm((p) => ({ ...p, fullName: e.target.value }))}
                   className={inputClass}
@@ -1673,7 +1450,7 @@ export const ProfileSettingsPage = ({
                     type="tel"
                     inputMode="numeric"
                     maxLength={10}
-                    placeholder="9822144021"
+                    placeholder="10-digit mobile number"
                     value={guestForm.mobileNumber}
                     onChange={(e) =>
                       setGuestForm((p) => ({
@@ -1692,7 +1469,7 @@ export const ProfileSettingsPage = ({
                 </label>
                 <input
                   type="email"
-                  placeholder="riya@example.com"
+                  placeholder="Email address (optional)"
                   value={guestForm.email}
                   onChange={(e) => setGuestForm((p) => ({ ...p, email: e.target.value }))}
                   className={inputClass}

@@ -42,6 +42,28 @@ public class GlobalExceptionHandler {
                 null);
     }
 
+    @ExceptionHandler(TicketNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleTicketNotFound(TicketNotFoundException ex) {
+        log.error("Ticket not found: {}", ex.getMessage());
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                "Ticket not found",
+                ex.getMessage(),
+                null
+        );
+    }
+
+    @ExceptionHandler(UnauthorizedCheckInException.class)
+    public ResponseEntity<ErrorResponse> handleUnauthorizedCheckIn(UnauthorizedCheckInException ex) {
+        log.warn("Unauthorized check-in attempt: {}", ex.getMessage());
+        return buildResponse(
+                HttpStatus.FORBIDDEN,
+                "Organizer not authorized",
+                ex.getMessage(),
+                null
+        );
+    }
+
     @ExceptionHandler(WaitlistNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleWaitlistNotFound(WaitlistNotFoundException ex) {
         log.error("Waitlist entry not found: {}", ex.getMessage());
