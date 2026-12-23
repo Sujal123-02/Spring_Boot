@@ -4,6 +4,7 @@ import com.jetbrains.booking.DTO.response.ErrorResponse;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import feign.RetryableException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -28,8 +29,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.NOT_FOUND,
                 "Booking not found",
                 "This booking could not be found or may have been cancelled.",
-                null
-        );
+                null);
     }
 
     @ExceptionHandler(CheckInNotFoundException.class)
@@ -39,8 +39,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.NOT_FOUND,
                 "Check-in not found",
                 "No check-in record was found for this booking.",
-                null
-        );
+                null);
     }
 
     @ExceptionHandler(WaitlistNotFoundException.class)
@@ -50,8 +49,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.NOT_FOUND,
                 "Waitlist entry not found",
                 "This waitlist entry could not be found or has already been removed.",
-                null
-        );
+                null);
     }
 
     @ExceptionHandler(MembershipRequiredException.class)
@@ -61,8 +59,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.FORBIDDEN,
                 "Club membership required",
                 ex.getMessage(),
-                null
-        );
+                null);
     }
 
     @ExceptionHandler(IllegalStateException.class)
@@ -72,8 +69,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT,
                 "Booking conflict",
                 ex.getMessage(),
-                null
-        );
+                null);
     }
 
     @ExceptionHandler(FeignException.NotFound.class)
@@ -83,8 +79,27 @@ public class GlobalExceptionHandler {
                 HttpStatus.NOT_FOUND,
                 "Referenced resource not found",
                 "The requested user, session, or payment could not be found in the upstream service.",
-                null
-        );
+                null);
+    }
+
+    @ExceptionHandler(FeignException.BadRequest.class)
+    public ResponseEntity<ErrorResponse> handleFeignBadRequest(FeignException.BadRequest ex) {
+        log.error("Upstream service rejected requested: {}", ex.getMessage());
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "Invalid reference data",
+                "A connected service rejected the request details. please verify and try again.",
+                null);
+    }
+
+    @ExceptionHandler(RetryableException.class)
+    public ResponseEntity<ErrorResponse> handleServiceUnavailable(RetryableException ex) {
+        log.error("Upstream service is unavailable: {}", ex.getMessage());
+        return buildResponse(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Service timeout",
+                "A required service is currently offline. Please try again shortly",
+                null);
     }
 
     @ExceptionHandler(FeignException.class)
@@ -94,8 +109,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_GATEWAY,
                 "Upstream service unavailable",
                 "Could not communicate with a dependent service. Please make sure all required services are running.",
-                null
-        );
+                null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -110,8 +124,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST,
                 "Validation failed",
                 "Please check the required fields and try again.",
-                errors
-        );
+                errors);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -121,8 +134,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST,
                 "Invalid link",
                 "We couldn't recognize that booking reference. Please try again.",
-                null
-        );
+                null);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -132,8 +144,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST,
                 "Invalid input",
                 "Some details you entered could not be processed. Please check your values and try again.",
-                null
-        );
+                null);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -143,8 +154,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.NOT_FOUND,
                 "Endpoint not found",
                 "The requested URL was not found. Please check the endpoint path.",
-                null
-        );
+                null);
     }
 
     @ExceptionHandler(Exception.class)
@@ -154,8 +164,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "Internal server error",
                 "An unexpected error occurred on the server. Please try again later.",
-                null
-        );
+                null);
     }
 
     private ResponseEntity<ErrorResponse> buildResponse(
