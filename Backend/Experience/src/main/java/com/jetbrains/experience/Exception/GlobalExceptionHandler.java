@@ -140,6 +140,26 @@ public class GlobalExceptionHandler {
                 null);
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        log.warn("Invalid request argument: {}", ex.getMessage());
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "Invalid request",
+                ex.getMessage(),
+                null);
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalState(IllegalStateException ex) {
+        log.warn("Session state conflict: {}", ex.getMessage());
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "Seat reservation failed",
+                ex.getMessage(),
+                null);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception ex) {
         log.error("Unexpected error: ", ex);

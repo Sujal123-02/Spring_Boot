@@ -356,12 +356,15 @@ export function mapBookingToPass(
     .slice(0, 6)
     .toUpperCase();
 
+  const status = String(bookingResp.bookingStatus || 'CONFIRMED').toUpperCase();
+  const isArchived = status === 'CANCELLED' || status === 'EXPIRED';
+
   return {
     bookingId: bookingResp.bookingId,
     sessionId: bookingResp.sessionId,
     userId: bookingResp.userId,
     paymentId: bookingResp.paymentId,
-    bookingStatus: bookingResp.bookingStatus || 'CONFIRMED',
+    bookingStatus: status,
     code: `WKD-${shortId || 'PASS'}`,
     experienceId: matchingExp?.id || null,
     experienceTitle: matchingExp?.title || 'Weekend Cohort Pass',
@@ -380,7 +383,9 @@ export function mapBookingToPass(
         ? Number(bookingResp.amount)
         : undefined,
     bookedAt: bookingResp.bookedAt || bookingResp.createdAt,
-    isPast: false,
+    expireAt: bookingResp.expireAt || null,
+    cancelAt: bookingResp.cancelAt || null,
+    isPast: isArchived,
     isBackend: true,
   };
 }
@@ -389,7 +394,5 @@ export async function fetchUserPassesFromBackend(userId, experiences = [], userN
   const backendUserId = toBackendUuid(userId, 'USER');
   const bookings = await bookingApi.getByUserId(backendUserId);
   const list = Array.isArray(bookings) ? bookings : [];
-  return list
-    .filter((b) => b.bookingStatus !== 'CANCELLED')
-    .map((b) => mapBookingToPass(b, experiences, userName));
+  return list.map((b) => mapBookingToPass(b, experiences, userName));
 }

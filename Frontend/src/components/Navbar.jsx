@@ -77,13 +77,13 @@ export const Navbar = ({
 
   const isLanding = currentView === 'landing';
   const hasSandHeader = isLanding || (currentView === 'dashboard' && isHost) || currentView === 'community';
-  const isBooking = currentView === 'booking';
+  const hasSolidSandHeader = currentView === 'booking' || currentView === 'detail';
 
   const headerSurface = hasSandHeader
     ? isScrolled
       ? 'bg-[#F7E7C8]/95 backdrop-blur-md border-b border-[#1A1816]/[0.08]'
       : 'bg-transparent border-b border-transparent'
-    : isBooking
+    : hasSolidSandHeader
       ? isScrolled
         ? 'bg-[#F7E7C8]/95 backdrop-blur-md border-b border-[#1A1816]/[0.08]'
         : 'bg-[#F7E7C8] border-b border-transparent'

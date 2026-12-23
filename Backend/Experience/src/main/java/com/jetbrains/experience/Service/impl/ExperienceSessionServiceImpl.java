@@ -107,4 +107,45 @@ public class ExperienceSessionServiceImpl implements ExperienceSessionService {
                 .orElseThrow(() -> new SessionNotFoundException(sessionId));
         sessionRepository.delete(session);
     }
+
+    @Override
+    public SessionResponse reserveSeats(UUID sessionId, int count) {
+        log.info("Reserving {} seat(s) for session: {}", count, sessionId);
+        if (count <= 0) {
+            throw new IllegalArgumentException("Seat count must be at least 1.");
+        }
+
+        ExperienceSession session = sessionRepository.findByIdForUpdate(sessionId)
+                .orElseThrow(() -> new SessionNotFoundException(sessionId));
+
+        if (session.getStatus() != SessionStatus.OPEN || session.getAvailableSeats() < count) {
+            throw new IllegalStateException("Session is not open or does not have enough available seats.");
+        }
+
+        session.setAvailableSeats(session.getAvailableSeats() - count);
+        if (session.getAvailableSeats() == 0) {
+            session.setStatus(SessionStatus.FULL);
+        }
+
+        return sessionMapper.toResponse(sessionRepository.save(session));
+    }
+
+    @Override
+    public SessionResponse releaseSeats(UUID sessionId, int count) {
+        log.info("Releasing {} seat(s) for session: {}", count, sessionId);
+        if (count <= 0) {
+            throw new IllegalArgumentException("Seat count must be at least 1.");
+        }
+
+        ExperienceSession session = sessionRepository.findByIdForUpdate(sessionId)
+                .orElseThrow(() -> new SessionNotFoundException(sessionId));
+
+        int updatedSeats = Math.min(session.getCapacity(), session.getAvailableSeats() + count);
+        session.setAvailableSeats(updatedSeats);
+        if (session.getStatus() == SessionStatus.FULL) {
+            session.setStatus(SessionStatus.OPEN);
+        }
+
+        return sessionMapper.toResponse(sessionRepository.save(session));
+    }
 }

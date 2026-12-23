@@ -19,4 +19,8 @@ public interface ExperienceSessionService {
     SessionResponse updateSession(UUID sessionId, UpdateSessionRequest request);
 
     void deleteSession(UUID sessionId);
+
+    SessionResponse reserveSeats(UUID sessionId, int count);
+
+    SessionResponse releaseSeats(UUID sessionId, int count);
 }

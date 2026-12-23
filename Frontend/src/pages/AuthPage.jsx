@@ -489,13 +489,13 @@ export const AuthPage = ({
                 <img
                   src={
                     step === 'otp'
-                      ? '/media/icons/3d-envelope.jpg'
+                      ? '/media/icons/3d-envelope.png'
                       : isSignup
-                        ? '/media/icons/3d-balloon.jpg'
-                        : '/media/icons/3d-globe.jpg'
+                        ? '/media/icons/3d-balloon.png'
+                        : '/media/icons/3d-globe.png'
                   }
                   alt=""
-                  className="w-14 h-14 object-contain mix-blend-multiply brightness-[1.05] contrast-[1.08] -ml-1 select-none pointer-events-none shrink-0"
+                  className="w-14 h-14 object-contain drop-shadow-[0_6px_10px_rgba(26,24,22,0.16)] -ml-1 select-none pointer-events-none shrink-0"
                 />
                 <span className="px-3 py-1 rounded-full bg-[#F7E7C8] text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#1A1816]">
                   {step === 'otp' ? 'Check Your Inbox' : isSignup ? 'New Explorer' : 'Welcome Back'}
@@ -633,9 +633,9 @@ export const AuthPage = ({
                 >
                   <span className="flex items-center gap-3.5">
                     <img
-                      src="/media/icons/3d-envelope.jpg"
+                      src="/media/icons/3d-envelope.png"
                       alt=""
-                      className="w-8 h-8 object-contain mix-blend-multiply brightness-[1.05] contrast-[1.08] shrink-0 pointer-events-none"
+                      className="w-8 h-8 object-contain drop-shadow-[0_3px_5px_rgba(26,24,22,0.14)] shrink-0 pointer-events-none"
                     />
                     <span>Continue with Email</span>
                   </span>
