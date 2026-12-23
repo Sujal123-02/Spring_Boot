@@ -16,6 +16,20 @@ export const API_URLS = {
   community: (import.meta.env.VITE_COMMUNITY_URL || 'http://localhost:9010').replace(/\/+$/, ''),
 };
 
+export const paymentApi = {
+  createOrder: ({ amount, receipt }) =>
+    api.post(API_URLS.payment, '/api/razorpay/create-order', { amount, receipt }, {
+      fallbackError: 'Failed to create Razorpay order.',
+      offlineMessage: 'Unable to reach payment-service on port 9006.',
+    }),
+
+  verifyPayment: (payload) =>
+    api.post(API_URLS.payment, '/api/razorpay/verify-payment', payload, {
+      fallbackError: 'Payment verification failed.',
+      offlineMessage: 'Unable to reach payment-service on port 9006.',
+    }),
+};
+
 function getAuthToken() {
   const direct = localStorage.getItem('weekend_token') || localStorage.getItem('token');
   if (direct) return direct;

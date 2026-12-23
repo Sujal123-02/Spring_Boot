@@ -8,7 +8,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
 import { useAuth } from '../context/AuthContext';
-import { bookingApi, ticketApi } from '../server';
+import { bookingApi, ticketApi, paymentApi } from '../server';
 import {
   isUuid,
   toBackendUuid,
@@ -154,12 +154,54 @@ export const BookingFlowPage = ({
     return true;
   };
 
+  const finalizeBookingPass = async (createdBookingId, backendPaymentId) => {
+    let resolvedPassCode = passVerificationCode;
+    let finalBookingId = createdBookingId;
+
+    if (createdBookingId) {
+      const confirmed = await bookingApi.update(createdBookingId, {
+        bookingStatus: 'CONFIRMED',
+        paymentId: backendPaymentId || generateUuid()
+      });
+
+      finalBookingId = confirmed?.bookingId || createdBookingId;
+      const shortId = String(finalBookingId || '')
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .slice(0, 6)
+        .toUpperCase();
+      if (shortId) {
+        resolvedPassCode = `WKD-${shortId}`;
+        setPassVerificationCode(resolvedPassCode);
+      }
+    }
+
+    const passPayload = {
+      bookingId: finalBookingId,
+      sessionId: session?.id || null,
+      code: resolvedPassCode,
+      experienceId: experience?.id,
+      experienceTitle: experience?.title || 'Weekend Experience',
+      coverImage: experience?.images?.[0] || '/media/exp-boardgames.jpg',
+      date: sessionDateText,
+      time: sessionTimeText,
+      venue: venueSummary,
+      guestCount,
+      attendeeName: attendeeName.trim(),
+      totalPaid: total,
+      bookingStatus: 'CONFIRMED'
+    };
+    addPass(passPayload);
+    setCreatedPass(passPayload);
+    setStep(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const executeBookingAndPayment = async () => {
     setIsSubmitting(true);
     setFormError('');
     try {
       let createdBookingId = null;
-      let resolvedPassCode = passVerificationCode;
+      let backendPaymentId = null;
 
       if (session?.id && isUuid(session.id)) {
         try {
@@ -169,53 +211,84 @@ export const BookingFlowPage = ({
             seatNumber: `PASS-${guestCount}`,
             amount: total
           });
-
-          const paymentUuid = generateUuid();
-          const confirmed = await bookingApi.update(created.bookingId, {
-            bookingStatus: 'CONFIRMED',
-            paymentId: paymentUuid
-          });
-
-          createdBookingId = confirmed?.bookingId || created.bookingId;
-          const shortId = String(createdBookingId || '')
-            .replace(/[^a-zA-Z0-9]/g, '')
-            .slice(0, 6)
-            .toUpperCase();
-          if (shortId) {
-            resolvedPassCode = `WKD-${shortId}`;
-            setPassVerificationCode(resolvedPassCode);
-          }
+          createdBookingId = created?.bookingId || null;
+          backendPaymentId = created?.paymentId || null;
         } catch (err) {
           if (!isNetworkOfflineError(err)) {
             setFormError(err.message || 'Could not complete booking on backend.');
+            setIsSubmitting(false);
             return;
           }
         }
       }
 
+      // Try creating a live Razorpay order on PaymentService (9006)
+      let order = null;
+      try {
+        const receipt = `rcpt_${Date.now()}`.slice(0, 40);
+        order = await paymentApi.createOrder({ amount: total, receipt });
+      } catch (err) {
+        if (!isNetworkOfflineError(err)) {
+          setFormError(err.message || 'Could not initiate Razorpay order.');
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
+      if (order && window.Razorpay) {
+        const options = {
+          key: order.keyId,
+          amount: order.amount,
+          currency: order.currency || 'INR',
+          name: 'Weekend',
+          description: experience?.title || 'Weekend Experience Pass',
+          order_id: order.razorpayOrderId,
+          prefill: {
+            name: attendeeName.trim(),
+            email: attendeeEmail.trim(),
+            contact: attendeePhone.trim()
+          },
+          theme: { color: '#0891B2' },
+          handler: async (response) => {
+            try {
+              const verifyRes = await paymentApi.verifyPayment({
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+                paymentId: backendPaymentId || undefined,
+                bookingId: createdBookingId || undefined,
+                amount: total
+              });
+              await finalizeBookingPass(createdBookingId, verifyRes?.paymentId || backendPaymentId);
+            } catch (err) {
+              setFormError(err.message || 'Payment verification failed.');
+            } finally {
+              setIsSubmitting(false);
+            }
+          },
+          modal: {
+            ondismiss: () => {
+              setIsSubmitting(false);
+              setFormError('Payment cancelled. You have not been charged.');
+            }
+          }
+        };
+
+        const rzp = new window.Razorpay(options);
+        rzp.on('payment.failed', (res) => {
+          setIsSubmitting(false);
+          setFormError(res.error?.description || 'Payment failed. Please try again.');
+        });
+        rzp.open();
+        return;
+      }
+
+      // Fallback when PaymentService (9006) is offline
       await new Promise((res) => setTimeout(res, 450));
-      const passPayload = {
-        bookingId: createdBookingId,
-        sessionId: session?.id || null,
-        code: resolvedPassCode,
-        experienceId: experience?.id,
-        experienceTitle: experience?.title || 'Weekend Experience',
-        coverImage: experience?.images?.[0] || '/media/exp-boardgames.jpg',
-        date: sessionDateText,
-        time: sessionTimeText,
-        venue: venueSummary,
-        guestCount,
-        attendeeName: attendeeName.trim(),
-        totalPaid: total,
-        bookingStatus: 'CONFIRMED'
-      };
-      addPass(passPayload);
-      setCreatedPass(passPayload);
-      setStep(2);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      await finalizeBookingPass(createdBookingId, backendPaymentId);
+      setIsSubmitting(false);
     } catch {
       setFormError('Could not complete payment right now. Please check your details and try again.');
-    } finally {
       setIsSubmitting(false);
     }
   };
