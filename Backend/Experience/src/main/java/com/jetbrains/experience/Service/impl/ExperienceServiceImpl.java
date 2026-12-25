@@ -21,6 +21,8 @@ import com.jetbrains.experience.Client.VenueClient;
 import com.jetbrains.experience.DTO.external.OrganizerDto;
 import com.jetbrains.experience.DTO.external.VenueDto;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -59,6 +61,11 @@ public class ExperienceServiceImpl implements ExperienceService {
                     .title(request.getTitle())
                     .description(request.getDescription())
                     .coverImage(request.getCoverImage())
+                    .vibeTags(request.getVibeTags() != null ? new HashSet<>(request.getVibeTags()) : new HashSet<>())
+                    .included(request.getIncluded() != null ? new ArrayList<>(request.getIncluded()) : new ArrayList<>())
+                    .requirements(request.getRequirements() != null ? new ArrayList<>(request.getRequirements()) : new ArrayList<>())
+                    .galleryImages(request.getGalleryImages() != null ? new ArrayList<>(request.getGalleryImages()) : new ArrayList<>())
+                    .itinerary(request.getItinerary() != null ? new ArrayList<>(request.getItinerary()) : new ArrayList<>())
                     .build();
             Experience result = experienceRepo.save(experience);
 
@@ -98,6 +105,21 @@ public class ExperienceServiceImpl implements ExperienceService {
         experience.setTitle(updatedExperience.getTitle());
         experience.setDescription(updatedExperience.getDescription());
         experience.setCoverImage(updatedExperience.getCoverImage());
+        if (updatedExperience.getVibeTags() != null) {
+            experience.setVibeTags(new HashSet<>(updatedExperience.getVibeTags()));
+        }
+        if (updatedExperience.getIncluded() != null) {
+            experience.setIncluded(new ArrayList<>(updatedExperience.getIncluded()));
+        }
+        if (updatedExperience.getRequirements() != null) {
+            experience.setRequirements(new ArrayList<>(updatedExperience.getRequirements()));
+        }
+        if (updatedExperience.getGalleryImages() != null) {
+            experience.setGalleryImages(new ArrayList<>(updatedExperience.getGalleryImages()));
+        }
+        if (updatedExperience.getItinerary() != null) {
+            experience.setItinerary(new ArrayList<>(updatedExperience.getItinerary()));
+        }
         Experience result = experienceRepo.save(experience);
 
         return experienceMapper.toResponse(result);
