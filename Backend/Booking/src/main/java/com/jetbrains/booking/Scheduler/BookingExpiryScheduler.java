@@ -24,12 +24,15 @@ public class BookingExpiryScheduler {
         List<Booking> expiredBookings = bookingRepository.findByBookingStatusAndExpireAtBefore(BookingStatus.PENDING, Instant.now());
         for(Booking booking : expiredBookings) {
             try{
-                experienceSessionClient.releaseSeats(booking.getSessionId(),1);
+                int seatsToRelease = (booking.getGuestCount() != null && booking.getGuestCount() > 0)
+                        ? booking.getGuestCount()
+                        : 1;
+                experienceSessionClient.releaseSeats(booking.getSessionId(), seatsToRelease);
 
                 booking.setBookingStatus(BookingStatus.EXPIRED);
                 bookingRepository.save(booking);
 
-                log.info("Booking has been released successfully");
+                log.info("Expired booking {} released {} seat(s)", booking.getBookingId(), seatsToRelease);
             } catch (Exception e) {
                 log.error("Failed to release seat");
             }

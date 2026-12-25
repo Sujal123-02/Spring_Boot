@@ -22,6 +22,7 @@ export const MyPassesPage = ({
   onExplore,
   onOpenExperience,
   onOpenDigitalPass,
+  onBookingCancelled,
   showToast
 }) => {
   const { passes, user, removePass } = useAuth();
@@ -127,6 +128,7 @@ export const MyPassesPage = ({
     if (!pass.isBackend) {
       removePass(targetId);
     }
+    onBookingCancelled?.(pass);
     setCancellingId(null);
     setCancelTarget(null);
     showToast?.(
@@ -227,6 +229,21 @@ export const MyPassesPage = ({
                   {pass.venue}
                 </span>
               </div>
+              {Array.isArray(pass.coGuests) && pass.coGuests.length > 0 && (
+                <p className="text-[11px] font-semibold text-[#1A1816]/80 pt-0.5">
+                  With:{' '}
+                  {pass.coGuests
+                    .map((cg) =>
+                      typeof cg === 'string'
+                        ? cg
+                        : cg?.fullName
+                        ? `${cg.fullName}${cg.age ? ` (${cg.age})` : ''}`
+                        : ''
+                    )
+                    .filter(Boolean)
+                    .join(', ')}
+                </p>
+              )}
             </div>
           </div>
         </div>

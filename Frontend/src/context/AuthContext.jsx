@@ -582,6 +582,7 @@ export const AuthProvider = ({ children }) => {
       fullName: g.fullName || '',
       mobileNumber: g.mobileNumber?.startsWith('+91') ? g.mobileNumber : g.mobileNumber ? `+91 ${g.mobileNumber}` : '',
       email: g.email || '',
+      age: g.age ?? '',
       relationship
     };
   };
@@ -608,6 +609,10 @@ export const AuthProvider = ({ children }) => {
     const cleanName = String(guestInput.fullName || '').trim();
     const cleanMobile = String(guestInput.mobileNumber || '').trim();
     const cleanEmail = String(guestInput.email || '').trim().toLowerCase();
+    const cleanAge =
+      guestInput.age !== '' && guestInput.age !== null && guestInput.age !== undefined
+        ? Number(guestInput.age)
+        : null;
     const cleanRelationship = String(guestInput.relationship || '').trim();
 
     if (identityApiBase && user?.token && isUuid(user?.id)) {
@@ -615,6 +620,7 @@ export const AuthProvider = ({ children }) => {
         fullName: cleanName,
         mobileNumber: cleanMobile,
         email: cleanEmail || null,
+        age: Number.isInteger(cleanAge) && cleanAge >= 1 && cleanAge <= 120 ? cleanAge : null,
         relationshipType: cleanRelationship ? cleanRelationship.toUpperCase() : null
       };
       const isExisting = isUuid(guestInput.id);
@@ -633,6 +639,7 @@ export const AuthProvider = ({ children }) => {
       fullName: cleanName,
       mobileNumber: cleanMobile,
       email: cleanEmail,
+      age: Number.isInteger(cleanAge) && cleanAge >= 1 && cleanAge <= 120 ? cleanAge : null,
       relationship: cleanRelationship
     };
     setSavedGuests((prev) => {

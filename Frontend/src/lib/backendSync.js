@@ -350,7 +350,12 @@ export function mapBookingToPass(
   );
 
   const seatMatch = String(bookingResp.seatNumber || '').match(/(\d+)/);
-  const guestCount = seatMatch ? Math.max(1, parseInt(seatMatch[1], 10)) : 1;
+  const guestCount =
+    typeof bookingResp.guestCount === 'number' && bookingResp.guestCount > 0
+      ? bookingResp.guestCount
+      : seatMatch
+        ? Math.max(1, parseInt(seatMatch[1], 10))
+        : 1;
   const shortId = String(bookingResp.bookingId || '')
     .replace(/[^a-zA-Z0-9]/g, '')
     .slice(0, 6)
@@ -377,6 +382,7 @@ export function mapBookingToPass(
       ? `${matchingExp.location.venueName}, ${matchingExp.location.city}`
       : 'Pune Weekend Venue',
     guestCount,
+    coGuests: Array.isArray(bookingResp.coGuests) ? bookingResp.coGuests : [],
     attendeeName: userName,
     totalPaid:
       bookingResp.amount !== undefined && bookingResp.amount !== null

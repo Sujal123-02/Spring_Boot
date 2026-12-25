@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
-import { bookingApi, ticketApi, paymentApi, savedGuestApi, api, API_URLS } from '../server';
+import { bookingApi, ticketApi, paymentApi, api, API_URLS } from '../server';
 import {
   isUuid,
   generateUuid,
@@ -15,7 +15,25 @@ import {
 } from '../lib/backendSync';
 
 const RAZORPAY_METHODS = ['UPI · GPay / PhonePe', 'Cards', 'Netbanking', 'Wallets'];
-const RELATIONSHIP_OPTIONS = ['FRIEND', 'PARTNER', 'FAMILY', 'COLLEAGUE', 'OTHER'];
+const RELATIONSHIP_OPTIONS = ['Friend', 'Partner', 'Family', 'Colleague'];
+const MOBILE_REGEX = /^(?!(\d)\1{9})[6-9]\d{9}$/;
+
+const createEmptyCoGuest = () => ({
+  savedGuestId: null,
+  fullName: '',
+  age: '',
+  mobileNumber: '',
+  relationshipType: 'Friend',
+  saveToProfile: false
+});
+
+const formatCoGuestLabel = (cg) => {
+  if (!cg) return '';
+  if (typeof cg === 'string') return cg.trim();
+  const name = String(cg.fullName || cg.name || '').trim();
+  if (!name) return '';
+  return cg.age ? `${name} (${cg.age})` : name;
+};
 
 export const BookingFlowPage = ({
   experience,
@@ -24,12 +42,15 @@ export const BookingFlowPage = ({
   onBack,
   onComplete
 }) => {
-  const { user, addPass } = useAuth();
+  const { user, addPass, savedGuests, saveCircleGuest } = useAuth();
   const [step, setStep] = useState(1);
-  const [guestCount, setGuestCount] = useState(Math.max(1, initialGuestCount));
-  const maxGuestsAllowed = Math.max(
-    guestCount,
-    Math.min(session?.availableSpots || 6, 6)
+  const rawAvailable =
+    typeof session?.availableSpots === 'number' && session.availableSpots > 0
+      ? session.availableSpots
+      : 6;
+  const maxGuestsAllowed = Math.min(rawAvailable, 6);
+  const [guestCount, setGuestCount] = useState(() =>
+    Math.max(1, Math.min(initialGuestCount, maxGuestsAllowed))
   );
 
   // Required Attendee Details (minimal 3-field checkout per Luma / Airbnb best practices)
@@ -41,18 +62,8 @@ export const BookingFlowPage = ({
   const [emergencyContact, setEmergencyContact] = useState('');
   const [specialNote, setSpecialNote] = useState('');
 
-  // RedBus / MakeMyTrip-style Saved Co-Travellers synced to Identity Service (/user/{userId}/guests)
-  const [savedGuests, setSavedGuests] = useState([]);
-  const [selectedSavedGuestIds, setSelectedSavedGuestIds] = useState([]);
+  // RedBus-style co-traveller slots: strictly guestCount - 1 (only when guestCount > 1)
   const [coGuests, setCoGuests] = useState([]);
-  const [showAddCoGuestForm, setShowAddCoGuestForm] = useState(false);
-  const [newCoGuest, setNewCoGuest] = useState({
-    fullName: '',
-    mobileNumber: '',
-    email: '',
-    relationshipType: 'FRIEND',
-  });
-  const [savingCoGuest, setSavingCoGuest] = useState(false);
   const [coGuestError, setCoGuestError] = useState('');
 
   const [acceptedWaiver, setAcceptedWaiver] = useState(true);
@@ -62,24 +73,6 @@ export const BookingFlowPage = ({
   const [createdPass, setCreatedPass] = useState(null);
   const [qrFallbackUrl, setQrFallbackUrl] = useState('');
   const [calendarSaved, setCalendarSaved] = useState(false);
-
-  // Load saved co-travellers from IdentityService when user has a real UUID + token
-  useEffect(() => {
-    if (!user?.id || !isUuid(user.id)) return undefined;
-    let active = true;
-    savedGuestApi
-      .listByUser(user.id, user.token)
-      .then((list) => {
-        if (!active || !Array.isArray(list)) return;
-        setSavedGuests(list);
-      })
-      .catch(() => {
-        // Offline or unauthenticated — keep empty gracefully
-      });
-    return () => {
-      active = false;
-    };
-  }, [user?.id, user?.token]);
 
   // Fixed verification pass code for this booking ticket (updated with backend booking ID if live)
   const [passVerificationCode, setPassVerificationCode] = useState(
@@ -110,15 +103,28 @@ export const BookingFlowPage = ({
     setSecondsLeft(HOLD_DURATION_SECONDS);
   };
 
-  // Keep co-guest array synced with guestCount - 1
+  // Keep co-guest slots strictly synced with guestCount - 1 (only when booking > 1 ticket)
   useEffect(() => {
     const extraCount = Math.max(0, guestCount - 1);
     setCoGuests((prev) => {
-      const updated = [...prev];
-      while (updated.length < extraCount) updated.push('');
-      return updated.slice(0, extraCount);
+      if (extraCount === 0) return [];
+      const updated = prev.slice(0, extraCount);
+      while (updated.length < extraCount) updated.push(createEmptyCoGuest());
+      return updated;
     });
+    setCoGuestError('');
   }, [guestCount]);
+
+  // Derived IDs of saved Profile guests currently assigned to ticket slots
+  const selectedSavedGuestIds = coGuests
+    .map((cg) => cg.savedGuestId)
+    .filter(Boolean);
+  const filledCoGuestCount = coGuests.filter(
+    (cg) => String(cg.fullName || '').trim() && cg.age !== ''
+  ).length;
+  const requiredCoGuestCount = Math.max(0, guestCount - 1);
+  const allCoGuestSlotsFilled =
+    requiredCoGuestCount > 0 && coGuests.every((cg) => String(cg.fullName || '').trim());
 
   const formatTimer = (sec) => {
     const mins = Math.floor(sec / 60);
@@ -157,11 +163,52 @@ export const BookingFlowPage = ({
       setFormError('Please enter a valid 10-digit emergency contact number (or leave it blank).');
       return false;
     }
+    if (guestCount > 1) {
+      const expected = guestCount - 1;
+      for (let i = 0; i < expected; i += 1) {
+        const cg = coGuests[i];
+        const name = String(cg?.fullName || '').trim();
+        const ageNum = Number(cg?.age);
+        if (!name) {
+          setCoGuestError(`Please enter full name for Guest ${i + 2}.`);
+          setFormError(`Please enter full name for Guest ${i + 2}.`);
+          return false;
+        }
+        if (!Number.isInteger(ageNum) || ageNum < 1 || ageNum > 120) {
+          setCoGuestError(`Please enter a valid age (1–120) for Guest ${i + 2}.`);
+          setFormError(`Please enter a valid age (1–120) for Guest ${i + 2}.`);
+          return false;
+        }
+        if (cg?.saveToProfile && !cg?.savedGuestId) {
+          const digits = String(cg.mobileNumber || '').replace(/\D/g, '');
+          if (!MOBILE_REGEX.test(digits)) {
+            setCoGuestError(`Enter a valid 10-digit mobile number to save Guest ${i + 2} to your Profile.`);
+            setFormError(`Enter a valid 10-digit mobile number to save Guest ${i + 2} to your Profile.`);
+            return false;
+          }
+        }
+      }
+      setCoGuestError('');
+    }
     if (!acceptedWaiver) {
       setFormError('Please accept the Weekend Community Safety Guidelines & 24-hour free cancellation policy.');
       return false;
     }
     return true;
+  };
+
+  const buildNormalizedCoGuests = () => {
+    if (guestCount <= 1) return [];
+    return coGuests.slice(0, guestCount - 1).map((cg) => ({
+      fullName: String(cg.fullName || '').trim(),
+      age: Number(cg.age),
+      ...(cg.mobileNumber && String(cg.mobileNumber).trim()
+        ? { mobileNumber: String(cg.mobileNumber).trim() }
+        : {}),
+      ...(cg.relationshipType
+        ? { relationshipType: String(cg.relationshipType).trim().toUpperCase() }
+        : {})
+    }));
   };
 
   const finalizeBookingPass = async (createdBookingId, backendPaymentId) => {
@@ -185,6 +232,27 @@ export const BookingFlowPage = ({
       }
     }
 
+    const normalizedCoGuests = buildNormalizedCoGuests();
+
+    // Persist newly added co-travellers to Profile (only when user opted in)
+    if (guestCount > 1 && saveCircleGuest) {
+      const toSave = coGuests.filter((cg) => cg.saveToProfile && !cg.savedGuestId && cg.fullName.trim());
+      for (const cg of toSave) {
+        const digits = String(cg.mobileNumber || '').replace(/\D/g, '');
+        if (!MOBILE_REGEX.test(digits)) continue;
+        try {
+          await saveCircleGuest({
+            fullName: cg.fullName.trim(),
+            mobileNumber: `+91 ${digits}`,
+            age: Number(cg.age),
+            relationship: cg.relationshipType || 'Friend'
+          });
+        } catch {
+          // Non-blocking: booking already succeeded
+        }
+      }
+    }
+
     const passPayload = {
       bookingId: finalBookingId,
       sessionId: session?.id || null,
@@ -196,6 +264,7 @@ export const BookingFlowPage = ({
       time: sessionTimeText,
       venue: venueSummary,
       guestCount,
+      coGuests: normalizedCoGuests,
       attendeeName: attendeeName.trim(),
       totalPaid: total,
       bookingStatus: 'CONFIRMED'
@@ -244,6 +313,8 @@ export const BookingFlowPage = ({
             sessionId: session.id,
             userId: resolvedUserId,
             seatNumber: `PASS-${guestCount}`,
+            guestCount,
+            coGuests: buildNormalizedCoGuests(),
             amount: total
           });
           createdBookingId = created?.bookingId || null;
@@ -339,112 +410,65 @@ export const BookingFlowPage = ({
   };
 
   const toggleSavedCoGuest = (guest) => {
-    const gid = guest.savedGuestId || guest.id;
-    const alreadyPicked = selectedSavedGuestIds.includes(gid);
-    if (alreadyPicked) {
-      setSelectedSavedGuestIds((prev) => prev.filter((id) => id !== gid));
-      setCoGuests((prev) => {
-        const idx = prev.findIndex((name) => name === guest.fullName);
-        if (idx === -1) return prev;
-        return prev.filter((_, i) => i !== idx);
-      });
-      setGuestCount((c) => Math.max(1, c - 1));
+    const gid = guest.id;
+    const existingIdx = coGuests.findIndex((cg) => cg.savedGuestId === gid);
+    if (existingIdx !== -1) {
+      setCoGuests((prev) =>
+        prev.map((cg, idx) => (idx === existingIdx ? createEmptyCoGuest() : cg))
+      );
       setCoGuestError('');
       return;
     }
 
-    if (guestCount >= maxGuestsAllowed) {
-      setCoGuestError(`Maximum ${maxGuestsAllowed} pass${maxGuestsAllowed > 1 ? 'es' : ''} available for this session.`);
+    const emptyIdx = coGuests.findIndex((cg) => !String(cg.fullName || '').trim());
+    if (emptyIdx === -1) {
+      setCoGuestError(
+        `All ${requiredCoGuestCount} co-traveller slot${requiredCoGuestCount === 1 ? '' : 's'} filled — add another ticket to select more.`
+      );
       return;
     }
+
     setCoGuestError('');
-    setSelectedSavedGuestIds((prev) => [...prev, gid]);
-    setGuestCount((c) => c + 1);
-    setCoGuests((prev) => {
-      const next = [...prev];
-      const emptyIdx = next.findIndex((v) => !v.trim());
-      if (emptyIdx !== -1) {
-        next[emptyIdx] = guest.fullName;
-        return next;
-      }
-      return [...next, guest.fullName];
-    });
+    setCoGuests((prev) =>
+      prev.map((cg, idx) =>
+        idx === emptyIdx
+          ? {
+              savedGuestId: gid,
+              fullName: guest.fullName || '',
+              age: guest.age !== null && guest.age !== undefined && guest.age !== '' ? String(guest.age) : '',
+              mobileNumber: guest.mobileNumber || '',
+              relationshipType: guest.relationship || 'Friend',
+              saveToProfile: false
+            }
+          : cg
+      )
+    );
   };
 
-  const handleAddEmptyCoGuest = () => {
-    if (guestCount >= maxGuestsAllowed) {
-      setCoGuestError(`Maximum ${maxGuestsAllowed} pass${maxGuestsAllowed > 1 ? 'es' : ''} available for this session.`);
-      return;
-    }
+  const handleStepTickets = (delta) => {
+    setGuestCount((prev) => Math.max(1, Math.min(maxGuestsAllowed, prev + delta)));
     setCoGuestError('');
-    setGuestCount((c) => c + 1);
+    setFormError('');
+  };
+
+  const handleUpdateCoGuest = (idx, patch) => {
+    setCoGuests((prev) =>
+      prev.map((cg, i) => {
+        if (i !== idx) return cg;
+        const next = { ...cg, ...patch };
+        if (patch.fullName !== undefined && cg.savedGuestId && patch.fullName !== cg.fullName) {
+          next.savedGuestId = null;
+        }
+        return next;
+      })
+    );
+    setCoGuestError('');
   };
 
   const handleRemoveCoGuestSlot = (idx) => {
-    const removedName = coGuests[idx];
-    if (removedName) {
-      const matched = savedGuests.find((sg) => sg.fullName === removedName);
-      if (matched) {
-        const gid = matched.savedGuestId || matched.id;
-        setSelectedSavedGuestIds((prev) => prev.filter((id) => id !== gid));
-      }
-    }
     setCoGuests((prev) => prev.filter((_, i) => i !== idx));
     setGuestCount((c) => Math.max(1, c - 1));
     setCoGuestError('');
-  };
-
-  const handleSaveNewCoGuest = async (e) => {
-    e.preventDefault();
-    setCoGuestError('');
-    const fullName = newCoGuest.fullName.trim();
-    const mobileNumber = newCoGuest.mobileNumber.trim();
-    const email = newCoGuest.email.trim();
-    if (!fullName || !mobileNumber) {
-      setCoGuestError('Full name and mobile number are required to save a co-traveller.');
-      return;
-    }
-
-    setSavingCoGuest(true);
-    let savedRecord = {
-      savedGuestId: generateUuid(),
-      fullName,
-      mobileNumber,
-      email: email || undefined,
-      relationshipType: newCoGuest.relationshipType,
-    };
-
-    if (user?.id && isUuid(user.id)) {
-      try {
-        const res = await savedGuestApi.create(
-          user.id,
-          {
-            fullName,
-            mobileNumber,
-            ...(email ? { email } : {}),
-            relationshipType: newCoGuest.relationshipType,
-          },
-          user.token
-        );
-        if (res?.savedGuestId) savedRecord = res;
-      } catch (err) {
-        if (!isNetworkOfflineError(err)) {
-          setCoGuestError(err.message || 'Could not save co-traveller to your profile.');
-          setSavingCoGuest(false);
-          return;
-        }
-      }
-    }
-
-    setSavedGuests((prev) => [...prev, savedRecord]);
-    if (guestCount < maxGuestsAllowed) {
-      setSelectedSavedGuestIds((prev) => [...prev, savedRecord.savedGuestId]);
-      setGuestCount((c) => c + 1);
-      setCoGuests((prev) => [...prev, savedRecord.fullName]);
-    }
-    setNewCoGuest({ fullName: '', mobileNumber: '', email: '', relationshipType: 'FRIEND' });
-    setShowAddCoGuestForm(false);
-    setSavingCoGuest(false);
   };
 
   const handleAddToCalendar = () => {
@@ -648,6 +672,59 @@ export const BookingFlowPage = ({
                       </div>
                     </div>
 
+                    {/* Tickets Stepper — controls whether Co-Travellers unlock */}
+                    <div className="pt-3 border-t border-[#EFECE6]">
+                      {maxGuestsAllowed <= 1 ? (
+                        <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#EFECE6]/60 px-4 py-3">
+                          <div className="flex items-center gap-2 text-xs font-bold text-[#1A1816]">
+                            <Users className="w-4 h-4 text-[#0891B2]" />
+                            <span>1 ticket remaining — solo pass</span>
+                          </div>
+                          <span className="px-2.5 py-0.5 rounded-full bg-white text-[10px] font-bold text-[#5C564E]">
+                            Max 1
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#EFECE6]/60 px-4 py-3">
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1A1816]">
+                              <Users className="w-4 h-4 text-[#0891B2]" />
+                              <span>Tickets ({guestCount} of {maxGuestsAllowed} available)</span>
+                            </span>
+                            <p className="text-[11px] font-medium text-[#5C564E]">
+                              {guestCount === 1
+                                ? 'Add a ticket to select saved co-travellers'
+                                : `You + ${guestCount - 1} co-traveller${guestCount - 1 === 1 ? '' : 's'}`}
+                            </p>
+                          </div>
+
+                          <div className="inline-flex items-center gap-2 bg-white rounded-full p-1">
+                            <button
+                              type="button"
+                              onClick={() => handleStepTickets(-1)}
+                              disabled={guestCount <= 1}
+                              aria-label="Decrease tickets"
+                              className="w-8 h-8 rounded-full bg-[#EFECE6] hover:bg-[#F7E7C8] text-[#1A1816] font-extrabold text-base flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              −
+                            </button>
+                            <span className="w-7 text-center font-mono text-sm font-extrabold text-[#1A1816]">
+                              {guestCount}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleStepTickets(1)}
+                              disabled={guestCount >= maxGuestsAllowed}
+                              aria-label="Increase tickets"
+                              className="w-8 h-8 rounded-full bg-[#1A1816] hover:bg-[#0891B2] text-white font-extrabold text-base flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
                     {/* Optional Extras Accordion (keeps solo checkout fast & calm) */}
                     <div className="pt-2 border-t border-[#EFECE6]">
                       <button
@@ -710,186 +787,232 @@ export const BookingFlowPage = ({
                       </AnimatePresence>
                     </div>
 
-                    {/* Co-Travellers Section — ALWAYS VISIBLE (RedBus / MakeMyTrip UX) */}
-                    <div className="pt-4 border-t border-[#EFECE6] space-y-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#1A1816]">
-                          <Users className="w-3.5 h-3.5 text-[#0891B2]" />
-                          Co-Travellers ({coGuests.length} added)
-                        </span>
-                        <div className="flex flex-wrap items-center gap-3">
-                          {guestCount < maxGuestsAllowed && (
-                            <button
-                              type="button"
-                              onClick={handleAddEmptyCoGuest}
-                              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EFECE6] hover:bg-[#F7E7C8] text-[11px] font-bold text-[#1A1816] transition-colors cursor-pointer"
-                            >
-                              <span>+ Add guest</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCoGuestError('');
-                              setShowAddCoGuestForm((v) => !v);
-                            }}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0891B2] hover:text-[#1A1816] transition-colors cursor-pointer"
-                          >
-                            <UserPlus className="w-3.5 h-3.5" />
-                            <span>{showAddCoGuestForm ? 'Close' : 'Save new to Profile'}</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* RedBus / MakeMyTrip-style 1-Tap Saved Co-Traveller Chips */}
-                      {savedGuests.length > 0 ? (
-                        <div className="space-y-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] block">
-                            Tap any saved co-traveller to add a pass instantly
-                          </span>
-                          <div className="flex flex-wrap gap-2">
-                            {savedGuests.map((sg) => {
-                              const gid = sg.savedGuestId || sg.id;
-                              const isPicked = selectedSavedGuestIds.includes(gid);
-                              return (
-                                <button
-                                  key={gid}
-                                  type="button"
-                                  onClick={() => toggleSavedCoGuest(sg)}
-                                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                                    isPicked
-                                      ? 'bg-[#1A1816] text-white'
-                                      : 'bg-[#F7E7C8]/75 hover:bg-[#F7E7C8] text-[#1A1816]'
-                                  }`}
-                                >
-                                  <span
-                                    className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                                      isPicked ? 'bg-[#0891B2] text-white' : 'bg-white text-transparent'
-                                    }`}
-                                  >
-                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                  </span>
-                                  <span>{sg.fullName}</span>
-                                  {sg.relationshipType && (
-                                    <span className={`text-[10px] font-semibold uppercase ${isPicked ? 'text-[#F7E7C8]' : 'text-[#5C564E]'}`}>
-                                      {sg.relationshipType}
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ) : (
-                        !showAddCoGuestForm && coGuests.length === 0 && (
-                          <p className="text-[11px] font-medium text-[#5C564E]">
-                            Bringing friends or family? Click <strong className="text-[#1A1816]">+ Add guest</strong> or save regular co-travellers to your Profile for 1-tap booking next time.
-                          </p>
-                        )
-                      )}
-
-                      {/* Inline Save New Co-Traveller Form (matches Identity SavedGuestRequest) */}
-                      <AnimatePresence initial={false}>
-                        {showAddCoGuestForm && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, height: 0 }}
-                            className="overflow-hidden"
-                          >
-                            <div className="rounded-2xl bg-[#F7E7C8]/55 p-4 space-y-3">
-                              <span className="text-[11px] font-bold text-[#1A1816] block">
-                                Save a co-traveller to your Profile (1-tap reuse on future bookings)
+                    {/* Co-Travellers Section — RedBus-style: ONLY rendered when guestCount > 1 */}
+                    <AnimatePresence initial={false}>
+                      {guestCount > 1 && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.22 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="pt-4 border-t border-[#EFECE6] space-y-3.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#1A1816]">
+                                <Users className="w-3.5 h-3.5 text-[#0891B2]" />
+                                Co-Travellers ({filledCoGuestCount}/{requiredCoGuestCount})
                               </span>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <input
-                                  type="text"
-                                  placeholder="Full Name *"
-                                  value={newCoGuest.fullName}
-                                  onChange={(e) => setNewCoGuest((p) => ({ ...p, fullName: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 rounded-xl bg-white text-xs font-medium text-[#1A1816] focus:outline-none focus:ring-2 focus:ring-[#0891B2]/40"
-                                />
-                                <input
-                                  type="tel"
-                                  placeholder="Mobile Number *"
-                                  value={newCoGuest.mobileNumber}
-                                  onChange={(e) => setNewCoGuest((p) => ({ ...p, mobileNumber: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 rounded-xl bg-white text-xs font-medium text-[#1A1816] focus:outline-none focus:ring-2 focus:ring-[#0891B2]/40"
-                                />
-                                <input
-                                  type="email"
-                                  placeholder="Email (Optional)"
-                                  value={newCoGuest.email}
-                                  onChange={(e) => setNewCoGuest((p) => ({ ...p, email: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 rounded-xl bg-white text-xs font-medium text-[#1A1816] focus:outline-none focus:ring-2 focus:ring-[#0891B2]/40"
-                                />
-                                <div className="flex flex-wrap gap-1.5 items-center">
-                                  {RELATIONSHIP_OPTIONS.map((rel) => (
-                                    <button
-                                      key={rel}
-                                      type="button"
-                                      onClick={() => setNewCoGuest((p) => ({ ...p, relationshipType: rel }))}
-                                      className={`px-2.5 py-1.5 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
-                                        newCoGuest.relationshipType === rel
-                                          ? 'bg-[#1A1816] text-white'
-                                          : 'bg-white text-[#5C564E] hover:text-[#1A1816]'
-                                      }`}
-                                    >
-                                      {rel}
-                                    </button>
-                                  ))}
+                              <span className="text-[11px] font-semibold text-[#5C564E]">
+                                Required: Name &amp; Age
+                              </span>
+                            </div>
+
+                            {/* RedBus 1-Tap Saved Co-Travellers from Profile */}
+                            {savedGuests.length > 0 && (
+                              <div className="space-y-2">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] block">
+                                  Saved in your Profile — tap to fill
+                                </span>
+                                <div className="flex flex-wrap gap-2">
+                                  {savedGuests.map((sg) => {
+                                    const gid = sg.id;
+                                    const isPicked = selectedSavedGuestIds.includes(gid);
+                                    const isDisabled = !isPicked && allCoGuestSlotsFilled;
+                                    return (
+                                      <button
+                                        key={gid}
+                                        type="button"
+                                        disabled={isDisabled}
+                                        onClick={() => toggleSavedCoGuest(sg)}
+                                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold transition-all ${
+                                          isPicked
+                                            ? 'bg-[#1A1816] text-white cursor-pointer'
+                                            : isDisabled
+                                            ? 'bg-[#EFECE6]/60 text-[#5C564E]/60 cursor-not-allowed'
+                                            : 'bg-[#F7E7C8]/80 hover:bg-[#F7E7C8] text-[#1A1816] cursor-pointer'
+                                        }`}
+                                      >
+                                        <span
+                                          className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+                                            isPicked ? 'bg-[#0891B2] text-white' : 'bg-white text-transparent'
+                                          }`}
+                                        >
+                                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                        </span>
+                                        <span>{sg.fullName}</span>
+                                        {sg.age ? (
+                                          <span className={`text-[10px] font-semibold ${isPicked ? 'text-white/80' : 'text-[#5C564E]'}`}>
+                                            · {sg.age}
+                                          </span>
+                                        ) : null}
+                                        {sg.relationship && (
+                                          <span className={`text-[10px] font-semibold uppercase ${isPicked ? 'text-[#F7E7C8]' : 'text-[#5C564E]'}`}>
+                                            {sg.relationship}
+                                          </span>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
                                 </div>
                               </div>
-                              <button
-                                type="button"
-                                disabled={savingCoGuest}
-                                onClick={handleSaveNewCoGuest}
-                                className="px-4 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
-                              >
-                                {savingCoGuest ? 'Saving...' : 'Save & Add to Pass'}
-                              </button>
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
+                            )}
 
-                      {coGuestError && (
-                        <p className="text-[11px] font-semibold text-[#B45309]">{coGuestError}</p>
-                      )}
+                            {coGuestError && (
+                              <p className="text-[11px] font-semibold text-[#B45309] flex items-center gap-1.5">
+                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                                <span>{coGuestError}</span>
+                              </p>
+                            )}
 
-                      {coGuests.length > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {coGuests.map((guestVal, idx) => (
-                            <div key={idx} className="relative">
-                              <div className="flex items-center justify-between mb-1.5">
-                                <label className="text-[11px] font-bold uppercase tracking-wider text-[#5C564E]">
-                                  Guest {idx + 2} Full Name
-                                </label>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveCoGuestSlot(idx)}
-                                  className="text-[10px] font-bold text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
-                                  aria-label={`Remove guest ${idx + 2}`}
+                            {/* Exact guestCount - 1 Co-Traveller Slot Cards */}
+                            <div className="space-y-3">
+                              {coGuests.map((cg, idx) => (
+                                <div
+                                  key={idx}
+                                  className="rounded-2xl bg-[#FAF9F6] p-4 space-y-3"
                                 >
-                                  Remove
-                                </button>
-                              </div>
-                              <input
-                                type="text"
-                                placeholder={`Name of Guest ${idx + 2}`}
-                                value={guestVal}
-                                onChange={(e) => {
-                                  const next = [...coGuests];
-                                  next[idx] = e.target.value;
-                                  setCoGuests(next);
-                                }}
-                                className={inputClass}
-                              />
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1A1816]">
+                                        Guest {idx + 2}
+                                      </span>
+                                      {cg.savedGuestId && (
+                                        <span className="px-2 py-0.5 rounded-full bg-[#00A8C6]/15 text-[#007B91] text-[10px] font-bold">
+                                          From Profile
+                                        </span>
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveCoGuestSlot(idx)}
+                                      className="text-[11px] font-bold text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
+                                      aria-label={`Remove guest ${idx + 2}`}
+                                    >
+                                      Remove ticket
+                                    </button>
+                                  </div>
+
+                                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                    <div className="sm:col-span-8">
+                                      <label
+                                        htmlFor={`co-guest-name-${idx}`}
+                                        className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1"
+                                      >
+                                        Full Name <span className="text-[#0891B2]">*</span>
+                                      </label>
+                                      <input
+                                        id={`co-guest-name-${idx}`}
+                                        type="text"
+                                        required
+                                        placeholder={`Name of Guest ${idx + 2}`}
+                                        value={cg.fullName}
+                                        onChange={(e) =>
+                                          handleUpdateCoGuest(idx, { fullName: e.target.value })
+                                        }
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#1A1816]/10 focus:border-[#1A1816]/35 focus:outline-none text-xs sm:text-sm font-medium text-[#1A1816]"
+                                      />
+                                    </div>
+                                    <div className="sm:col-span-4">
+                                      <label
+                                        htmlFor={`co-guest-age-${idx}`}
+                                        className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1"
+                                      >
+                                        Age <span className="text-[#0891B2]">*</span>
+                                      </label>
+                                      <input
+                                        id={`co-guest-age-${idx}`}
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={1}
+                                        max={120}
+                                        required
+                                        placeholder="e.g. 24"
+                                        value={cg.age}
+                                        onChange={(e) =>
+                                          handleUpdateCoGuest(idx, {
+                                            age: e.target.value.replace(/\D/g, '').slice(0, 3)
+                                          })
+                                        }
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#1A1816]/10 focus:border-[#1A1816]/35 focus:outline-none text-xs sm:text-sm font-medium text-[#1A1816]"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  {/* Only offer "Save to Profile" for guests not already in Profile */}
+                                  {!cg.savedGuestId && (
+                                    <div className="space-y-2.5 pt-1">
+                                      <button
+                                        type="button"
+                                        role="checkbox"
+                                        aria-checked={Boolean(cg.saveToProfile)}
+                                        onClick={() =>
+                                          handleUpdateCoGuest(idx, { saveToProfile: !cg.saveToProfile })
+                                        }
+                                        className="inline-flex items-center gap-2 text-[11px] font-bold text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
+                                      >
+                                        <span
+                                          className={`w-4 h-4 rounded flex items-center justify-center shrink-0 transition-colors ${
+                                            cg.saveToProfile
+                                              ? 'bg-[#0891B2] text-white'
+                                              : 'bg-white border border-[#1A1816]/20 text-transparent'
+                                          }`}
+                                        >
+                                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                        </span>
+                                        <UserPlus className="w-3.5 h-3.5 text-[#0891B2]" />
+                                        <span>Save to Profile for next time</span>
+                                      </button>
+
+                                      {cg.saveToProfile && (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                          <div className="flex items-center rounded-xl bg-white border border-[#1A1816]/10 overflow-hidden focus-within:border-[#1A1816]/35">
+                                            <span className="px-2.5 py-2 bg-[#EFECE6]/70 text-[11px] font-bold text-[#1A1816]">
+                                              +91
+                                            </span>
+                                            <input
+                                              type="tel"
+                                              inputMode="numeric"
+                                              maxLength={10}
+                                              placeholder="10-digit mobile *"
+                                              value={String(cg.mobileNumber || '').replace(/^\+91\s*/, '').replace(/\D/g, '')}
+                                              onChange={(e) =>
+                                                handleUpdateCoGuest(idx, {
+                                                  mobileNumber: e.target.value.replace(/\D/g, '').slice(0, 10)
+                                                })
+                                              }
+                                              className="flex-1 px-3 py-2 text-xs font-medium text-[#1A1816] focus:outline-none"
+                                            />
+                                          </div>
+                                          <div className="flex flex-wrap gap-1.5 items-center">
+                                            {RELATIONSHIP_OPTIONS.map((rel) => (
+                                              <button
+                                                key={rel}
+                                                type="button"
+                                                onClick={() =>
+                                                  handleUpdateCoGuest(idx, { relationshipType: rel })
+                                                }
+                                                className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
+                                                  cg.relationshipType === rel
+                                                    ? 'bg-[#1A1816] text-white'
+                                                    : 'bg-white text-[#5C564E] hover:text-[#1A1816]'
+                                                }`}
+                                              >
+                                                {rel}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
                             </div>
-                          ))}
-                        </div>
+                          </div>
+                        </motion.div>
                       )}
-                    </div>
+                    </AnimatePresence>
                   </div>
 
                   {/* Card 2: Secure Payment via Razorpay (Zero Duplicate Fake Forms) */}
@@ -1041,9 +1164,13 @@ export const BookingFlowPage = ({
                           </div>
                         </div>
 
-                        <div className="pt-2 border-t border-[#1A1816]/10 flex items-center justify-between text-xs">
+                        <div className="pt-2 border-t border-[#1A1816]/10 flex items-center justify-between gap-2 text-xs">
                           <span className="font-bold text-[#1A1816] truncate">
-                            Admit: {attendeeName.trim() || 'Guest'}
+                            Admit:{' '}
+                            {[
+                              attendeeName.trim() || 'Guest',
+                              ...coGuests.map(formatCoGuestLabel).filter(Boolean)
+                            ].join(', ')}
                           </span>
                           <span className="font-mono text-[10px] font-bold text-[#5C564E] shrink-0">
                             {passVerificationCode}
@@ -1201,13 +1328,13 @@ export const BookingFlowPage = ({
                       </span>
                       <span className="font-extrabold text-[#1A1816]">{venueSummary}</span>
                     </div>
-                    {coGuests.filter(Boolean).length > 0 && (
+                    {coGuests.map(formatCoGuestLabel).filter(Boolean).length > 0 && (
                       <div className="col-span-2 sm:col-span-3 pt-2 border-t border-[#1A1816]/10">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] block">
-                          Co-Guests
+                          Co-Travellers
                         </span>
                         <span className="font-bold text-[#1A1816]">
-                          {coGuests.filter(Boolean).join(', ')}
+                          {coGuests.map(formatCoGuestLabel).filter(Boolean).join(', ')}
                         </span>
                       </div>
                     )}

@@ -33,6 +33,9 @@ public class SavedGuest {
     @Column(length = 150)
     private String email;
 
+    @Column(name = "age")
+    private Integer age;
+
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
     private RelationshipType relationshipType;
