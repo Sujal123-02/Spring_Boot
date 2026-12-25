@@ -114,6 +114,36 @@ export function App() {
   const { user: currentUser, setAuthNotice, switchRole, logoutUser } = useAuth();
   const [experiences, setExperiences] = useState(EXPERIENCES);
 
+  // Keep frontend session seat counts in sync after booking (-guestCount) or cancellation (+guestCount)
+  const adjustSessionSeats = (experienceId, sessionId, delta) => {
+    if (!experienceId || !sessionId || !delta) return;
+    const patchSession = (s) => {
+      if (s.id !== sessionId) return s;
+      const cap = typeof s.totalCapacity === 'number' && s.totalCapacity > 0 ? s.totalCapacity : 12;
+      const curAvail = typeof s.availableSpots === 'number' ? s.availableSpots : cap;
+      const nextAvail = Math.max(0, Math.min(cap, curAvail + delta));
+      return {
+        ...s,
+        availableSpots: nextAvail,
+        registeredCount: Math.max(0, cap - nextAvail),
+        status: nextAvail === 0 ? 'FULL' : 'OPEN'
+      };
+    };
+    setExperiences((prev) =>
+      prev.map((exp) =>
+        exp.id === experienceId && Array.isArray(exp.sessions)
+          ? { ...exp, sessions: exp.sessions.map(patchSession) }
+          : exp
+      )
+    );
+    setSelectedExperience((prev) =>
+      prev && prev.id === experienceId && Array.isArray(prev.sessions)
+        ? { ...prev, sessions: prev.sessions.map(patchSession) }
+        : prev
+    );
+    setSelectedSession((prev) => (prev && prev.id === sessionId ? patchSession(prev) : prev));
+  };
+
   const initialRoute = resolveRouteState(
     typeof window !== 'undefined' ? window.location.pathname : '/',
     typeof window !== 'undefined' ? window.location.search : '',
@@ -538,6 +568,11 @@ export function App() {
             onBack={() => setCurrentView('detail')}
             onComplete={(passData) => {
               if (passData) {
+                adjustSessionSeats(
+                  passData.experienceId,
+                  passData.sessionId,
+                  -(passData.guestCount || 1)
+                );
                 setSelectedPass(passData);
                 setCurrentView('digital-pass');
               } else {
@@ -569,6 +604,15 @@ export function App() {
             onOpenExperience={(expId) => {
               const match = experiences.find((e) => e.id === expId);
               if (match) handleSelectExperience(match);
+            }}
+            onBookingCancelled={(cancelledPass) => {
+              if (cancelledPass) {
+                adjustSessionSeats(
+                  cancelledPass.experienceId,
+                  cancelledPass.sessionId,
+                  +(cancelledPass.guestCount || 1)
+                );
+              }
             }}
           />
         );

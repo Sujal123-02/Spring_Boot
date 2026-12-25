@@ -8,6 +8,7 @@ import com.jetbrains.booking.Mapper.BookingMapper;
 import com.jetbrains.booking.Repository.BookingRepository;
 import com.jetbrains.booking.Service.BookingService;
 import com.jetbrains.booking.entity.Booking;
+import com.jetbrains.booking.entity.BookingCoGuest;
 import com.jetbrains.booking.enums.BookingStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ import com.jetbrains.booking.client.PaymentClient;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -51,10 +53,47 @@ public class BookingServiceImpl implements BookingService {
         identityUserClient.getUserById(request.getUserId());
         SessionDto session = experienceSessionClient.getSessionById(request.getSessionId());
 
+        int ticketCount = (request.getGuestCount() != null && request.getGuestCount() > 0)
+                ? request.getGuestCount()
+                : 1;
+
+        // Clean & validate RedBus-style co-traveller count against ticket count (primary user = 1)
+        List<BookingCoGuest> cleanCoGuests = new ArrayList<>();
+        if (request.getCoGuests() != null && !request.getCoGuests().isEmpty()) {
+            if (ticketCount == 1) {
+                throw new IllegalArgumentException(
+                        "Co-travellers can only be added when booking more than 1 ticket."
+                );
+            }
+            for (BookingCoGuest cg : request.getCoGuests()) {
+                if (cg == null || cg.getFullName() == null || cg.getFullName().isBlank()) {
+                    continue;
+                }
+                cleanCoGuests.add(BookingCoGuest.builder()
+                        .fullName(cg.getFullName().trim())
+                        .age(cg.getAge())
+                        .mobileNumber(cg.getMobileNumber() != null && !cg.getMobileNumber().isBlank()
+                                ? cg.getMobileNumber().trim()
+                                : null)
+                        .relationshipType(cg.getRelationshipType() != null && !cg.getRelationshipType().isBlank()
+                                ? cg.getRelationshipType().trim().toUpperCase()
+                                : null)
+                        .build());
+            }
+            if (cleanCoGuests.size() > ticketCount - 1) {
+                throw new IllegalArgumentException(
+                        "You can add at most " + (ticketCount - 1)
+                                + " co-traveller(s) for " + ticketCount + " ticket(s)."
+                );
+            }
+        }
+
         if (!"OPEN".equalsIgnoreCase(session.getStatus())
                 || session.getAvailableSeats() == null
-                || session.getAvailableSeats() <= 0) {
-            throw new IllegalStateException("Session is not open or has no available seats.");
+                || session.getAvailableSeats() < ticketCount) {
+            throw new IllegalStateException(
+                    "Session is not open or does not have " + ticketCount + " available seat(s)."
+            );
         }
 
         // Enforce exclusive Members-Only booking gate via Experience + CommunityService
@@ -77,8 +116,8 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Atomically reserve 1 seat in ExperienceService (9005)
-        experienceSessionClient.reserveSeats(request.getSessionId(), 1);
+        // Atomically reserve all requested seats in ExperienceService (9005)
+        experienceSessionClient.reserveSeats(request.getSessionId(), ticketCount);
 
         Booking saved;
         PaymentResponseDto payment;
@@ -87,6 +126,8 @@ public class BookingServiceImpl implements BookingService {
                     .sessionId(request.getSessionId())
                     .userId(request.getUserId())
                     .seatNumber(request.getSeatNumber())
+                    .guestCount(ticketCount)
+                    .coGuests(cleanCoGuests)
                     .amount(request.getAmount())
                     .bookingStatus(BookingStatus.PENDING)
                     .expireAt(Instant.now().plus(Duration.ofMinutes(5)))
@@ -104,9 +145,9 @@ public class BookingServiceImpl implements BookingService {
             );
         } catch (RuntimeException ex) {
             try {
-                experienceSessionClient.releaseSeats(request.getSessionId(), 1);
+                experienceSessionClient.releaseSeats(request.getSessionId(), ticketCount);
             } catch (Exception releaseEx) {
-                log.error("Failed to release seat for session {} after booking error", request.getSessionId(), releaseEx);
+                log.error("Failed to release {} seat(s) for session {} after booking error", ticketCount, request.getSessionId(), releaseEx);
             }
             throw ex;
         }
@@ -192,7 +233,10 @@ public class BookingServiceImpl implements BookingService {
         booking.setExpireAt(null);
         bookingRepository.save(booking);
 
-        experienceSessionClient.releaseSeats(booking.getSessionId(), 1);
+        int seatsToRelease = (booking.getGuestCount() != null && booking.getGuestCount() > 0)
+                ? booking.getGuestCount()
+                : 1;
+        experienceSessionClient.releaseSeats(booking.getSessionId(), seatsToRelease);
     }
 
 }

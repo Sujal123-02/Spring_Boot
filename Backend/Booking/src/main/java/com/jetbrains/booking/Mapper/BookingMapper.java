@@ -15,9 +15,13 @@ public class BookingMapper {
                 .paymentId(booking.getPaymentId())
                 .bookingStatus(booking.getBookingStatus().name())
                 .seatNumber(booking.getSeatNumber())
+                .guestCount(booking.getGuestCount() != null ? booking.getGuestCount() : 1)
+                .coGuests(booking.getCoGuests())
                 .amount(booking.getAmount())
                 .createdAt(booking.getCreatedAt())
                 .bookedAt(booking.getBookedAt())
+                .expireAt(booking.getExpireAt())
+                .cancelAt(booking.getCancelAt())
                 .build();
     }
 }

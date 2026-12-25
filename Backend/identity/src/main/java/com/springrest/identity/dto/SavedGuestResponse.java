@@ -19,6 +19,7 @@ public class SavedGuestResponse {
     private String fullName;
     private String mobileNumber;
     private String email;
+    private Integer age;
     private RelationshipType relationshipType;
     private Instant createdAt;
     private Instant updatedAt;
