@@ -558,6 +558,23 @@ export const AuthProvider = ({ children }) => {
     );
   };
 
+  const cancelPass = (idOrCode, refunded = false) => {
+    if (!idOrCode) return;
+    setPasses((prev) =>
+      prev.map((p) =>
+        p.bookingId === idOrCode || p.code === idOrCode
+          ? {
+              ...p,
+              bookingStatus: 'CANCELLED',
+              refundStatus: refunded ? 'REFUNDED' : p.refundStatus,
+              cancelAt: new Date().toISOString(),
+              isPast: true
+            }
+          : p
+      )
+    );
+  };
+
   const toggleSavedExperience = (expId) => {
     if (!expId) return false;
     let nowSaved = false;
@@ -684,6 +701,7 @@ export const AuthProvider = ({ children }) => {
         fetchHostProfile,
         addPass,
         removePass,
+        cancelPass,
         toggleSavedExperience,
         saveCircleGuest,
         removeCircleGuest

@@ -1,5 +1,6 @@
 package org.example.paymentservice.Controller;
 
+import jakarta.validation.Valid;
 import org.example.paymentservice.Dto.RefundRequest;
 import org.example.paymentservice.Dto.RefundResponse;
 import org.example.paymentservice.Dto.UpdateRefundStatusRequest;
@@ -13,13 +14,14 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/refund")
+@CrossOrigin(origins = "http://localhost:3000")
 public class MyControllerRefund {
 
     @Autowired
     private refundService refundService;
 
     @PostMapping("/{paymentId}")
-    public ResponseEntity<RefundResponse> requentRefund(@PathVariable UUID paymentId , @RequestBody RefundRequest req){
+    public ResponseEntity<RefundResponse> requentRefund(@PathVariable UUID paymentId , @Valid @RequestBody RefundRequest req){
         RefundResponse res = this.refundService.requestRefund(paymentId,req);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
@@ -38,7 +40,7 @@ public class MyControllerRefund {
     }
 
     @PutMapping("/{refundId}/status")
-    public ResponseEntity<RefundResponse> updateStatus(@PathVariable UUID refundId , @RequestBody UpdateRefundStatusRequest request){
+    public ResponseEntity<RefundResponse> updateStatus(@PathVariable UUID refundId , @Valid @RequestBody UpdateRefundStatusRequest request){
         RefundResponse r = this.refundService.updateStatus(refundId,request);
         return ResponseEntity.status(HttpStatus.OK).body(r);
     }

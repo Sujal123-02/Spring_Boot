@@ -28,7 +28,7 @@ import com.jetbrains.booking.client.PaymentClient;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -219,6 +219,20 @@ public class BookingServiceImpl implements BookingService {
 
         if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
             throw new IllegalStateException("This booking has already been cancelled.");
+        }
+
+        if (booking.getBookingStatus() == BookingStatus.CONFIRMED && booking.getSessionId() != null) {
+            try {
+                SessionDto session = experienceSessionClient.getSessionById(booking.getSessionId());
+                if (session != null && session.getStartDateTime() != null
+                        && LocalDateTime.now().plusHours(24).isAfter(session.getStartDateTime())) {
+                    throw new IllegalStateException("Refunds are only allowed up to 24 hours before the session starts.");
+                }
+            } catch (IllegalStateException ex) {
+                throw ex;
+            } catch (Exception ex) {
+                log.warn("Could not verify session start time for 24h refund check: {}", ex.getMessage());
+            }
         }
 
         if (booking.getPaymentId() != null) {
