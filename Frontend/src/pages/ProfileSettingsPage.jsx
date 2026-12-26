@@ -118,6 +118,7 @@ export const ProfileSettingsPage = ({
     fullName: '',
     mobileNumber: '',
     email: '',
+    age: '',
     relationship: ''
   });
   const [guestError, setGuestError] = useState('');
@@ -346,6 +347,7 @@ export const ProfileSettingsPage = ({
       fullName: '',
       mobileNumber: '',
       email: '',
+      age: '',
       relationship: ''
     });
     setGuestError('');
@@ -358,6 +360,7 @@ export const ProfileSettingsPage = ({
       fullName: guest.fullName || '',
       mobileNumber: String(guest.mobileNumber || '').replace(/^\+91\s*/, '').replace(/\D/g, ''),
       email: guest.email || '',
+      age: guest.age !== null && guest.age !== undefined ? String(guest.age) : '',
       relationship: guest.relationship || ''
     });
     setGuestError('');
@@ -369,6 +372,8 @@ export const ProfileSettingsPage = ({
     const cleanName = guestForm.fullName.trim();
     const cleanDigits = guestForm.mobileNumber.replace(/\D/g, '');
     const cleanEmail = guestForm.email.trim().toLowerCase();
+    const rawAge = String(guestForm.age ?? '').trim();
+    const parsedAge = rawAge === '' ? null : Number(rawAge);
 
     if (!NAME_REGEX.test(cleanName)) {
       setGuestError('Enter a valid full name (letters, spaces, or hyphens only).');
@@ -382,6 +387,10 @@ export const ProfileSettingsPage = ({
       setGuestError('Enter a valid email address or leave it blank.');
       return;
     }
+    if (parsedAge !== null && (!Number.isInteger(parsedAge) || parsedAge < 1 || parsedAge > 120)) {
+      setGuestError('Enter a valid age between 1 and 120 (or leave it blank).');
+      return;
+    }
 
     setGuestError('');
     try {
@@ -390,6 +399,7 @@ export const ProfileSettingsPage = ({
         fullName: cleanName,
         mobileNumber: `+91 ${cleanDigits}`,
         email: cleanEmail,
+        age: parsedAge,
         relationship: guestForm.relationship
       });
       setShowGuestModal(false);
@@ -1048,6 +1058,11 @@ export const ProfileSettingsPage = ({
                         <h3 className="text-sm font-extrabold text-[#1A1816] truncate">
                           {guest.fullName}
                         </h3>
+                        {guest.age ? (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#F7E7C8] text-[10px] font-bold text-[#1A1816]">
+                            Age {guest.age}
+                          </span>
+                        ) : null}
                         {guest.relationship && (
                           <span className="px-2.5 py-0.5 rounded-full bg-[#EFECE6] text-[10px] font-bold text-[#5C564E]">
                             {guest.relationship}
@@ -1424,18 +1439,40 @@ export const ProfileSettingsPage = ({
             </div>
 
             <form onSubmit={handleSaveGuest} className="space-y-4">
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  autoFocus
-                  placeholder="Full name"
-                  value={guestForm.fullName}
-                  onChange={(e) => setGuestForm((p) => ({ ...p, fullName: e.target.value }))}
-                  className={inputClass}
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div className="sm:col-span-8">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder="Full name"
+                    value={guestForm.fullName}
+                    onChange={(e) => setGuestForm((p) => ({ ...p, fullName: e.target.value }))}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                    Age
+                  </label>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={120}
+                    placeholder="e.g. 24"
+                    value={guestForm.age}
+                    onChange={(e) =>
+                      setGuestForm((p) => ({
+                        ...p,
+                        age: e.target.value.replace(/\D/g, '').slice(0, 3)
+                      }))
+                    }
+                    className={inputClass}
+                  />
+                </div>
               </div>
 
               <div>

@@ -1,5 +1,6 @@
 package com.jetbrains.booking.DTO.response;
 
+import com.jetbrains.booking.entity.BookingCoGuest;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -7,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -21,7 +23,11 @@ public class BookingResponse {
     private UUID paymentId;
     private String bookingStatus;
     private String seatNumber;
+    private Integer guestCount;
+    private List<BookingCoGuest> coGuests;
     private BigDecimal amount;
     private Instant createdAt;
     private Instant bookedAt;
+    private Instant expireAt;
+    private Instant cancelAt;
 }

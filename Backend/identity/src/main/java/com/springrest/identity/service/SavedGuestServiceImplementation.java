@@ -48,6 +48,7 @@ public class SavedGuestServiceImplementation implements SavedGuestService {
         response.setFullName(guest.getFullName());
         response.setMobileNumber(guest.getMobileNumber());
         response.setEmail(guest.getEmail());
+        response.setAge(guest.getAge());
         response.setRelationshipType(guest.getRelationshipType());
         response.setCreatedAt(guest.getCreatedAt());
         response.setUpdatedAt(guest.getUpdatedAt());
@@ -65,6 +66,7 @@ public class SavedGuestServiceImplementation implements SavedGuestService {
         } else {
             guest.setEmail(null);
         }
+        guest.setAge(request.getAge());
         guest.setRelationshipType(request.getRelationshipType());
     }
 
