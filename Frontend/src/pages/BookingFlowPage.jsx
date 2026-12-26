@@ -187,6 +187,7 @@ export const BookingFlowPage = ({
 
     const passPayload = {
       bookingId: finalBookingId,
+      paymentId: backendPaymentId || null,
       sessionId: session?.id || null,
       code: resolvedPassCode,
       experienceId: experience?.id,
@@ -194,6 +195,7 @@ export const BookingFlowPage = ({
       coverImage: experience?.images?.[0] || '/media/exp-boardgames.jpg',
       date: sessionDateText,
       time: sessionTimeText,
+      startDateTime: session?.startDateTime || null,
       venue: venueSummary,
       guestCount,
       attendeeName: attendeeName.trim(),
