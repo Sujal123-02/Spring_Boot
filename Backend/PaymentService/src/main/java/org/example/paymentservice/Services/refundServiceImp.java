@@ -11,6 +11,7 @@ import org.example.paymentservice.Entities.Payment;
 import org.example.paymentservice.Entities.PaymentStatus;
 import org.example.paymentservice.Entities.Refund;
 import org.example.paymentservice.Entities.RefundStatus;
+import org.example.paymentservice.Exception.DuplicateResourceException;
 import org.example.paymentservice.Exception.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,14 +49,30 @@ public class refundServiceImp implements refundService {
             return new NotFoundException("Payment Not found");
         });
 
+        if (payment.getPaymentStatus() != PaymentStatus.SUCCESS) {
+            throw new IllegalStateException("Only successful payments can be refunded");
+        }
+
+        if (refundDao.existsByPayment_PaymentId(paymentId)) {
+            throw new DuplicateResourceException("Refund already exists for this payment");
+        }
+
+        if (request.getAmount().compareTo(payment.getAmount()) > 0) {
+            throw new IllegalArgumentException("Refund amount cannot exceed payment amount");
+        }
+
         Refund refund = new Refund();
         refund.setPayment(payment);
         refund.setAmount(request.getAmount());
         refund.setReason(request.getReason());
-        refund.setRefundStatus(RefundStatus.REQUESTED);
+        refund.setRefundStatus(RefundStatus.SUCCESS);
+
+        payment.setPaymentStatus(PaymentStatus.REFUNDED);
+        paymentDao.save(payment);
 
         Refund r = this.refundDao.save(refund);
-        logger.info("Refund created: {}", r.getRefundId());
+        ledgerService.createRefundEntry(r);
+        logger.info("Refund completed and ledger entry created: {}", r.getRefundId());
         return convertToResponse(r);
     }
 
@@ -89,12 +106,22 @@ public class refundServiceImp implements refundService {
             return new NotFoundException("Refund not found");
         });
 
+        if (refund.getRefundStatus() == RefundStatus.SUCCESS) {
+            return convertToResponse(refund);
+        }
+
         refund.setRefundStatus(statusRequest.getRefundStatus());
         Refund r = this.refundDao.save(refund);
 
-        if(statusRequest.getRefundStatus() == RefundStatus.SUCCESS){
+        Payment payment = r.getPayment();
+        if (statusRequest.getRefundStatus() == RefundStatus.SUCCESS) {
+            payment.setPaymentStatus(PaymentStatus.REFUNDED);
+            paymentDao.save(payment);
             ledgerService.createRefundEntry(r);
             logger.info("Ledger entry created for refund: {}", refundId);
+        } else if (statusRequest.getRefundStatus() == RefundStatus.FAILED) {
+            payment.setPaymentStatus(PaymentStatus.SUCCESS);
+            paymentDao.save(payment);
         }
 
         return convertToResponse(r);

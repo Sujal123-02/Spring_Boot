@@ -28,6 +28,18 @@ export const paymentApi = {
       fallbackError: 'Payment verification failed.',
       offlineMessage: 'Unable to reach payment-service on port 9006.',
     }),
+
+  requestRefund: (paymentId, payload) =>
+    api.post(API_URLS.payment, `/refund/${paymentId}`, payload, {
+      fallbackError: 'Failed to request refund.',
+      offlineMessage: 'Unable to reach payment-service on port 9006.',
+    }),
+
+  getRefundByPaymentId: (paymentId) =>
+    api.get(API_URLS.payment, `/refund/payment/${paymentId}`, {
+      fallbackError: 'Failed to load refund status.',
+      offlineMessage: 'Unable to reach payment-service on port 9006.',
+    }),
 };
 
 function getAuthToken() {

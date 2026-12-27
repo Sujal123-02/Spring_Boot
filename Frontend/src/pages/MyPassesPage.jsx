@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
 import { EXPERIENCES } from '../data/mockData';
-import { bookingApi } from '../server';
+import { bookingApi, paymentApi } from '../server';
 import {
   isUuid,
   fetchUserPassesFromBackend,
@@ -25,7 +25,7 @@ export const MyPassesPage = ({
   onBookingCancelled,
   showToast
 }) => {
-  const { passes, user, removePass } = useAuth();
+  const { passes, user, cancelPass } = useAuth();
   const { wishlistIds, toggleWishlist } = useWishlist();
   const [activeTab, setActiveTab] = useState(initialTab || 'upcoming');
   const [backendPasses, setBackendPasses] = useState([]);
@@ -93,15 +93,47 @@ export const MyPassesPage = ({
     return Array.from(byKey.values());
   }, [backendPasses, passes]);
 
+  const getPassStartMs = (pass) => {
+    if (pass?.startDateTime) {
+      const ms = new Date(pass.startDateTime).getTime();
+      if (!Number.isNaN(ms)) return ms;
+    }
+    if (pass?.date) {
+      const dateStr = String(pass.date).replace(/^[A-Za-z]+,\s*/, '');
+      const timeStr = pass?.time ? String(pass.time).split('–')[0].split('-')[0].trim() : '';
+      const combined = new Date(`${dateStr} ${timeStr}`.trim()).getTime();
+      if (!Number.isNaN(combined)) return combined;
+    }
+    return null;
+  };
+
+  const isWithinRefundWindow = (pass) => {
+    const startMs = getPassStartMs(pass);
+    if (!startMs) return true;
+    return startMs - Date.now() >= 24 * 60 * 60 * 1000;
+  };
+
   const handleConfirmCancel = async () => {
     const pass = cancelTarget;
     if (!pass) return;
     const targetId = pass.bookingId || pass.code;
     const isPending = String(pass.bookingStatus || '').toUpperCase() === 'PENDING';
+    if (!isPending && !isWithinRefundWindow(pass)) {
+      showToast?.('Refunds are only allowed up to 24 hours before the session starts.');
+      setCancelTarget(null);
+      return;
+    }
     setCancellingId(targetId);
+    let refunded = !isPending && Boolean(pass.paymentId || pass.totalPaid);
     try {
       if (pass.bookingId && isUuid(pass.bookingId)) {
         await bookingApi.cancel(pass.bookingId);
+      } else if (!isPending && pass.paymentId && isUuid(pass.paymentId)) {
+        await paymentApi.requestRefund(pass.paymentId, {
+          amount: Number(pass.totalPaid || 0),
+          reason: 'Cancelled by user'
+        });
+        refunded = true;
       }
     } catch (err) {
       if (!isNetworkOfflineError(err)) {
@@ -118,15 +150,16 @@ export const MyPassesPage = ({
           ? {
               ...p,
               bookingStatus: 'CANCELLED',
+              refundStatus: refunded ? 'REFUNDED' : p.refundStatus,
               cancelAt: new Date().toISOString(),
               isPast: true
             }
           : p
       )
     );
-    // Remove only from local active wallet if it was a local-only pass
+    // Keep local pass in Past & Cancelled archive with Refunded status
     if (!pass.isBackend) {
-      removePass(targetId);
+      cancelPass(targetId, refunded);
     }
     onBookingCancelled?.(pass);
     setCancellingId(null);
@@ -134,7 +167,7 @@ export const MyPassesPage = ({
     showToast?.(
       isPending
         ? 'Seat hold cancelled and released.'
-        : 'Pass cancelled — refund initiated & seat released.'
+        : 'Pass cancelled — refund completed & seat released.'
     );
   };
 
@@ -151,8 +184,9 @@ export const MyPassesPage = ({
   const getStatusMeta = (pass) => {
     const st = String(pass.bookingStatus || 'CONFIRMED').toUpperCase();
     if (st === 'CANCELLED') {
+      const isRefunded = pass.refundStatus === 'REFUNDED' || Boolean(pass.paymentId) || Number(pass.totalPaid || 0) > 0;
       return {
-        label: pass.paymentId ? 'Cancelled · Refunded' : 'Cancelled',
+        label: isRefunded ? 'Cancelled · Refunded' : 'Cancelled',
         cls: 'bg-[#1A1816]/10 text-[#5C564E]',
         isArchived: true,
         isPending: false,
@@ -185,6 +219,7 @@ export const MyPassesPage = ({
   const renderPerforatedTicket = (pass) => {
     const meta = getStatusMeta(pass);
     const isMuted = meta.isArchived;
+    const refundEligible = meta.isPending || isWithinRefundWindow(pass);
 
     return (
       <div key={pass.bookingId || pass.code} className={`overflow-visible ${isMuted ? 'opacity-80' : ''}`}>
@@ -206,7 +241,7 @@ export const MyPassesPage = ({
                 </span>
                 {!meta.isArchived && !meta.isPending && (
                   <span className="px-2.5 py-0.5 rounded-full bg-[#1A1816]/10 text-[#1A1816] text-[10px] font-bold">
-                    Free cancel up to 24h before
+                    {refundEligible ? 'Free cancel up to 24h before' : 'Refund window closed (<24h)'}
                   </span>
                 )}
               </div>
@@ -278,7 +313,8 @@ export const MyPassesPage = ({
           <div className="flex flex-wrap items-center gap-2.5">
             {pass.totalPaid !== undefined && (
               <span className="px-3.5 py-2 rounded-full bg-white/75 text-xs font-extrabold text-[#1A1816]">
-                {String(pass.bookingStatus).toUpperCase() === 'CANCELLED' && pass.paymentId
+                {String(pass.bookingStatus).toUpperCase() === 'CANCELLED' &&
+                (pass.refundStatus === 'REFUNDED' || pass.paymentId || Number(pass.totalPaid || 0) > 0)
                   ? `Refunded ₹${pass.totalPaid}`
                   : String(pass.bookingStatus).toUpperCase() === 'EXPIRED'
                   ? 'Seat Released'
@@ -288,11 +324,11 @@ export const MyPassesPage = ({
             {!meta.isArchived && (
               <button
                 type="button"
-                disabled={cancellingId === (pass.bookingId || pass.code)}
+                disabled={cancellingId === (pass.bookingId || pass.code) || !refundEligible}
                 onClick={() => setCancelTarget(pass)}
-                className="px-3.5 py-2 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-2 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {meta.isPending ? 'Cancel Hold' : 'Cancel & Refund'}
+                {meta.isPending ? 'Cancel Hold' : refundEligible ? 'Cancel & Refund' : 'Refund Closed'}
               </button>
             )}
             {!meta.isArchived && onOpenDigitalPass && (
