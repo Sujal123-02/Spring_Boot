@@ -61,7 +61,7 @@ public class UserController {
         userService.deleteById(userId);
     }
 
-    @PatchMapping("/{userId}/promote-organizer")
+    @RequestMapping(value = "/{userId}/promote-organizer", method = {RequestMethod.POST, RequestMethod.PATCH})
     public UserResponse promoteToOrganizer(@PathVariable UUID userId) {
         return userService.promoteToOrganizer(userId);
     }

@@ -1,7 +1,7 @@
 package com.jetbrains.experience.DTO.response;
 
 import com.jetbrains.experience.entity.ExperienceItineraryItem;
-import com.jetbrains.experience.enums.VibeTag;
+import com.jetbrains.experience.enums.ExperienceCategory;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,11 +21,13 @@ public class ExperienceResponse {
 
     private UUID organizerId;
 
-    private UUID categoryId;
+    private ExperienceCategory category;
+
+    private String customCategory;
+
+    private String categoryLabel;
 
     private UUID venueId;
-
-    private String categoryName;
 
     private String title;
 
@@ -33,7 +35,7 @@ public class ExperienceResponse {
 
     private String coverImage;
 
-    private Set<VibeTag> vibeTags;
+    private Set<String> vibeTags;
 
     private List<String> included;
 

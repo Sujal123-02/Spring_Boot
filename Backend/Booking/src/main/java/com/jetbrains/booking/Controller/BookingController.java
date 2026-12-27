@@ -43,6 +43,13 @@ public class BookingController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/session/{sessionId}")
+    public ResponseEntity<List<BookingResponse>> getBookingsBySessionId(@PathVariable UUID sessionId) {
+        log.info("Get bookings for session request: {}", sessionId);
+        List<BookingResponse> response = bookingService.getBookingsBySessionId(sessionId);
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping
     public ResponseEntity<List<BookingResponse>> getAllBookings() {
         log.info("Get all bookings request");

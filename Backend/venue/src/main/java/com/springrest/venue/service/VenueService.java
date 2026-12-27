@@ -12,7 +12,7 @@ public interface VenueService {
     public List<VenueResponse> findAll();
     public List<VenueResponse> findByOrganizerId(UUID organizerId);
     public VenueResponse update(UUID id, UpdateVenueRequest updateVenueRequest);
-    public VenueResponse reviewVenue(UUID venueId, ReviewVenueRequest reviewVenueRequest);
+    // public VenueResponse reviewVenue(UUID venueId, ReviewVenueRequest reviewVenueRequest);
     public VenueResponse changeVenueStatus(UUID id, RequestChangeVenueStatus requestChangeVenueStatus);
     public String delete(UUID venueId);
 }

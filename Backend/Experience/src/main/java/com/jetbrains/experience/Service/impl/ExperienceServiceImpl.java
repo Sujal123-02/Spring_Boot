@@ -3,14 +3,12 @@ package com.jetbrains.experience.Service.impl;
 import com.jetbrains.experience.DTO.request.CreateExperienceRequest;
 import com.jetbrains.experience.DTO.request.UpdateExperienceRequest;
 import com.jetbrains.experience.DTO.response.ExperienceResponse;
-import com.jetbrains.experience.Exception.CategoryNotFoundException;
 import com.jetbrains.experience.Exception.ExperienceNotFoundException;
 import com.jetbrains.experience.Mapper.ExperienceMapper;
-import com.jetbrains.experience.Repository.CategoryRepo;
 import com.jetbrains.experience.Repository.ExperienceRepo;
 import com.jetbrains.experience.Service.ExperienceService;
-import com.jetbrains.experience.entity.Category;
 import com.jetbrains.experience.entity.Experience;
+import com.jetbrains.experience.enums.ExperienceCategory;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,55 +31,56 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ExperienceServiceImpl implements ExperienceService {
 
-     private final ExperienceRepo experienceRepo;
-     private final CategoryRepo categoryRepo;
+    private final ExperienceRepo experienceRepo;
     private final ExperienceMapper experienceMapper;
     private final OrganizerClient organizerClient;
     private final VenueClient venueClient;
 
+    private String resolveCustomCategory(ExperienceCategory category, String customCategory) {
+        if (category == ExperienceCategory.OTHER) {
+            if (customCategory == null || customCategory.isBlank()) {
+                throw new IllegalArgumentException("Please enter a custom category label when selecting Other.");
+            }
+            return customCategory.trim();
+        }
+        return null;
+    }
 
     @Override
     public ExperienceResponse createExperience(CreateExperienceRequest request) {
 
-            log.info("CreatingExperience : {}",request.getTitle());
+        log.info("CreatingExperience : {}", request.getTitle());
 
-            Category category = categoryRepo.findById(request.getCategoryId()).orElseThrow(()->{
-                log.error("Category not found : {}",request.getCategoryId());
-
-                return new CategoryNotFoundException(request.getCategoryId());
-            });
+        String cleanCustomCategory = resolveCustomCategory(request.getCategory(), request.getCustomCategory());
 
         OrganizerDto organizer = organizerClient.getOrganizerById(request.getOrganizerId());
         VenueDto venue = venueClient.getVenueById(request.getVenueId());
 
-            Experience experience = Experience.builder()
-                    .organizerId(request.getOrganizerId())
-                    .category(category)
-                    .venueId(request.getVenueId())
-                    .title(request.getTitle())
-                    .description(request.getDescription())
-                    .coverImage(request.getCoverImage())
-                    .vibeTags(request.getVibeTags() != null ? new HashSet<>(request.getVibeTags()) : new HashSet<>())
-                    .included(request.getIncluded() != null ? new ArrayList<>(request.getIncluded()) : new ArrayList<>())
-                    .requirements(request.getRequirements() != null ? new ArrayList<>(request.getRequirements()) : new ArrayList<>())
-                    .galleryImages(request.getGalleryImages() != null ? new ArrayList<>(request.getGalleryImages()) : new ArrayList<>())
-                    .itinerary(request.getItinerary() != null ? new ArrayList<>(request.getItinerary()) : new ArrayList<>())
-                    .build();
-            Experience result = experienceRepo.save(experience);
+        Experience experience = Experience.builder()
+                .organizerId(request.getOrganizerId())
+                .category(request.getCategory())
+                .customCategory(cleanCustomCategory)
+                .venueId(request.getVenueId())
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .coverImage(request.getCoverImage())
+                .vibeTags(request.getVibeTags() != null ? new HashSet<>(request.getVibeTags()) : new HashSet<>())
+                .included(request.getIncluded() != null ? new ArrayList<>(request.getIncluded()) : new ArrayList<>())
+                .requirements(request.getRequirements() != null ? new ArrayList<>(request.getRequirements()) : new ArrayList<>())
+                .galleryImages(request.getGalleryImages() != null ? new ArrayList<>(request.getGalleryImages()) : new ArrayList<>())
+                .itinerary(request.getItinerary() != null ? new ArrayList<>(request.getItinerary()) : new ArrayList<>())
+                .build();
+        Experience result = experienceRepo.save(experience);
 
-
-            return experienceMapper.toResponse(result);
-
-
-
+        return experienceMapper.toResponse(result);
 
     }
 
     @Override
     @Transactional(readOnly = true)
     public ExperienceResponse getExperienceById(UUID id) {
-        log.info("Getting Experience : {}",id);
-        Experience experience = experienceRepo.findById(id).orElseThrow(()->new ExperienceNotFoundException(id));
+        log.info("Getting Experience : {}", id);
+        Experience experience = experienceRepo.findById(id).orElseThrow(() -> new ExperienceNotFoundException(id));
         return experienceMapper.toResponse(experience);
     }
 
@@ -96,11 +95,21 @@ public class ExperienceServiceImpl implements ExperienceService {
     @Override
     public ExperienceResponse updateExperience(UUID id, UpdateExperienceRequest updatedExperience) {
 
-        log.info("Updating Experience : {}",id);
+        log.info("Updating Experience : {}", id);
 
-        Experience experience = experienceRepo.findById(id).orElseThrow(()->new ExperienceNotFoundException(id));
+        Experience experience = experienceRepo.findById(id).orElseThrow(() -> new ExperienceNotFoundException(id));
         if (updatedExperience.getVenueId() != null) {
             experience.setVenueId(updatedExperience.getVenueId());
+        }
+        if (updatedExperience.getCategory() != null) {
+            experience.setCategory(updatedExperience.getCategory());
+            experience.setCustomCategory(
+                    resolveCustomCategory(updatedExperience.getCategory(), updatedExperience.getCustomCategory())
+            );
+        } else if (experience.getCategory() == ExperienceCategory.OTHER && updatedExperience.getCustomCategory() != null) {
+            experience.setCustomCategory(
+                    resolveCustomCategory(ExperienceCategory.OTHER, updatedExperience.getCustomCategory())
+            );
         }
         experience.setTitle(updatedExperience.getTitle());
         experience.setDescription(updatedExperience.getDescription());
@@ -124,16 +133,13 @@ public class ExperienceServiceImpl implements ExperienceService {
 
         return experienceMapper.toResponse(result);
 
-
     }
 
     @Override
     public void deleteExperience(UUID id) {
-        log.info("Deleting Experience : {}",id);
-        Experience experience = experienceRepo.findById(id).orElseThrow(()->new ExperienceNotFoundException(id));
+        log.info("Deleting Experience : {}", id);
+        Experience experience = experienceRepo.findById(id).orElseThrow(() -> new ExperienceNotFoundException(id));
         experienceRepo.delete(experience);
-
-
 
     }
 }

@@ -298,6 +298,29 @@ export const venueApi = {
     }),
 };
 
+export const venueImageApi = {
+  getByVenueId: (venueId, token) =>
+    api.get(API_URLS.venue, `/venue-image/venue/${venueId}`, {
+      token,
+      fallbackError: 'Failed to load venue photos.',
+    }),
+  create: (payload, token) =>
+    api.post(API_URLS.venue, '/venue-image', payload, {
+      token,
+      fallbackError: 'Failed to save venue photo.',
+    }),
+  makePrimary: (imageId, token) =>
+    api.patch(API_URLS.venue, `/venue-image/${imageId}/primary`, undefined, {
+      token,
+      fallbackError: 'Failed to update primary venue photo.',
+    }),
+  delete: (imageId, token) =>
+    api.delete(API_URLS.venue, `/venue-image/${imageId}`, {
+      token,
+      fallbackError: 'Failed to remove venue photo.',
+    }),
+};
+
 export const experienceApi = {
   getAll: () => api.get(API_URLS.experience, '/api/experiences'),
   getById: (experienceId) => api.get(API_URLS.experience, `/api/experiences/${experienceId}`),
@@ -305,15 +328,6 @@ export const experienceApi = {
   update: (experienceId, payload) =>
     api.put(API_URLS.experience, `/api/experiences/${experienceId}`, payload),
   delete: (experienceId) => api.delete(API_URLS.experience, `/api/experiences/${experienceId}`),
-};
-
-export const categoryApi = {
-  getAll: () => api.get(API_URLS.experience, '/api/categories'),
-  getById: (categoryId) => api.get(API_URLS.experience, `/api/categories/${categoryId}`),
-  create: (payload) => api.post(API_URLS.experience, '/api/categories', payload),
-  update: (categoryId, payload) =>
-    api.put(API_URLS.experience, `/api/categories/${categoryId}`, payload),
-  delete: (categoryId) => api.delete(API_URLS.experience, `/api/categories/${categoryId}`),
 };
 
 export const sessionApi = {
@@ -331,6 +345,8 @@ export const bookingApi = {
   getAll: () => api.get(API_URLS.booking, '/api/bookings'),
   getById: (bookingId) => api.get(API_URLS.booking, `/api/bookings/${bookingId}`),
   getByUserId: (userId) => api.get(API_URLS.booking, `/api/bookings/user/${userId}`),
+  getBySessionId: (sessionId) =>
+    api.get(API_URLS.booking, `/api/bookings/session/${sessionId}`),
   create: (payload) => api.post(API_URLS.booking, '/api/bookings', payload),
   update: (bookingId, payload) =>
     api.put(API_URLS.booking, `/api/bookings/${bookingId}`, payload),
@@ -342,6 +358,13 @@ export const checkInApi = {
   getByBookingId: (bookingId) =>
     api.get(API_URLS.booking, `/api/check-ins/booking/${bookingId}`),
   markCheckIn: (payload) => api.post(API_URLS.booking, '/api/check-ins', payload),
+  scan: (payload) => api.post(API_URLS.booking, '/api/check-ins/scan', payload),
+  createShareLink: (payload) =>
+    api.post(API_URLS.booking, '/api/check-ins/share', payload),
+  verifyShareLink: (shareToken, pin) =>
+    api.post(API_URLS.booking, `/api/check-ins/share/${shareToken}/verify`, { pin }),
+  scanWithShareLink: (shareToken, payload) =>
+    api.post(API_URLS.booking, `/api/check-ins/share/${shareToken}/scan`, payload),
 };
 
 export const ticketApi = {

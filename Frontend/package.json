@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "framer-motion": "^14.14.0",
+    "html5-qrcode": "^2.3.9",
     "lucide-react": "^0.460.0",
     "mapbox-gl": "^3.37.1",
     "matter-js": "^0.20.0",

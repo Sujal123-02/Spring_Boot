@@ -26,6 +26,7 @@ const normalizeUser = (rawUser) => {
     avatarUrl: rawUser.avatarUrl || '',
     bio: rawUser.bio || '',
     homeHub: rawUser.homeHub || '',
+    age: rawUser.age !== null && rawUser.age !== undefined && rawUser.age !== '' ? Number(rawUser.age) : '',
     interests: Array.isArray(rawUser.interests) ? rawUser.interests : [],
     createdAt: rawUser.createdAt || null,
     isVerified: Boolean(rawUser.isVerified),
@@ -224,6 +225,7 @@ export const AuthProvider = ({ children }) => {
         phone: backendUser.mobileNumber || backendUser.phone || '',
         bio: backendUser.bio || '',
         homeHub: backendUser.homeHub || '',
+        age: backendUser.age ?? '',
         avatarUrl: backendUser.avatarUrl || '',
         role: backendUser.role || role,
         createdAt: backendUser.createdAt || new Date().toISOString(),
@@ -256,41 +258,64 @@ export const AuthProvider = ({ children }) => {
     return localUser;
   };
 
-  const authenticateWithGoogle = async ({ role }) => {
+  const authenticateWithGoogle = async () => {
     const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    if (identityApiBase && googleClientId && window.google?.accounts?.id) {
-      return new Promise((resolve, reject) => {
-        window.google.accounts.id.initialize({
-          client_id: googleClientId,
-          callback: async (credentialResponse) => {
-            try {
-              const data = await authApi.googleOAuth({
-                idToken: credentialResponse.credential,
-                role
-              });
-              const backendUser = data.user || data;
-              const fullName = [backendUser.firstName, backendUser.lastName].filter(Boolean).join(' ').trim();
-              const resolvedUser = normalizeUser({
-                id: backendUser.userId || backendUser.id,
-                name: fullName || backendUser.name || 'Weekend Member',
-                email: backendUser.email ?? '',
-                phone: backendUser.mobileNumber || backendUser.phone || '',
-                role: backendUser.role || role,
-                token: data.accessToken || data.token || null
-              });
-              setUser(resolvedUser);
-              setAuthNotice('');
-              resolve(resolvedUser);
-            } catch (err) {
-              reject(err);
-            }
-          }
-        });
-        window.google.accounts.id.prompt();
-      });
+    if (!identityApiBase || !googleClientId) {
+      throw new Error('Google OAuth is not configured yet.');
+    }
+    if (!window.google?.accounts?.oauth2?.initTokenClient) {
+      throw new Error('Google Sign-In is still loading. Please try again in a second.');
     }
 
-    throw new Error('Google OAuth will trigger once Google Client ID and backend OAuth are configured.');
+    return new Promise((resolve, reject) => {
+      const client = window.google.accounts.oauth2.initTokenClient({
+        client_id: googleClientId,
+        scope: 'openid email profile',
+        callback: async (tokenResponse) => {
+          if (tokenResponse?.error || !tokenResponse?.access_token) {
+            reject(new Error(tokenResponse?.error_description || 'Google sign-in was cancelled.'));
+            return;
+          }
+          try {
+            const data = await authApi.googleOAuth({
+              accessToken: tokenResponse.access_token
+            });
+            const backendUser = data.user || data;
+            const fullName = [backendUser.firstName, backendUser.lastName]
+              .filter(Boolean)
+              .join(' ')
+              .trim();
+            const resolvedUser = normalizeUser({
+              id: backendUser.userId || backendUser.id,
+              name: fullName || backendUser.name || 'Weekend Member',
+              email: backendUser.email ?? '',
+              phone: backendUser.mobileNumber || backendUser.phone || '',
+              bio: backendUser.bio || '',
+              homeHub: backendUser.homeHub || '',
+              age: backendUser.age ?? '',
+              avatarUrl: backendUser.avatarUrl || '',
+              role: backendUser.role || 'USER',
+              createdAt: backendUser.createdAt || new Date().toISOString(),
+              token: data.accessToken || data.token || null
+            });
+            setUser(resolvedUser);
+            setAuthNotice('');
+            resolve(resolvedUser);
+          } catch (err) {
+            reject(err);
+          }
+        },
+        error_callback: (err) => {
+          const msg =
+            err?.type === 'popup_closed'
+              ? 'Google sign-in popup was closed.'
+              : 'Could not open Google sign-in popup. Please allow popups and try again.';
+          reject(new Error(msg));
+        }
+      });
+
+      client.requestAccessToken({ prompt: 'select_account' });
+    });
   };
 
   const loginAsDemo = (role) => {
@@ -342,7 +367,7 @@ export const AuthProvider = ({ children }) => {
     setAuthNotice('');
   };
 
-  const updateProfile = async ({ firstName, lastName, email, mobileNumber, bio, homeHub, avatarUrl }) => {
+  const updateProfile = async ({ firstName, lastName, email, mobileNumber, bio, homeHub, age, avatarUrl }) => {
     if (!user) throw new Error('Please sign in first.');
     const trimmedFirst = String(firstName || '').trim();
     const trimmedLast = String(lastName || '').trim();
@@ -350,6 +375,13 @@ export const AuthProvider = ({ children }) => {
     const nextMobile = mobileNumber !== undefined ? (mobileNumber ? String(mobileNumber).trim() : null) : (user.phone || null);
     const nextBio = bio !== undefined ? String(bio).trim() : user.bio;
     const nextHomeHub = homeHub !== undefined ? String(homeHub).trim() : user.homeHub;
+    const parsedAge =
+      age === undefined
+        ? (user.age !== '' && user.age !== null && user.age !== undefined ? Number(user.age) : null)
+        : age === '' || age === null
+          ? null
+          : Number(age);
+    const nextAge = Number.isInteger(parsedAge) && parsedAge >= 1 && parsedAge <= 120 ? parsedAge : null;
     const nextAvatarUrl = avatarUrl !== undefined ? String(avatarUrl).trim() : user.avatarUrl;
 
     if (identityApiBase && user.token && isUuid(user.id)) {
@@ -361,6 +393,7 @@ export const AuthProvider = ({ children }) => {
         bio: nextBio
       };
       if (nextHomeHub) payload.homeHub = nextHomeHub;
+      if (nextAge !== null) payload.age = nextAge;
       if (nextAvatarUrl && !nextAvatarUrl.startsWith('data:')) payload.avatarUrl = nextAvatarUrl;
 
       const data = await userApi.update(user.id, payload, user.token);
@@ -375,6 +408,7 @@ export const AuthProvider = ({ children }) => {
         phone: data?.mobileNumber ?? nextMobile ?? '',
         bio: data?.bio ?? nextBio ?? '',
         homeHub: data?.homeHub ?? nextHomeHub ?? '',
+        age: data?.age ?? nextAge ?? '',
         avatarUrl: data?.avatarUrl ?? nextAvatarUrl ?? ''
       });
       setUser(updated);
@@ -389,6 +423,7 @@ export const AuthProvider = ({ children }) => {
       phone: nextMobile ?? '',
       bio: nextBio ?? '',
       homeHub: nextHomeHub ?? '',
+      age: nextAge ?? '',
       avatarUrl: nextAvatarUrl ?? ''
     });
     setUser(updated);

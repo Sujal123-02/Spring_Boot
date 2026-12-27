@@ -8,28 +8,28 @@ export const CATEGORIES = [
   },
   {
     id: 'boardgames',
-    name: 'Board Games & Socials',
+    name: 'Board Games & Tabletop',
     photo: 'https://images.unsplash.com/photo-1585038021831-8afd9f9ab27f?auto=format&fit=crop&w=900&q=80',
     conversionScore: '96% Repeat',
     conversionRank: 1
   },
   {
     id: 'sports',
-    name: 'Pickleball & Sports',
+    name: 'Sports & Turf',
     photo: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=900&q=80',
     conversionScore: '92% Demand',
     conversionRank: 2
   },
   {
     id: 'coffee',
-    name: 'Coffee & Walks',
+    name: 'Coffee Labs & Cafe Socials',
     photo: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
     conversionScore: '89% Weekend',
     conversionRank: 3
   },
   {
     id: 'crafts',
-    name: 'Pottery & Crafts',
+    name: 'Pottery, Art & DIY Crafts',
     photo: 'https://images.unsplash.com/photo-1493106641515-6b5631de4bb9?auto=format&fit=crop&w=900&q=80',
     conversionScore: '87% Creative',
     conversionRank: 4
@@ -43,24 +43,73 @@ export const CATEGORIES = [
   },
   {
     id: 'food',
-    name: 'Tasting & Bakes',
+    name: 'Food Walks, Tastings & Baking',
     photo: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80',
     conversionScore: '82% Heritage',
     conversionRank: 6
   },
   {
     id: 'photography',
-    name: 'Photo Walks',
+    name: 'Photo & Heritage Walks',
     photo: 'https://images.unsplash.com/photo-1764820062431-4c9221ea8c4e?auto=format&fit=crop&w=900&q=80',
     conversionScore: '78% Hobby',
     conversionRank: 7
   },
   {
     id: 'wellness',
-    name: 'Yoga & Breathwork',
+    name: 'Yoga, Breathwork & Mindfulness',
     photo: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=900&q=80',
     conversionScore: '76% Wellness',
     conversionRank: 8
+  },
+  {
+    id: 'fitness',
+    name: 'Fitness & Run Clubs',
+    photo: null,
+    conversionScore: 'Active',
+    conversionRank: 9
+  },
+  {
+    id: 'music',
+    name: 'Music Jams, Open Mics & Comedy',
+    photo: null,
+    conversionScore: 'Evening',
+    conversionRank: 10
+  },
+  {
+    id: 'books',
+    name: 'Book Clubs, Writing & Cinema',
+    photo: null,
+    conversionScore: 'Thoughtful',
+    conversionRank: 11
+  },
+  {
+    id: 'nature',
+    name: 'Birding, Nature & Stargazing',
+    photo: null,
+    conversionScore: 'Outdoors',
+    conversionRank: 12
+  },
+  {
+    id: 'tech',
+    name: 'Tech, Design & Co-Building',
+    photo: null,
+    conversionScore: 'Builders',
+    conversionRank: 13
+  },
+  {
+    id: 'community',
+    name: 'Volunteering & Community Impact',
+    photo: null,
+    conversionScore: 'Impact',
+    conversionRank: 14
+  },
+  {
+    id: 'other',
+    name: 'Other',
+    photo: null,
+    conversionScore: 'Unique Niche',
+    conversionRank: 15
   }
 ];
 

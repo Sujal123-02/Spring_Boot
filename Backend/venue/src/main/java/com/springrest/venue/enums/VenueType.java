@@ -1,18 +1,28 @@
 package com.springrest.venue.enums;
 
 public enum VenueType {
-    CAFE,
-    RESTAURANT,
-    WORKSHOP_STUDIO,      // Pottery, tufting, painting, baking studios
-    WELLNESS_STUDIO,      // Yoga, sound bath, dance studios
-    SPORTS_FACILITY,      // Turfs, bouldering gyms, pickleball/badminton courts
-    OUTDOOR_LOCATION,     // Trails, parks, lake banks, heritage walk meeting points
-    ROOFTOP_OR_TERRACE,   // Open-air terraces & rooftops
-    FARM_OR_RETREAT,      // Farms, vineyards, nature retreats
-    CULTURAL_SPACE,       // Galleries, bookstores, heritage spaces
-    CO_WORKING_SPACE,     // Mixers, founder/creator meetups
-    EVENT_SPACE,          // Pop-up venues, community halls
-    AUDITORIUM,           // Talks, stand-up, screenings
-    HOME_STUDIO,          // Private residence / home-hosted cohorts
-    OTHER
+    CAFE("Cafe / Coffee Space"),
+    SPORTS_FACILITY("Sports & Fitness Facility"),
+    AUDITORIUM("Auditorium"),
+    EVENT_SPACE("Event Space / Hall"),
+    WORKSHOP_STUDIO("Workshop / Craft Studio"),
+    WELLNESS_STUDIO("Wellness / Yoga Studio"),
+    HOME_STUDIO("Home Studio / Private Space"),
+    ROOFTOP_OR_TERRACE("Rooftop / Terrace"),
+    FARM_OR_RETREAT("Farm / Nature Retreat"),
+    CULTURAL_SPACE("Gallery / Bookstore / Cultural Space"),
+    RESTAURANT("Restaurant / Kitchen"),
+    OUTDOOR_LOCATION("Outdoor Location / Trailhead"),
+    CO_WORKING_SPACE("Co-working Space"),
+    OTHER("Other");
+
+    private final String label;
+
+    VenueType(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
 }

@@ -9,6 +9,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -21,17 +22,18 @@ public class VenueResponse {
     private String description;
     private VenueType venueType;
     private String contactNumber;
-    private String email;
+    // private String email;
     private String address;
     private String city;
-    private String state;
-    private String pincode;
+    // private String state;
+    // private String pincode;
     private BigDecimal latitude;
     private BigDecimal longitude;
     private Integer totalCapacity;
-    private VerificationStatus verificationStatus;
-    private String rejectedReason;
+    // private VerificationStatus verificationStatus;
+    // private String rejectedReason;
     private VenueStatus venueStatus;
+    private List<String> amenities;
     private Instant createdAt;
     private Instant updatedAt;
 }

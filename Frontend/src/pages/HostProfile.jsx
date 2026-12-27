@@ -35,9 +35,10 @@ import {
   Power
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { organizerApi, authApi, venueApi } from '../server';
+import { organizerApi, authApi, venueApi, venueImageApi } from '../server';
 import { isUuid } from '../lib/backendSync';
 import { InputOTP } from '../components/watermelon/InputOTP';
+import { MapPinPickerModal } from '../components/MapPinPickerModal';
 
 const ORGANIZER_NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9\s&'.,-]{1,119}$/;
 const HOLDER_NAME_REGEX = /^[A-Za-z][A-Za-z\s.'-]{1,99}$/;
@@ -48,12 +49,68 @@ const IG_REGEX = /^@?[A-Za-z0-9._]{1,30}$/;
 const URL_REGEX = /^https?:\/\/.+\..+/i;
 const EMAIL_REGEX = /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const MOBILE_REGEX = /^(?!(\d)\1{9})[6-9]\d{9}$/;
-const PINCODE_REGEX = /^\d{6}$/;
+const ADDRESS_REGEX = /^[A-Za-z0-9\s,.\-/#()'&:]{5,255}$/;
+const ADDRESS_CHAR_REGEX = /^[A-Za-z0-9\s,.\-/#()'&:]*$/;
+
+const validateVenueInput = (field, rawValue, { onBlur = false } = {}) => {
+  const val = String(rawValue ?? '');
+  const trimmed = val.trim();
+
+  if (field === 'venueName') {
+    if (!trimmed) return onBlur ? 'Venue name is required.' : '';
+    if (trimmed.length < 2) return 'Venue name must be at least 2 characters.';
+    if (trimmed.length > 150) return 'Venue name cannot exceed 150 characters.';
+    return '';
+  }
+
+  if (field === 'totalCapacity') {
+    if (/\D/.test(val)) return 'Numbers only — enter a capacity of at least 1.';
+    if (!val) return onBlur ? 'Total capacity is required.' : '';
+    const num = parseInt(val, 10);
+    if (Number.isNaN(num) || num < 1) return 'Total capacity must be at least 1.';
+    if (num > 5000) return 'Total capacity cannot exceed 5000.';
+    return '';
+  }
+
+  if (field === 'contactNumber') {
+    if (/\D/.test(val)) return 'Digits only — enter a 10-digit mobile number.';
+    if (!val) return '';
+    if (!/^[6-9]/.test(val)) return 'Mobile number must start with 6, 7, 8, or 9.';
+    if (val.length === 10 && !MOBILE_REGEX.test(val)) {
+      return 'Enter a valid 10-digit mobile number (digits cannot all be the same).';
+    }
+    if (onBlur && val.length < 10) return 'Enter all 10 digits or leave blank.';
+    return '';
+  }
+
+  if (field === 'address') {
+    if (!ADDRESS_CHAR_REGEX.test(val)) {
+      return 'Only letters, numbers, spaces, and , . - / # ( ) \' & : are allowed.';
+    }
+    if (!trimmed) return onBlur ? 'Address is required.' : '';
+    if (trimmed.length > 255) return 'Address cannot exceed 255 characters.';
+    if (onBlur && trimmed.length < 5) return 'Address must be at least 5 characters.';
+    return '';
+  }
+
+  return '';
+};
+
+const countWords = (text = '') => {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+};
 
 const VENUE_TYPE_OPTIONS = [
   { value: 'WORKSHOP_STUDIO', label: 'Workshop / Craft Studio' },
+  { value: 'WELLNESS_STUDIO', label: 'Wellness / Yoga Studio' },
+  { value: 'HOME_STUDIO', label: 'Home Studio / Private Space' },
   { value: 'CAFE', label: 'Cafe / Coffee Space' },
+  { value: 'ROOFTOP_OR_TERRACE', label: 'Rooftop / Terrace' },
   { value: 'OUTDOOR_LOCATION', label: 'Outdoor Location / Trailhead' },
+  { value: 'FARM_OR_RETREAT', label: 'Farm / Nature Retreat' },
+  { value: 'CULTURAL_SPACE', label: 'Gallery / Bookstore / Cultural Space' },
   { value: 'SPORTS_FACILITY', label: 'Sports & Fitness Facility' },
   { value: 'EVENT_SPACE', label: 'Event Space / Hall' },
   { value: 'CO_WORKING_SPACE', label: 'Co-working Space' },
@@ -193,6 +250,7 @@ export const HostProfile = ({
   experiences = [],
   initialTab = 'studio',
   onOpenStudio,
+  onOpenExperiences,
   onCreateExperience,
   onSelectExperience,
   onSwitchToGuest,
@@ -214,6 +272,12 @@ export const HostProfile = ({
     ['studio', 'venues', 'payouts', 'security'].includes(initialTab) ? initialTab : 'studio'
   );
 
+  useEffect(() => {
+    if (initialTab && ['studio', 'venues', 'payouts', 'security'].includes(initialTab)) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
+
   // Organizer Data
   const [loading, setLoading] = useState(true);
   const [host, setHost] = useState(null);
@@ -223,7 +287,6 @@ export const HostProfile = ({
 
   // Venues Data & Modal State
   const [venues, setVenues] = useState([]);
-  const [venueAmenitiesById, setVenueAmenitiesById] = useState({});
   const [venueImagesById, setVenueImagesById] = useState({});
   const [showVenueModal, setShowVenueModal] = useState(false);
   const [editingVenue, setEditingVenue] = useState(null);
@@ -232,11 +295,8 @@ export const HostProfile = ({
     venueType: 'WORKSHOP_STUDIO',
     description: '',
     contactNumber: '',
-    email: '',
     address: '',
     city: 'Pune',
-    state: 'Maharashtra',
-    pincode: '',
     latitude: '',
     longitude: '',
     totalCapacity: '',
@@ -244,9 +304,9 @@ export const HostProfile = ({
     images: []
   });
   const [customAmenityInput, setCustomAmenityInput] = useState('');
-  const [venueImageMockChecked, setVenueImageMockChecked] = useState(false);
   const [venueErrors, setVenueErrors] = useState({});
   const [savingVenue, setSavingVenue] = useState(false);
+  const [showVenueMapPicker, setShowVenueMapPicker] = useState(false);
   const [venueDeleteTarget, setVenueDeleteTarget] = useState(null);
   const [deletingVenue, setDeletingVenue] = useState(false);
 
@@ -358,9 +418,20 @@ export const HostProfile = ({
           venueApi.getByOrganizerId(hostData.organizerId, user?.token).catch(() => [])
         ]);
         const bankList = Array.isArray(banks) ? banks : [];
+        const venueList = Array.isArray(hostVenues) ? hostVenues : [];
         setBankAccounts(bankList);
         setDocuments(Array.isArray(docs) ? docs : []);
-        setVenues(Array.isArray(hostVenues) ? hostVenues : []);
+        setVenues(venueList);
+
+        if (venueList.length > 0) {
+          const imgEntries = await Promise.all(
+            venueList.map(async (v) => {
+              const imgs = await venueImageApi.getByVenueId(v.venueId, user?.token).catch(() => []);
+              return [v.venueId, Array.isArray(imgs) ? imgs : []];
+            })
+          );
+          setVenueImagesById(Object.fromEntries(imgEntries));
+        }
 
         // Resolve bank names from IFSC safely
         bankList.forEach((b) => {
@@ -815,12 +886,9 @@ export const HostProfile = ({
       venueName: '',
       venueType: 'WORKSHOP_STUDIO',
       description: '',
-      contactNumber: String(user?.phone || '').replace(/^\+?91\s*/, '').replace(/\D/g, ''),
-      email: user?.email || '',
+      contactNumber: '',
       address: '',
       city: host?.city || 'Pune',
-      state: 'Maharashtra',
-      pincode: '',
       latitude: '',
       longitude: '',
       totalCapacity: '',
@@ -828,7 +896,6 @@ export const HostProfile = ({
       images: []
     });
     setCustomAmenityInput('');
-    setVenueImageMockChecked(false);
     setVenueErrors({});
     setShowVenueModal(true);
   };
@@ -841,54 +908,69 @@ export const HostProfile = ({
       venueType: venue.venueType || 'WORKSHOP_STUDIO',
       description: venue.description || '',
       contactNumber: String(venue.contactNumber || '').replace(/^\+?91\s*/, '').replace(/\D/g, ''),
-      email: venue.email || '',
       address: venue.address || '',
       city: venue.city || 'Pune',
-      state: venue.state || 'Maharashtra',
-      pincode: venue.pincode || '',
       latitude: venue.latitude != null ? String(venue.latitude) : '',
       longitude: venue.longitude != null ? String(venue.longitude) : '',
       totalCapacity: venue.totalCapacity != null ? String(venue.totalCapacity) : '',
-      amenities: venueAmenitiesById[venue.venueId] || [],
+      amenities: Array.isArray(venue.amenities) ? venue.amenities : [],
       images: existingImages
     });
     setCustomAmenityInput('');
-    setVenueImageMockChecked(existingImages.length > 0);
     setVenueErrors({});
     setShowVenueModal(true);
+  };
+
+  const updateVenueField = (field, rawValue, sanitizeDigits = false) => {
+    const err = validateVenueInput(field, rawValue, { onBlur: false });
+    const nextVal = sanitizeDigits ? String(rawValue).replace(/\D/g, '') : rawValue;
+    setVenueForm((p) => ({ ...p, [field]: nextVal }));
+    setVenueErrors((prev) => {
+      const next = { ...prev };
+      if (err) next[field] = err;
+      else delete next[field];
+      return next;
+    });
+  };
+
+  const blurVenueField = (field, rawValue) => {
+    const err = validateVenueInput(field, rawValue, { onBlur: true });
+    setVenueErrors((prev) => {
+      const next = { ...prev };
+      if (err) next[field] = err;
+      else delete next[field];
+      return next;
+    });
   };
 
   const handleSaveVenue = async (e) => {
     e.preventDefault();
     const nextErr = {};
     const cleanPhone = venueForm.contactNumber.replace(/\D/g, '');
-    const cleanEmail = venueForm.email.trim().toLowerCase();
-    const cleanPincode = venueForm.pincode.trim();
+    const cleanAddress = venueForm.address.trim();
     const capNum = parseInt(venueForm.totalCapacity, 10);
 
-    if (venueForm.venueName.trim().length < 2) {
-      nextErr.venueName = 'Enter a valid venue name (at least 2 characters).';
+    if (venueForm.venueName.trim().length < 2 || venueForm.venueName.trim().length > 150) {
+      nextErr.venueName = 'Enter a venue name between 2 and 150 characters.';
     }
-    if (!MOBILE_REGEX.test(cleanPhone)) {
-      nextErr.contactNumber = 'Enter a valid 10-digit Indian mobile number.';
+    if (cleanPhone && !MOBILE_REGEX.test(cleanPhone)) {
+      nextErr.contactNumber = 'Enter a valid 10-digit Indian mobile number or leave blank.';
     }
-    if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
-      nextErr.email = 'Enter a valid email address or leave it blank.';
-    }
-    if (venueForm.address.trim().length < 5) {
-      nextErr.address = 'Enter the full street / landmark address.';
+    if (cleanAddress.length < 5 || cleanAddress.length > 255) {
+      nextErr.address = 'Address must be between 5 and 255 characters.';
+    } else if (!ADDRESS_REGEX.test(cleanAddress)) {
+      nextErr.address = 'Address can only contain letters, numbers, spaces, and , . - / # ( ) \' & :';
     }
     if (!venueForm.city.trim()) {
       nextErr.city = 'City is required.';
     }
-    if (!venueForm.state.trim()) {
-      nextErr.state = 'State is required.';
+    if (!venueForm.totalCapacity || Number.isNaN(capNum) || capNum < 1) {
+      nextErr.totalCapacity = 'Total capacity must be a number of at least 1.';
+    } else if (capNum > 5000) {
+      nextErr.totalCapacity = 'Total capacity cannot exceed 5000.';
     }
-    if (!PINCODE_REGEX.test(cleanPincode)) {
-      nextErr.pincode = 'Enter a valid 6-digit pincode.';
-    }
-    if (!capNum || capNum < 1 || capNum > 5000) {
-      nextErr.totalCapacity = 'Enter a valid capacity between 1 and 5000.';
+    if (!venueForm.images || venueForm.images.length === 0) {
+      nextErr.images = 'Please add at least one venue photo.';
     }
 
     setVenueErrors(nextErr);
@@ -904,15 +986,13 @@ export const HostProfile = ({
         venueName: venueForm.venueName.trim(),
         venueType: venueForm.venueType,
         description: venueForm.description.trim() || null,
-        contactNumber: `+91 ${cleanPhone}`,
-        email: cleanEmail || null,
+        contactNumber: cleanPhone ? `+91 ${cleanPhone}` : null,
         address: venueForm.address.trim(),
         city: venueForm.city.trim(),
-        state: venueForm.state.trim(),
-        pincode: cleanPincode,
         latitude: Number.isFinite(latNum) ? latNum : null,
         longitude: Number.isFinite(lngNum) ? lngNum : null,
-        totalCapacity: capNum
+        totalCapacity: capNum,
+        amenities: venueForm.amenities
       };
 
       const saved = editingVenue
@@ -921,18 +1001,38 @@ export const HostProfile = ({
 
       const savedId = saved?.venueId || editingVenue?.venueId;
       if (savedId) {
-        setVenueAmenitiesById((prev) => ({
-          ...prev,
-          [savedId]: venueForm.amenities
-        }));
-        setVenueImagesById((prev) => ({
-          ...prev,
-          [savedId]: venueForm.images
-        }));
+        const existingImages = venueImagesById[savedId] || [];
+        const desiredImages = venueForm.images || [];
+
+        const toAddImages = desiredImages.filter((img) => !img.imageId);
+        const toDeleteImages = existingImages.filter(
+          (img) => img?.imageId && !desiredImages.some((d) => d.imageId === img.imageId)
+        );
+        const toMakePrimary = desiredImages.find(
+          (img) =>
+            img?.imageId &&
+            img.primary &&
+            !existingImages.find((eImg) => eImg.imageId === img.imageId)?.primary
+        );
+
+        await Promise.all([
+          ...toAddImages.map((img) =>
+            venueImageApi.create(
+              {
+                venueId: savedId,
+                storageKey: img.storageKey,
+                primary: Boolean(img.primary)
+              },
+              user?.token
+            )
+          ),
+          ...toDeleteImages.map((img) => venueImageApi.delete(img.imageId, user?.token)),
+          ...(toMakePrimary ? [venueImageApi.makePrimary(toMakePrimary.imageId, user?.token)] : [])
+        ]);
       }
 
       setShowVenueModal(false);
-      showToast?.(editingVenue ? 'Venue updated.' : 'Venue added and submitted for verification.');
+      showToast?.(editingVenue ? 'Venue updated.' : 'Venue saved and ready for your experiences.');
       loadHostData();
     } catch (err) {
       setVenueErrors({ form: err?.message || 'Could not save venue.' });
@@ -942,13 +1042,13 @@ export const HostProfile = ({
   };
 
   const handleToggleVenueStatus = async (venue) => {
-    const nextStatus = venue.venueStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    const nextStatus = venue.venueStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
     try {
       const updated = await venueApi.changeStatus(venue.venueId, nextStatus, user?.token);
       setVenues((prev) =>
         prev.map((v) => (v.venueId === venue.venueId ? { ...v, ...updated, venueStatus: nextStatus } : v))
       );
-      showToast?.(`Venue marked ${nextStatus === 'ACTIVE' ? 'Active' : 'Inactive'}.`);
+      showToast?.(`Venue ${nextStatus === 'ACTIVE' ? 'activated' : 'paused'}.`);
     } catch (err) {
       showToast?.(err?.message || 'Could not update venue status.');
     }
@@ -1019,7 +1119,13 @@ export const HostProfile = ({
     );
   }
 
-  const hostExperiences = experiences.slice(0, 4);
+  const hostExperiences = isUuid(user?.id)
+    ? (host?.organizerId
+        ? experiences.filter(
+            (exp) => exp.organizerId === host.organizerId || exp.host?.id === host.organizerId
+          )
+        : [])
+    : experiences.slice(0, 4);
   const { tags: studioTags, bio: cleanStudioBio } = parseDescriptionAndTags(host.description);
 
   const submittedCoreDocs = ['IDENTITY_PROOF', 'ADDRESS_PROOF'].filter((t) =>
@@ -1108,7 +1214,7 @@ export const HostProfile = ({
             }`}
         >
           <Building2 className="w-4 h-4" />
-          <span>Studio &amp; Listings</span>
+          <span>Studio Profile</span>
         </button>
 
         <button
@@ -1196,114 +1302,48 @@ export const HostProfile = ({
               </div>
             )}
 
-            <section className="space-y-3">
+            <section className="bg-white border border-[#1A1816]/8 rounded-[28px] p-6 sm:p-7 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-lg font-extrabold text-[#1A1816] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#00A8C6]" />
-                  <span>Your Weekend Experiences</span>
-                </h2>
-                {hostExperiences.length > 0 ? (
-                  <span className="text-xs font-bold text-[#5C564E]">
-                    {hostExperiences.length} Active Listings
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={onCreateExperience}
-                    className="text-xs font-bold text-[#00A8C6] hover:underline cursor-pointer"
-                  >
-                    + Create Experience →
-                  </button>
-                )}
+                <div>
+                  <h2 className="font-display text-lg font-extrabold text-[#1A1816] flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#00A8C6]" />
+                    <span>Experiences &amp; Weekend Sessions</span>
+                  </h2>
+                  <p className="text-xs text-[#5C564E] mt-0.5">
+                    Your experience catalog and weekend schedules now live in their own dedicated Host workspaces.
+                  </p>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-[#F7E7C8] text-[11px] font-bold text-[#1A1816]">
+                  {hostExperiences.length} Experiences
+                </span>
               </div>
 
-              {hostExperiences.length > 0 ? (
-                <div className="space-y-3">
-                  {hostExperiences.map((exp) => {
-                    const nextSession =
-                      exp.sessions?.find((s) => s.status === 'OPEN') || exp.sessions?.[0];
-                    const listingStatus = nextSession
-                      ? nextSession.status === 'OPEN'
-                        ? 'Live'
-                        : 'Paused'
-                      : 'Draft';
-                    const booked = nextSession
-                      ? `${nextSession.registeredCount ?? Math.max(0, (nextSession.totalCapacity || 0) - (nextSession.availableSpots || 0))} / ${nextSession.totalCapacity || 12} booked`
-                      : 'No slots yet';
-
-                    return (
-                      <div
-                        key={exp.id}
-                        className="bg-white border border-[#1A1816]/8 rounded-[24px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                      >
-                        <div className="flex items-start sm:items-center gap-4 min-w-0">
-                          <img
-                            src={exp.images?.[0] || '/media/exp-boardgames.jpg'}
-                            alt={exp.title}
-                            className="w-16 h-16 rounded-2xl object-cover shrink-0 bg-[#EFECE6]"
-                          />
-                          <div className="min-w-0 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${listingStatus === 'Live'
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : listingStatus === 'Paused'
-                                    ? 'bg-[#F7E7C8] text-[#1A1816]'
-                                    : 'bg-[#EFECE6] text-[#5C564E]'
-                                  }`}
-                              >
-                                {listingStatus}
-                              </span>
-                              <span className="text-[11px] font-bold text-[#5C564E]">
-                                {exp.location?.city || host.city || 'Pune'} · ₹{exp.price}
-                              </span>
-                            </div>
-
-                            <h3 className="text-sm sm:text-base font-extrabold text-[#1A1816] leading-snug">
-                              {exp.title}
-                            </h3>
-
-                            <div className="flex flex-wrap items-center gap-4 text-xs text-[#5C564E]">
-                              {nextSession && (
-                                <span className="inline-flex items-center gap-1.5">
-                                  <Calendar className="w-3.5 h-3.5 text-[#00A8C6]" />
-                                  <span>
-                                    {nextSession.date} · {nextSession.startTime}
-                                  </span>
-                                </span>
-                              )}
-                              <span className="inline-flex items-center gap-1.5 font-semibold text-[#1A1816]">
-                                <Users className="w-3.5 h-3.5 text-[#00A8C6]" />
-                                <span>{booked}</span>
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => onSelectExperience?.(exp)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#EFECE6] hover:bg-[#1A1816] hover:text-white text-xs font-bold text-[#1A1816] shrink-0 transition-colors cursor-pointer self-start sm:self-center"
-                        >
-                          <span>Manage</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="bg-white border border-[#1A1816]/8 rounded-[24px] p-8 text-center space-y-3">
-                  <p className="text-sm font-bold text-[#1A1816]">No experiences listed yet</p>
-                  <button
-                    type="button"
-                    onClick={onCreateExperience}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#00A8C6] text-white text-xs font-bold cursor-pointer"
-                  >
-                    <span>+ Create Experience</span>
-                  </button>
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onOpenExperiences?.()}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <span>Open Experiences Catalog</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectExperience?.()}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#1A1816]/15 hover:border-[#1A1816] text-xs font-bold text-[#1A1816] transition-colors cursor-pointer"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-[#00A8C6]" />
+                  <span>Manage Sessions</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onCreateExperience}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#FAF9F6] hover:bg-[#EFECE6] text-xs font-bold text-[#007B91] transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>New Experience</span>
+                </button>
+              </div>
             </section>
           </main>
 
@@ -1710,10 +1750,8 @@ export const HostProfile = ({
               {venues.length > 0 ? (
                 <div className="space-y-3">
                   {venues.map((v) => {
-                    const amenities = venueAmenitiesById[v.venueId] || [];
+                    const amenities = Array.isArray(v.amenities) ? v.amenities : [];
                     const photos = venueImagesById[v.venueId] || [];
-                    const isVerified = v.verificationStatus === 'VERIFIED';
-                    const isRejected = v.verificationStatus === 'REJECTED';
                     const isActive = v.venueStatus === 'ACTIVE';
 
                     return (
@@ -1730,27 +1768,17 @@ export const HostProfile = ({
                               {formatVenueType(v.venueType)}
                             </span>
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isVerified
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : isRejected
-                                  ? 'bg-rose-50 text-rose-700'
-                                  : 'bg-[#F7E7C8] text-[#1A1816]'
-                                }`}
-                            >
-                              {isVerified ? 'Verified' : isRejected ? 'Needs attention' : 'Pending review'}
-                            </span>
-                            <span
                               className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isActive
                                 ? 'bg-[#00A8C6]/15 text-[#007B91]'
                                 : 'bg-[#EFECE6] text-[#5C564E]'
                                 }`}
                             >
-                              {isActive ? 'Active' : 'Inactive'}
+                              {isActive ? 'Active' : 'Paused'}
                             </span>
                           </div>
 
                           <p className="text-xs text-[#5C564E]">
-                            {v.address}, {v.city}, {v.state} — {v.pincode}
+                            {v.address}, {v.city}
                           </p>
 
                           <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-[#5C564E]">
@@ -1758,8 +1786,11 @@ export const HostProfile = ({
                               <Users className="w-3.5 h-3.5 text-[#00A8C6]" />
                               Up to {v.totalCapacity || 0} guests
                             </span>
-                            <span>{v.contactNumber}</span>
-                            {v.email && <span>{v.email}</span>}
+                            <span>
+                              {v.contactNumber
+                                ? `Secondary: ${v.contactNumber}`
+                                : `Host contact: ${formattedPhone || user?.email || 'Account verified'}`}
+                            </span>
                             {photos.length > 0 && (
                               <span className="inline-flex items-center gap-1">
                                 <ImageIcon className="w-3.5 h-3.5 text-[#00A8C6]" />
@@ -1770,14 +1801,17 @@ export const HostProfile = ({
 
                           {amenities.length > 0 && (
                             <div className="flex flex-wrap gap-1.5 pt-1">
-                              {amenities.map((a) => (
-                                <span
-                                  key={a}
-                                  className="px-2 py-0.5 rounded-full bg-white border border-[#1A1816]/10 text-[10px] font-semibold text-[#1A1816]"
-                                >
-                                  {a}
-                                </span>
-                              ))}
+                              {amenities.map((a) => {
+                                const label = typeof a === 'string' ? a : a.amenityName;
+                                return (
+                                  <span
+                                    key={a.amenityId || label}
+                                    className="px-2 py-0.5 rounded-full bg-white border border-[#1A1816]/10 text-[10px] font-semibold text-[#1A1816]"
+                                  >
+                                    {label}
+                                  </span>
+                                );
+                              })}
                             </div>
                           )}
                         </div>
@@ -1794,7 +1828,7 @@ export const HostProfile = ({
                           <button
                             type="button"
                             onClick={() => handleToggleVenueStatus(v)}
-                            title={isActive ? 'Mark Inactive' : 'Mark Active'}
+                            title={isActive ? 'Pause Venue' : 'Activate Venue'}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#1A1816]/15 hover:border-[#1A1816] text-xs font-bold text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
                           >
                             <Power className="w-3 h-3" />
@@ -2901,9 +2935,9 @@ export const HostProfile = ({
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Clay & Co. Pottery Studio"
                       value={venueForm.venueName}
-                      onChange={(e) => setVenueForm((p) => ({ ...p, venueName: e.target.value }))}
+                      onChange={(e) => updateVenueField('venueName', e.target.value)}
+                      onBlur={(e) => blurVenueField('venueName', e.target.value)}
                       className={inputClass}
                     />
                     {venueErrors.venueName && (
@@ -2931,17 +2965,24 @@ export const HostProfile = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div className="bg-[#F7E7C8]/55 border border-[#1A1816]/10 rounded-xl px-3.5 py-2.5 text-xs text-[#1A1816] flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#00A8C6] shrink-0 mt-0.5" />
+                  <span>
+                    Your verified mobile ({formattedPhone || 'account phone'}) and email ({user?.email || 'account email'}) are already available to booked guests. Add a secondary contact below only if this venue has a separate front desk.
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
                       Total Capacity *
                     </label>
                     <input
-                      type="number"
-                      min="1"
-                      placeholder="e.g. 20"
+                      type="text"
+                      inputMode="numeric"
                       value={venueForm.totalCapacity}
-                      onChange={(e) => setVenueForm((p) => ({ ...p, totalCapacity: e.target.value }))}
+                      onChange={(e) => updateVenueField('totalCapacity', e.target.value, true)}
+                      onBlur={(e) => blurVenueField('totalCapacity', e.target.value)}
                       className={inputClass}
                     />
                     {venueErrors.totalCapacity && (
@@ -2953,19 +2994,14 @@ export const HostProfile = ({
 
                   <div>
                     <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
-                      Contact Number *
+                      Secondary Contact Number (optional)
                     </label>
                     <input
                       type="tel"
                       maxLength={10}
-                      placeholder="10-digit mobile"
                       value={venueForm.contactNumber}
-                      onChange={(e) =>
-                        setVenueForm((p) => ({
-                          ...p,
-                          contactNumber: e.target.value.replace(/\D/g, '')
-                        }))
-                      }
+                      onChange={(e) => updateVenueField('contactNumber', e.target.value, true)}
+                      onBlur={(e) => blurVenueField('contactNumber', e.target.value)}
                       className={inputClass}
                     />
                     {venueErrors.contactNumber && (
@@ -2974,105 +3010,69 @@ export const HostProfile = ({
                       </p>
                     )}
                   </div>
+                </div>
 
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+                  <div className="sm:col-span-8">
                     <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
-                      Venue Email (optional)
+                      Full Address / Meeting Point *
                     </label>
                     <input
-                      type="email"
-                      placeholder="studio@example.com"
-                      value={venueForm.email}
-                      onChange={(e) => setVenueForm((p) => ({ ...p, email: e.target.value }))}
+                      type="text"
+                      value={venueForm.address}
+                      onChange={(e) => updateVenueField('address', e.target.value)}
+                      onBlur={(e) => blurVenueField('address', e.target.value)}
                       className={inputClass}
                     />
-                    {venueErrors.email && (
+                    {venueErrors.address && (
                       <p className="mt-1 text-[11px] font-semibold text-[#C53030]">
-                        {venueErrors.email}
+                        {venueErrors.address}
                       </p>
                     )}
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
-                    Full Address / Meeting Point *
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Lane 6, Koregaon Park, near..."
-                    value={venueForm.address}
-                    onChange={(e) => setVenueForm((p) => ({ ...p, address: e.target.value }))}
-                    className={inputClass}
-                  />
-                  {venueErrors.address && (
-                    <p className="mt-1 text-[11px] font-semibold text-[#C53030]">
-                      {venueErrors.address}
-                    </p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                  <div>
+                  <div className="sm:col-span-4">
                     <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
                       City *
                     </label>
-                    <input
-                      type="text"
-                      placeholder="Pune"
-                      value={venueForm.city}
-                      onChange={(e) => setVenueForm((p) => ({ ...p, city: e.target.value }))}
-                      className={inputClass}
-                    />
-                    {venueErrors.city && (
-                      <p className="mt-1 text-[11px] font-semibold text-[#C53030]">
-                        {venueErrors.city}
-                      </p>
-                    )}
+                    <div className="flex gap-2">
+                      {CITIES.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setVenueForm((p) => ({ ...p, city: c }))}
+                          className={`flex-1 py-2.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                            venueForm.city === c
+                              ? 'bg-[#1A1816] text-white border-[#1A1816]'
+                              : 'bg-[#FAF9F6] text-[#5C564E] border-[#1A1816]/15'
+                          }`}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
                   </div>
+                </div>
 
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
-                      State *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Maharashtra"
-                      value={venueForm.state}
-                      onChange={(e) => setVenueForm((p) => ({ ...p, state: e.target.value }))}
-                      className={inputClass}
-                    />
-                    {venueErrors.state && (
-                      <p className="mt-1 text-[11px] font-semibold text-[#C53030]">
-                        {venueErrors.state}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
-                      Pincode *
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={6}
-                      inputMode="numeric"
-                      placeholder="411001"
-                      value={venueForm.pincode}
-                      onChange={(e) =>
-                        setVenueForm((p) => ({
-                          ...p,
-                          pincode: e.target.value.replace(/\D/g, '')
-                        }))
-                      }
-                      className={inputClass}
-                    />
-                    {venueErrors.pincode && (
-                      <p className="mt-1 text-[11px] font-semibold text-[#C53030]">
-                        {venueErrors.pincode}
-                      </p>
-                    )}
-                  </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowVenueMapPicker(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#1A1816]/15 hover:border-[#1A1816] bg-[#FAF9F6] text-xs font-bold text-[#1A1816] transition-colors cursor-pointer"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#00A8C6]" />
+                    <span>
+                      {venueForm.latitude && venueForm.longitude
+                        ? 'Update pinned location (optional)'
+                        : 'Pin location on map (optional)'}
+                    </span>
+                  </button>
+                  {venueForm.latitude && venueForm.longitude && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                      <Check className="w-3 h-3" />
+                      <span>Location pinned</span>
+                    </span>
+                  )}
                 </div>
 
                 <div>
@@ -3086,18 +3086,18 @@ export const HostProfile = ({
                     onChange={(e) => setVenueForm((p) => ({ ...p, description: e.target.value }))}
                     className={inputClass}
                   />
+                  <p className="mt-1 text-[11px] font-medium text-[#5C564E] text-right">
+                    {countWords(venueForm.description)} {countWords(venueForm.description) === 1 ? 'word' : 'words'}
+                  </p>
                 </div>
               </div>
 
-              {/* Section 2: Amenities (VenueAmenity) */}
+              {/* Section 2: Amenities (Merged on Venue) */}
               <div className="bg-white border border-[#1A1816]/8 rounded-2xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#5C564E]">
                     2. Amenities
                   </h4>
-                  <span className="text-[10px] font-semibold text-[#5C564E]">
-                    Previewed locally until VenueAmenity API is exposed
-                  </span>
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -3146,7 +3146,7 @@ export const HostProfile = ({
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="+ Add custom amenity (e.g. Clay Wheels)"
+                    placeholder="+ Add custom amenity"
                     value={customAmenityInput}
                     onChange={(e) => setCustomAmenityInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -3180,39 +3180,105 @@ export const HostProfile = ({
                 </div>
               </div>
 
-              {/* Section 3: Venue Photos (VenueImage placeholder) */}
-              <div className="bg-white border border-[#1A1816]/8 rounded-2xl p-4 sm:p-5 space-y-2.5">
+              {/* Section 3: Venue Photos * (VenueImage) */}
+              <div className="bg-white border border-[#1A1816]/8 rounded-2xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#5C564E]">
-                    3. Venue Photos
+                    3. Venue Photos *
                   </h4>
-                  <span className="text-[10px] font-semibold text-[#5C564E]">
-                    Storage integration pending
-                  </span>
-                </div>
-                <label className="flex items-center gap-2.5 text-xs font-semibold text-[#1A1816] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={venueImageMockChecked}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setVenueImageMockChecked(checked);
+                  <button
+                    type="button"
+                    onClick={() => {
                       setVenueForm((p) => ({
                         ...p,
-                        images: checked
-                          ? [
-                            {
-                              storageKey: `venues/${host.organizerId}-cover-${Date.now()}.jpg`,
-                              isPrimary: true
-                            }
-                          ]
-                          : []
+                        images: [
+                          ...p.images,
+                          {
+                            storageKey: `venues/${host.organizerId}-photo-${Date.now()}-${p.images.length + 1}.jpg`,
+                            primary: p.images.length === 0
+                          }
+                        ]
                       }));
+                      setVenueErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.images;
+                        return next;
+                      });
                     }}
-                    className="rounded border-[#1A1816]/30 text-[#00A8C6]"
-                  />
-                  <span>Mark primary venue photo as uploaded (fills placeholder storageKey)</span>
-                </label>
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EFECE6] hover:bg-[#F7E7C8] text-[11px] font-bold text-[#1A1816] transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#00A8C6]" />
+                    <span>Add Photo (Test Upload)</span>
+                  </button>
+                </div>
+
+                {venueForm.images.length > 0 ? (
+                  <div className="space-y-2">
+                    {venueForm.images.map((img, idx) => (
+                      <div
+                        key={img.imageId || img.storageKey}
+                        className="bg-[#FAF9F6] border border-[#1A1816]/10 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <ImageIcon className="w-4 h-4 text-[#00A8C6] shrink-0" />
+                          <span className="text-xs font-bold text-[#1A1816] truncate">
+                            Photo {idx + 1}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {img.primary ? (
+                            <span className="px-2.5 py-1 rounded-full bg-[#00A8C6]/15 text-[#007B91] text-[10px] font-bold shrink-0">
+                              Primary Cover
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setVenueForm((p) => ({
+                                  ...p,
+                                  images: p.images.map((item, i) => ({
+                                    ...item,
+                                    primary: i === idx
+                                  }))
+                                }))
+                              }
+                              className="px-2.5 py-1 rounded-full border border-[#1A1816]/15 hover:border-[#1A1816] text-[11px] font-bold text-[#1A1816] cursor-pointer"
+                            >
+                              Set as cover image
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setVenueForm((p) => {
+                                const remaining = p.images.filter((_, i) => i !== idx);
+                                if (remaining.length > 0 && !remaining.some((r) => r.primary)) {
+                                  remaining[0] = { ...remaining[0], primary: true };
+                                }
+                                return { ...p, images: remaining };
+                              })
+                            }
+                            aria-label={`Remove Photo ${idx + 1}`}
+                            className="p-1 rounded-full text-[#5C564E] hover:text-[#C53030] hover:bg-rose-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#5C564E]">
+                    At least one venue photo is required. Click &ldquo;Add Photo (Test Upload)&rdquo; to attach a placeholder cover photo.
+                  </p>
+                )}
+
+                {venueErrors.images && (
+                  <p className="text-[11px] font-semibold text-[#C53030]">
+                    {venueErrors.images}
+                  </p>
+                )}
               </div>
 
               {venueErrors.form && (
@@ -3274,6 +3340,21 @@ export const HostProfile = ({
           </div>
         </div>
       )}
+      {/* Map Pin Picker Modal */}
+      <MapPinPickerModal
+        open={showVenueMapPicker}
+        city={venueForm.city}
+        initialLatitude={venueForm.latitude}
+        initialLongitude={venueForm.longitude}
+        onClose={() => setShowVenueMapPicker(false)}
+        onConfirm={({ latitude, longitude }) =>
+          setVenueForm((p) => ({
+            ...p,
+            latitude,
+            longitude
+          }))
+        }
+      />
     </div>
   );
 };

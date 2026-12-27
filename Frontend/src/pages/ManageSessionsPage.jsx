@@ -1,13 +1,25 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Calendar, Clock, AlertTriangle,
-  ChevronLeft, ChevronRight, ArrowRight, Plus, X
+  Calendar,
+  Clock,
+  AlertTriangle,
+  ArrowRight,
+  Plus,
+  X,
+  MoreHorizontal,
+  Copy,
+  Pencil,
+  Lock,
+  Unlock,
+  MapPin,
+  Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { EXPERIENCES } from '../data/mockData';
-import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
+import { sessionApi, organizerApi } from '../server';
 import { CustomSelect } from '../components/CustomSelect';
-import { sessionApi } from '../server';
+import { DatePickerField } from '../components/DatePickerField';
+import { TimePickerField } from '../components/TimePickerField';
 import {
   isUuid,
   mapSessionFromBackend,
@@ -17,15 +29,14 @@ import {
 
 const WEEKDAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const CALENDAR_HEADERS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS_FULL = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+
+const MAX_HORIZON_DAYS = 90;
+const MIN_DURATION_MINUTES = 30;
+const MAX_DURATION_MINUTES = 72 * 60;
+const LONG_DURATION_WARNING_MINUTES = 12 * 60;
 
 const pad2 = (n) => String(n).padStart(2, '0');
-
 const toIsoDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 const fromIsoDate = (isoStr) => {
@@ -48,9 +59,6 @@ const formatFullSessionDateFromIso = (isoStr) => {
   return `${WEEKDAYS_FULL[d.getDay()]}, ${pad2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 };
 
-const formatShortReadableDateFromDate = (d) =>
-  `${WEEKDAYS_SHORT[d.getDay()]}, ${pad2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-
 const formatTime12h = (time24) => {
   if (!time24 || !time24.includes(':')) return time24;
   const [hhRaw, mm] = time24.split(':').map(Number);
@@ -61,7 +69,7 @@ const formatTime12h = (time24) => {
 
 const parseSessionDate = (dateStr) => {
   if (!dateStr) return null;
-  const match = dateStr.match(/(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})/);
+  const match = String(dateStr).match(/(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})/);
   if (!match) return null;
   const day = parseInt(match[1], 10);
   const monthIdx = MONTHS.findIndex((m) => m.toLowerCase() === match[2].toLowerCase());
@@ -70,13 +78,23 @@ const parseSessionDate = (dateStr) => {
   return new Date(year, monthIdx, day, 12, 0, 0);
 };
 
-const getCalendarBadgeParts = (dateStr) => {
+const resolveSessionIsoDate = (sess) => {
+  if (sess.startDateTime && /^\d{4}-\d{2}-\d{2}/.test(sess.startDateTime)) {
+    return String(sess.startDateTime).slice(0, 10);
+  }
+  const parsed = parseSessionDate(sess.date);
+  if (parsed) return toIsoDate(parsed);
+  return toIsoDate(new Date());
+};
+
+const getCalendarBadgeParts = (dateStr, isoStr) => {
   const match = String(dateStr || '').match(/(\d{1,2})\s+([A-Za-z]{3})/);
   if (match) {
-    return {
-      day: match[1].padStart(2, '0'),
-      month: match[2].toUpperCase()
-    };
+    return { day: match[1].padStart(2, '0'), month: match[2].toUpperCase() };
+  }
+  const d = fromIsoDate(isoStr);
+  if (d) {
+    return { day: pad2(d.getDate()), month: MONTHS[d.getMonth()].toUpperCase() };
   }
   return { day: '--', month: 'DAY' };
 };
@@ -94,17 +112,99 @@ const addSevenDaysToString = (dateStr) => {
   return `${WEEKDAYS_FULL[next.getDay()]}, ${pad2(next.getDate())} ${MONTHS[next.getMonth()]} ${next.getFullYear()}`;
 };
 
-const addSevenDaysToIsoDate = (isoStr) => {
+const addDaysToIsoDate = (isoStr, days) => {
   const d = fromIsoDate(isoStr);
-  return d ? toIsoDate(addDays(d, 7)) : isoStr;
+  return d ? toIsoDate(addDays(d, days)) : isoStr;
 };
 
-const computeCutoffReadable = (isoDate, startTime24, hoursBefore) => {
-  const dt = combineIsoDateAndTime(isoDate, startTime24);
-  if (!dt) return '';
-  const cutoff = new Date(dt.getTime() - hoursBefore * 60 * 60 * 1000);
-  const cutoffTime24 = `${pad2(cutoff.getHours())}:${pad2(cutoff.getMinutes())}`;
-  return `${formatShortReadableDateFromDate(cutoff)}, ${formatTime12h(cutoffTime24)}`;
+const addSevenDaysToIsoDate = (isoStr) => addDaysToIsoDate(isoStr, 7);
+
+const diffIsoDays = (startIso, endIso) => {
+  const s = fromIsoDate(startIso);
+  const e = fromIsoDate(endIso);
+  if (!s || !e) return 0;
+  return Math.round((e.getTime() - s.getTime()) / (24 * 60 * 60 * 1000));
+};
+
+const evaluateSessionWindow = (startIso, startTime24, endIso, endTime24, todayIso) => {
+  if (!startIso || !startTime24 || !endIso || !endTime24) {
+    return { valid: false, error: 'Start and end date & time are mandatory.', minutes: 0, daySpan: 0 };
+  }
+  const startDt = combineIsoDateAndTime(startIso, startTime24);
+  const endDt = combineIsoDateAndTime(endIso, endTime24);
+  if (!startDt || !endDt) {
+    return { valid: false, error: 'Select valid start and end dates and times.', minutes: 0, daySpan: 0 };
+  }
+  const minutes = Math.round((endDt.getTime() - startDt.getTime()) / 60000);
+  const daySpan = Math.max(0, diffIsoDays(startIso, endIso));
+  const maxHorizonIso = addDaysToIsoDate(todayIso, MAX_HORIZON_DAYS);
+
+  if (startIso < todayIso || startDt.getTime() < Date.now() - 60000) {
+    return { valid: false, error: 'Start date & time cannot be in the past.', minutes, daySpan };
+  }
+  if (startIso > maxHorizonIso) {
+    return { valid: false, error: 'Sessions can only be scheduled up to 90 days ahead.', minutes, daySpan };
+  }
+  if (minutes <= 0) {
+    return { valid: false, error: 'End time must be after start time.', minutes, daySpan };
+  }
+  if (minutes < MIN_DURATION_MINUTES) {
+    return { valid: false, error: 'Minimum session duration is 30 minutes.', minutes, daySpan };
+  }
+  if (minutes > MAX_DURATION_MINUTES) {
+    return { valid: false, error: 'Maximum session duration is 72 hours (3 days).', minutes, daySpan };
+  }
+  return { valid: true, error: '', minutes, daySpan };
+};
+
+const validateSeatsInput = (rawSeats, { minBooked = 0 } = {}) => {
+  const str = String(rawSeats ?? '').trim();
+  if (!str) return 'Seat capacity is mandatory.';
+  if (!/^-?\d+$/.test(str)) return 'Enter a whole number for seat capacity.';
+  const num = parseInt(str, 10);
+  if (num <= 0) return 'Seats cannot be zero or less than zero.';
+  if (minBooked > 0 && num < minBooked) {
+    return `Seats cannot be less than ${minBooked} already booked.`;
+  }
+  if (num > 5000) return 'Seats cannot exceed 5,000.';
+  return '';
+};
+
+const validatePriceInput = (rawPrice) => {
+  const str = String(rawPrice ?? '').trim();
+  if (!str) return 'Price per pass is mandatory.';
+  if (!/^-?\d+(\.\d{1,2})?$/.test(str)) return 'Enter a valid numeric price.';
+  const num = Number(str);
+  if (num <= 0) return 'Price cannot be zero or less than zero.';
+  if (num > 100000) return 'Price cannot exceed ₹1,00,000.';
+  return '';
+};
+
+const formatDurationSummary = (minutes, daySpan) => {
+  if (minutes <= 0) return 'End must be after start';
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const parts = [];
+  if (hrs > 0) parts.push(`${hrs} ${hrs === 1 ? 'hr' : 'hrs'}`);
+  if (mins > 0) parts.push(`${mins} ${mins === 1 ? 'min' : 'mins'}`);
+  const durationText = parts.join(' ') || '0 mins';
+  if (daySpan === 1) return `${durationText} · Overnight (+1 day)`;
+  if (daySpan > 1) return `${durationText} · Multi-day (+${daySpan} days)`;
+  return durationText;
+};
+
+const formatGroupHeader = (isoStr, todayIso) => {
+  const d = fromIsoDate(isoStr);
+  if (!d) return { label: isoStr, isLiveDay: false };
+  const shortLabel = `${WEEKDAYS_SHORT[d.getDay()].toUpperCase()}, ${pad2(d.getDate())} ${MONTHS[d.getMonth()].toUpperCase()}`;
+  const todayObj = fromIsoDate(todayIso);
+  const tomorrowIso = todayObj ? toIsoDate(addDays(todayObj, 1)) : '';
+  const diffDays = todayObj ? Math.round((d - todayObj) / (24 * 60 * 60 * 1000)) : 99;
+
+  if (isoStr === todayIso) return { label: `TODAY · ${shortLabel}`, isLiveDay: true };
+  if (isoStr === tomorrowIso) return { label: `TOMORROW · ${shortLabel}`, isLiveDay: false };
+  if (diffDays > 1 && diffDays <= 10) return { label: `UPCOMING · ${shortLabel}`, isLiveDay: false };
+  return { label: shortLabel, isLiveDay: false };
 };
 
 const getWeekendPresets = () => {
@@ -125,281 +225,338 @@ const getWeekendPresets = () => {
   ];
 };
 
-// Generate 30-min interval time slots from 06:00 AM to 11:00 PM
-const TIME_SLOTS_30M = (() => {
-  const slots = [];
-  for (let hour = 6; hour <= 23; hour += 1) {
-    for (let min = 0; min < 60; min += 30) {
-      if (hour === 23 && min > 0) break;
-      const value = `${pad2(hour)}:${pad2(min)}`;
-      slots.push({ value, label: formatTime12h(value) });
-    }
-  }
-  return slots;
-})();
-
-const TIME_OF_DAY_PRESETS = [
-  { id: 'morning', label: 'Morning 7 AM', start: '07:00', end: '10:00' },
-  { id: 'afternoon', label: 'Afternoon 2 PM', start: '14:00', end: '17:00' },
-  { id: 'evening', label: 'Evening 6 PM', start: '18:00', end: '21:00' }
-];
-
-const CUTOFF_PRESETS = [
-  { id: '24h', label: '24h before', hours: 24 },
-  { id: '6h', label: '6h before', hours: 6 },
-  { id: '2h', label: '2h before', hours: 2 },
-  { id: 'custom', label: 'Custom', hours: null }
-];
-
 export const ManageSessionsPage = ({
   experiences,
-  selectedExperience,
+  initialExperienceId = 'all',
   currentUser,
   showToast,
-  onSelectExperience,
+  onFilterExperienceChange,
   onUpdateSessions,
-  onViewChange,
-  onOpenCheckIn
+  onOpenSessionCheckIn
 }) => {
-  const experienceList = experiences && experiences.length > 0 ? experiences : EXPERIENCES;
-  const [currentExp, setCurrentExp] = useState(selectedExperience || experienceList[0]);
-  const [sessions, setSessions] = useState(currentExp?.sessions || []);
-  const [sessionFilter, setSessionFilter] = useState('all');
-  const [isComposerOpen, setIsComposerOpen] = useState(false);
+  const [hostOrganizerId, setHostOrganizerId] = useState(null);
 
-  const todayDateObj = new Date();
-  const todayIso = toIsoDate(todayDateObj);
-  const weekendPresets = getWeekendPresets();
-  const initialDateObj = fromIsoDate(weekendPresets[0].isoStr) || todayDateObj;
-
-  const [sessionDateIso, setSessionDateIso] = useState(weekendPresets[0].isoStr);
-  const [calendarMonth, setCalendarMonth] = useState({
-    year: initialDateObj.getFullYear(),
-    month: initialDateObj.getMonth()
-  });
-  const [startTime24, setStartTime24] = useState('18:00');
-  const [endTime24, setEndTime24] = useState('21:00');
-  const [cutoffRule, setCutoffRule] = useState('24h');
-  const [customCutoffText, setCustomCutoffText] = useState(() =>
-    computeCutoffReadable(weekendPresets[0].isoStr, '18:00', 24)
-  );
-  const [minAttendees, setMinAttendees] = useState(4);
-  const [maxAttendees, setMaxAttendees] = useState(() => {
-    const parsedCap = parseInt(String(currentExp?.groupSize || '').replace(/\D+/g, ''), 10);
-    return parsedCap > 0 ? parsedCap : 12;
-  });
-  const [repeatNextWeekend, setRepeatNextWeekend] = useState(false);
-  const [waitlistEnabled, setWaitlistEnabled] = useState(true);
-  const [formError, setFormError] = useState('');
-
-  // Sync if selectedExperience prop changes externally
   useEffect(() => {
-    if (!selectedExperience) return;
-    setCurrentExp(selectedExperience);
-    setSessions(selectedExperience.sessions || []);
-  }, [selectedExperience]);
-
-  // Fetch live sessions from Experience microservice (9005) when currentExp is a backend UUID
-  useEffect(() => {
-    if (!currentExp?.id || !isUuid(currentExp.id)) return undefined;
     let active = true;
-    sessionApi
-      .getByExperienceId(currentExp.id)
-      .then((list) => {
-        if (!active || !Array.isArray(list)) return;
-        const mapped = list.map(mapSessionFromBackend).filter(Boolean);
-        setSessions(mapped);
-        onUpdateSessions?.(currentExp.id, mapped);
-      })
-      .catch(() => {
-        // Keep existing state if backend is offline
-      });
+    if (isUuid(currentUser?.id)) {
+      organizerApi
+        .getByUserId(currentUser.id, currentUser?.token)
+        .then((org) => {
+          if (active && org?.organizerId) setHostOrganizerId(org.organizerId);
+        })
+        .catch(() => {});
+    }
     return () => {
       active = false;
     };
-  }, [currentExp?.id]);
+  }, [currentUser?.id, currentUser?.token]);
 
-  // Build set of ISO dates that already have a session scheduled
-  const scheduledDateIsoSet = useMemo(() => {
-    const set = new Set();
-    sessions.forEach((sess) => {
-      const parsed = parseSessionDate(sess.date);
-      if (parsed) set.add(toIsoDate(parsed));
-    });
-    return set;
-  }, [sessions]);
-
-  // Build calendar cells for current calendarMonth
-  const calendarDays = useMemo(() => {
-    const { year, month } = calendarMonth;
-    const firstDayWeekday = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const cells = [];
-    for (let i = 0; i < firstDayWeekday; i += 1) {
-      cells.push(null);
+  const experienceList = useMemo(() => {
+    if (isUuid(currentUser?.id)) {
+      if (!hostOrganizerId) return [];
+      return (experiences || []).filter(
+        (exp) => exp.organizerId === hostOrganizerId || exp.host?.id === hostOrganizerId
+      );
     }
-    for (let day = 1; day <= daysInMonth; day += 1) {
-      const d = new Date(year, month, day, 12, 0, 0);
-      const isoStr = toIsoDate(d);
-      const weekday = d.getDay();
-      cells.push({
-        day,
-        isoStr,
-        isPast: isoStr < todayIso,
-        isWeekend: weekday === 0 || weekday === 6
+    return experiences && experiences.length > 0 ? experiences : EXPERIENCES;
+  }, [experiences, hostOrganizerId, currentUser?.id]);
+
+  const [filterExperienceId, setFilterExperienceId] = useState(initialExperienceId || 'all');
+  const [statusFilter, setStatusFilter] = useState('upcoming'); // 'upcoming' | 'open' | 'closed' | 'past'
+  const [openMenuId, setOpenMenuId] = useState(null);
+
+  // Schedule Modal State
+  const [isComposerOpen, setIsComposerOpen] = useState(false);
+  const [composerExpId, setComposerExpId] = useState(() =>
+    initialExperienceId && initialExperienceId !== 'all'
+      ? initialExperienceId
+      : experienceList[0]?.id || ''
+  );
+
+  useEffect(() => {
+    if (!composerExpId && experienceList[0]?.id) {
+      setComposerExpId(experienceList[0].id);
+    }
+  }, [composerExpId, experienceList]);
+
+  // Edit Time / Seats Modal State
+  const [editingSession, setEditingSession] = useState(null);
+  const [editSeats, setEditSeats] = useState('12');
+  const [editPrice, setEditPrice] = useState('799');
+  const [editStartDateIso, setEditStartDateIso] = useState('');
+  const [editEndDateIso, setEditEndDateIso] = useState('');
+  const [editStart24, setEditStart24] = useState('07:00');
+  const [editEnd24, setEditEnd24] = useState('10:00');
+  const [editFieldErrors, setEditFieldErrors] = useState({});
+  const [editError, setEditError] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const todayDateObj = new Date();
+  const todayIso = toIsoDate(todayDateObj);
+  const maxHorizonIso = addDaysToIsoDate(todayIso, MAX_HORIZON_DAYS);
+  const weekendPresets = getWeekendPresets();
+
+  const [sessionDateIso, setSessionDateIso] = useState(weekendPresets[0].isoStr);
+  const [endDateIso, setEndDateIso] = useState(weekendPresets[0].isoStr);
+  const [startTime24, setStartTime24] = useState('07:00');
+  const [endTime24, setEndTime24] = useState('10:00');
+  const [maxAttendees, setMaxAttendees] = useState('12');
+  const [priceOverride, setPriceOverride] = useState('');
+  const [repeatNextWeekend, setRepeatNextWeekend] = useState(false);
+  const [waitlistEnabled, setWaitlistEnabled] = useState(true);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    if (initialExperienceId) {
+      setFilterExperienceId(initialExperienceId);
+      if (initialExperienceId !== 'all') {
+        setComposerExpId(initialExperienceId);
+      }
+    }
+  }, [initialExperienceId]);
+
+  useEffect(() => {
+    const closeMenu = () => setOpenMenuId(null);
+    window.addEventListener('click', closeMenu);
+    return () => window.removeEventListener('click', closeMenu);
+  }, []);
+
+  // Flatten all sessions across all experiences with parent experience metadata
+  const allSessions = useMemo(() => {
+    const rows = [];
+    experienceList.forEach((exp) => {
+      (exp.sessions || []).forEach((s) => {
+        const isoDate = resolveSessionIsoDate(s);
+        rows.push({
+          ...s,
+          id: s.sessionId || s.id,
+          experienceId: exp.id,
+          experienceTitle: exp.title,
+          experienceImage: exp.images?.[0] || '/media/exp-boardgames.jpg',
+          venueSummary: exp.location?.venueName
+            ? `${exp.location.venueName}${exp.location.city ? `, ${exp.location.city}` : ''}`
+            : 'Pune',
+          price: s.price ?? exp.price ?? 799,
+          isoDate
+        });
       });
-    }
-    return cells;
-  }, [calendarMonth, todayIso]);
-
-  const activeCutoffDisplay = useMemo(() => {
-    const matched = CUTOFF_PRESETS.find((r) => r.id === cutoffRule);
-    if (matched && matched.hours !== null) {
-      return computeCutoffReadable(sessionDateIso, startTime24, matched.hours);
-    }
-    return customCutoffText;
-  }, [cutoffRule, sessionDateIso, startTime24, customCutoffText]);
-
-  const commitSessions = (nextSessions) => {
-    setSessions(nextSessions);
-    setCurrentExp((prev) => ({ ...prev, sessions: nextSessions }));
-    if (onUpdateSessions && currentExp?.id) {
-      onUpdateSessions(currentExp.id, nextSessions);
-    }
-  };
-
-  const handleSwitchExperience = (expId) => {
-    const nextExp = experienceList.find((item) => item.id === expId);
-    if (!nextExp) return;
-    setCurrentExp(nextExp);
-    setSessions(nextExp.sessions || []);
-    const parsedCap = parseInt(String(nextExp.groupSize || '').replace(/\D+/g, ''), 10);
-    if (parsedCap > 0) setMaxAttendees(parsedCap);
-    if (onSelectExperience) onSelectExperience(nextExp);
-  };
-
-  const handleSelectDateIso = (isoStr) => {
-    setSessionDateIso(isoStr);
-    const parsed = fromIsoDate(isoStr);
-    if (parsed) {
-      setCalendarMonth({ year: parsed.getFullYear(), month: parsed.getMonth() });
-    }
-  };
-
-  const handleShiftMonth = (delta) => {
-    setCalendarMonth((prev) => {
-      const next = new Date(prev.year, prev.month + delta, 1, 12, 0, 0);
-      return { year: next.getFullYear(), month: next.getMonth() };
     });
+    return rows.sort((a, b) => {
+      const cmpDate = a.isoDate.localeCompare(b.isoDate);
+      if (cmpDate !== 0) return cmpDate;
+      return String(a.startTime || '').localeCompare(String(b.startTime || ''));
+    });
+  }, [experienceList]);
+
+  const filteredSessions = useMemo(() => {
+    return allSessions.filter((s) => {
+      if (filterExperienceId !== 'all' && s.experienceId !== filterExperienceId) return false;
+      const isPast = s.isoDate < todayIso;
+      if (statusFilter === 'past') return isPast;
+      if (statusFilter === 'open') return !isPast && s.status === 'OPEN';
+      if (statusFilter === 'closed') return !isPast && (s.status === 'CLOSED' || s.status === 'SOLD_OUT');
+      // 'upcoming' default shows today + future slots
+      return !isPast;
+    });
+  }, [allSessions, filterExperienceId, statusFilter, todayIso]);
+
+  // Group chronologically by date
+  const groupedByDate = useMemo(() => {
+    const map = new Map();
+    filteredSessions.forEach((s) => {
+      if (!map.has(s.isoDate)) map.set(s.isoDate, []);
+      map.get(s.isoDate).push(s);
+    });
+    return Array.from(map.entries()).map(([isoDate, items]) => ({
+      isoDate,
+      ...formatGroupHeader(isoDate, todayIso),
+      items
+    }));
+  }, [filteredSessions, todayIso]);
+
+  const composerWindowEval = useMemo(
+    () => evaluateSessionWindow(sessionDateIso, startTime24, endDateIso, endTime24, todayIso),
+    [sessionDateIso, startTime24, endDateIso, endTime24, todayIso]
+  );
+
+  const editWindowEval = useMemo(
+    () =>
+      editingSession
+        ? evaluateSessionWindow(editStartDateIso, editStart24, editEndDateIso, editEnd24, todayIso)
+        : { valid: true, error: '', minutes: 0, daySpan: 0 },
+    [editingSession, editStartDateIso, editStart24, editEndDateIso, editEnd24, todayIso]
+  );
+
+  const composerExpDefaults = useMemo(() => {
+    const matched = experienceList.find((ex) => ex.id === composerExpId) || experienceList[0];
+    const defaultCap = parseInt(String(matched?.groupSize || '').replace(/\D+/g, ''), 10) || 12;
+    const defaultPrice = Number(matched?.price) || 799;
+    return { defaultCap, defaultPrice };
+  }, [experienceList, composerExpId]);
+
+  const handleStartDateChange = (nextStartIso) => {
+    const span = Math.min(3, Math.max(0, diffIsoDays(sessionDateIso, endDateIso)));
+    setSessionDateIso(nextStartIso);
+    setEndDateIso(addDaysToIsoDate(nextStartIso, span));
+    setFormError('');
+  };
+
+  const handleStartTimeChange = (nextStartTime) => {
+    setStartTime24(nextStartTime);
+    if (endDateIso === sessionDateIso && nextStartTime >= endTime24) {
+      setEndDateIso(addDaysToIsoDate(sessionDateIso, 1));
+    }
+    setFormError('');
+  };
+
+  const handleEndTimeChange = (nextEndTime) => {
+    setEndTime24(nextEndTime);
+    if (endDateIso === sessionDateIso && nextEndTime <= startTime24) {
+      setEndDateIso(addDaysToIsoDate(sessionDateIso, 1));
+    }
+    setFormError('');
+  };
+
+  const handleEditStartDateChange = (nextStartIso) => {
+    const span = Math.min(3, Math.max(0, diffIsoDays(editStartDateIso, editEndDateIso)));
+    setEditStartDateIso(nextStartIso);
+    setEditEndDateIso(addDaysToIsoDate(nextStartIso, span));
+    setEditError('');
+  };
+
+  const handleEditStartTimeChange = (nextStartTime) => {
+    setEditStart24(nextStartTime);
+    if (editEndDateIso === editStartDateIso && nextStartTime >= editEnd24) {
+      setEditEndDateIso(addDaysToIsoDate(editStartDateIso, 1));
+    }
+    setEditError('');
+  };
+
+  const handleEditEndTimeChange = (nextEndTime) => {
+    setEditEnd24(nextEndTime);
+    if (editEndDateIso === editStartDateIso && nextEndTime <= editStart24) {
+      setEditEndDateIso(addDaysToIsoDate(editStartDateIso, 1));
+    }
+    setEditError('');
+  };
+
+  const handleFilterChange = (nextExpId) => {
+    setFilterExperienceId(nextExpId);
+    onFilterExperienceChange?.(nextExpId);
+    if (nextExpId !== 'all') setComposerExpId(nextExpId);
+  };
+
+  const openScheduleModal = () => {
+    const targetExp =
+      experienceList.find((e) => e.id === (filterExperienceId !== 'all' ? filterExperienceId : composerExpId)) ||
+      experienceList[0];
+    if (targetExp) {
+      setComposerExpId(targetExp.id);
+      const cap = parseInt(String(targetExp.groupSize || '').replace(/\D+/g, ''), 10);
+      setMaxAttendees(String(cap > 0 ? cap : 12));
+      setPriceOverride(String(targetExp.price || 799));
+    } else {
+      setMaxAttendees('12');
+      setPriceOverride('799');
+    }
+    setEndDateIso(sessionDateIso);
+    setStartTime24('07:00');
+    setEndTime24('10:00');
+    setRepeatNextWeekend(false);
+    setFieldErrors({});
+    setFormError('');
+    setIsComposerOpen(true);
   };
 
   const handleAddSession = async (e) => {
     e.preventDefault();
     setFormError('');
-
-    if (!sessionDateIso || !startTime24 || !endTime24) {
-      setFormError('Please pick a session date and start/end times.');
-      return;
+    const nextFieldErrors = {};
+    const targetExp = experienceList.find((ex) => ex.id === composerExpId);
+    if (!targetExp) {
+      nextFieldErrors.experience = 'Please select an experience.';
     }
+    const seatsErr = validateSeatsInput(maxAttendees);
+    if (seatsErr) nextFieldErrors.seats = seatsErr;
+    const priceErr = validatePriceInput(priceOverride);
+    if (priceErr) nextFieldErrors.price = priceErr;
 
-    const startDt = combineIsoDateAndTime(sessionDateIso, startTime24);
-    const endDt = combineIsoDateAndTime(sessionDateIso, endTime24);
-    if (!startDt || !endDt || endDt <= startDt) {
-      setFormError('End time must be after the start time.');
-      return;
-    }
-
-    const finalCutoff = activeCutoffDisplay.trim();
-    if (!finalCutoff) {
-      setFormError('Please enter a registration cutoff.');
-      return;
+    if (!composerWindowEval.valid) {
+      setFormError(composerWindowEval.error);
     }
 
-    if (minAttendees < 1 || maxAttendees < 1) {
-      setFormError('Minimum and maximum attendees must be at least 1.');
+    const daySpan = diffIsoDays(sessionDateIso, endDateIso);
+    const nextStartIso = addSevenDaysToIsoDate(sessionDateIso);
+    const nextEndIso = addDaysToIsoDate(nextStartIso, daySpan);
+    if (repeatNextWeekend && nextStartIso > maxHorizonIso) {
+      setFormError('Repeated slot next week exceeds the 90-day booking horizon.');
+      setFieldErrors(nextFieldErrors);
       return;
     }
-    if (minAttendees > maxAttendees) {
-      setFormError('Minimum attendees cannot be greater than maximum capacity.');
+
+    setFieldErrors(nextFieldErrors);
+    if (Object.keys(nextFieldErrors).length > 0 || !composerWindowEval.valid) {
       return;
     }
+
+    const capNum = parseInt(String(maxAttendees).trim(), 10);
+    const finalPrice = Number(String(priceOverride).trim());
 
     const baseId = Date.now();
+    const overnightSuffix = daySpan === 1 ? ' (+1d)' : daySpan > 1 ? ` (+${daySpan}d)` : '';
     const primaryLocal = {
       id: `sess-${baseId}`,
       date: formatFullSessionDateFromIso(sessionDateIso),
       startTime: formatTime12h(startTime24),
-      endTime: formatTime12h(endTime24),
+      endTime: `${formatTime12h(endTime24)}${overnightSuffix}`,
       startDateTime: `${sessionDateIso}T${startTime24}:00`,
-      endDateTime: `${sessionDateIso}T${endTime24}:00`,
-      regDeadline: finalCutoff,
-      minAttendees,
-      availableSpots: maxAttendees,
-      totalCapacity: maxAttendees,
+      endDateTime: `${endDateIso}T${endTime24}:00`,
+      availableSpots: capNum,
+      totalCapacity: capNum,
       registeredCount: 0,
+      price: finalPrice,
       status: 'OPEN',
       waitlistEnabled
     };
-
-    const nextWeekIso = addSevenDaysToIsoDate(sessionDateIso);
-    const matchedRule = CUTOFF_PRESETS.find((r) => r.id === cutoffRule);
-    const nextWeekCutoff =
-      matchedRule && matchedRule.hours !== null
-        ? computeCutoffReadable(nextWeekIso, startTime24, matchedRule.hours)
-        : finalCutoff;
 
     let created = [primaryLocal];
     if (repeatNextWeekend) {
       created.push({
         ...primaryLocal,
         id: `sess-${baseId + 1}`,
-        date: formatFullSessionDateFromIso(nextWeekIso),
-        startDateTime: `${nextWeekIso}T${startTime24}:00`,
-        endDateTime: `${nextWeekIso}T${endTime24}:00`,
-        regDeadline: nextWeekCutoff
+        date: formatFullSessionDateFromIso(nextStartIso),
+        startDateTime: `${nextStartIso}T${startTime24}:00`,
+        endDateTime: `${nextEndIso}T${endTime24}:00`
       });
     }
 
-    if (isUuid(currentExp?.id)) {
+    if (isUuid(targetExp.id)) {
       try {
-        const sessionPrice = Number(currentExp.price) || 799;
-        const createdPrimaryResp = await sessionApi.create({
-          experienceId: currentExp.id,
+        const resp1 = await sessionApi.create({
+          experienceId: targetExp.id,
           startDateTime: `${sessionDateIso}T${startTime24}:00`,
-          endDateTime: `${sessionDateIso}T${endTime24}:00`,
-          capacity: Number(maxAttendees),
-          price: sessionPrice
+          endDateTime: `${endDateIso}T${endTime24}:00`,
+          capacity: capNum,
+          price: finalPrice
         });
-
-        const mappedPrimary = {
-          ...primaryLocal,
-          ...mapSessionFromBackend(createdPrimaryResp),
-          regDeadline: finalCutoff,
-          minAttendees,
-          waitlistEnabled
-        };
-
-        const backendCreated = [mappedPrimary];
-
+        const list = [{ ...primaryLocal, ...mapSessionFromBackend(resp1), waitlistEnabled }];
         if (repeatNextWeekend) {
-          const createdNextResp = await sessionApi.create({
-            experienceId: currentExp.id,
-            startDateTime: `${nextWeekIso}T${startTime24}:00`,
-            endDateTime: `${nextWeekIso}T${endTime24}:00`,
-            capacity: Number(maxAttendees),
-            price: sessionPrice
+          const resp2 = await sessionApi.create({
+            experienceId: targetExp.id,
+            startDateTime: `${nextStartIso}T${startTime24}:00`,
+            endDateTime: `${nextEndIso}T${endTime24}:00`,
+            capacity: capNum,
+            price: finalPrice
           });
-          backendCreated.push({
+          list.push({
             ...primaryLocal,
-            ...mapSessionFromBackend(createdNextResp),
-            date: formatFullSessionDateFromIso(nextWeekIso),
-            regDeadline: nextWeekCutoff,
-            minAttendees,
+            ...mapSessionFromBackend(resp2),
+            date: formatFullSessionDateFromIso(nextStartIso),
             waitlistEnabled
           });
         }
-
-        created = backendCreated;
+        created = list;
       } catch (err) {
         if (!isNetworkOfflineError(err)) {
           setFormError(err.message || 'Could not schedule session on backend.');
@@ -408,52 +565,53 @@ export const ManageSessionsPage = ({
       }
     }
 
-    commitSessions([...created, ...sessions]);
+    onUpdateSessions?.(targetExp.id, [...created, ...(targetExp.sessions || [])]);
     setIsComposerOpen(false);
-    if (showToast) {
-      showToast(
-        repeatNextWeekend
-          ? `Added 2 weekend slots starting ${created[0].date}.`
-          : `Added session slot for ${created[0].date} (${created[0].startTime}).`
-      );
-    }
+    showToast?.(
+      repeatNextWeekend
+        ? `Scheduled 2 slots for ${targetExp.title}.`
+        : `Scheduled ${created[0].date} (${created[0].startTime}) for ${targetExp.title}.`
+    );
   };
 
-  const toggleSessionStatus = async (id) => {
-    const target = sessions.find((s) => s.id === id);
-    if (!target) return;
-    const nextUiStatus = target.status === 'OPEN' ? 'CLOSED' : 'OPEN';
+  const toggleSessionWaitlist = (sess) => {
+    const parent = experienceList.find((ex) => ex.id === sess.experienceId);
+    if (!parent) return;
+    const nextSessions = (parent.sessions || []).map((item) =>
+      (item.sessionId || item.id) === sess.id
+        ? { ...item, waitlistEnabled: !item.waitlistEnabled }
+        : item
+    );
+    onUpdateSessions?.(parent.id, nextSessions);
+  };
 
-    if (isUuid(id)) {
+  const toggleSessionStatus = async (sess) => {
+    const parent = experienceList.find((ex) => ex.id === sess.experienceId);
+    if (!parent) return;
+    const nextUiStatus = sess.status === 'OPEN' ? 'CLOSED' : 'OPEN';
+    if (isUuid(sess.id)) {
       try {
-        await sessionApi.update(id, {
-          status: mapUiStatusToBackend(nextUiStatus)
-        });
+        await sessionApi.update(sess.id, { status: mapUiStatusToBackend(nextUiStatus) });
       } catch (err) {
         if (!isNetworkOfflineError(err)) {
-          showToast?.(err.message || 'Failed to update session status.');
+          showToast?.(err.message || 'Failed to update session status.', 'error');
           return;
         }
       }
     }
-
-    const nextSessions = sessions.map((s) =>
-      s.id === id ? { ...s, status: nextUiStatus } : s
+    const nextSessions = (parent.sessions || []).map((item) =>
+      (item.sessionId || item.id) === sess.id ? { ...item, status: nextUiStatus } : item
     );
-    commitSessions(nextSessions);
-  };
-
-  const toggleSessionWaitlist = (id) => {
-    const nextSessions = sessions.map((s) =>
-      s.id === id ? { ...s, waitlistEnabled: !s.waitlistEnabled } : s
-    );
-    commitSessions(nextSessions);
+    onUpdateSessions?.(parent.id, nextSessions);
+    showToast?.(nextUiStatus === 'OPEN' ? 'Bookings reopened.' : 'Bookings closed.');
   };
 
   const handleDuplicateNextWeek = async (sess) => {
+    const parent = experienceList.find((ex) => ex.id === sess.experienceId);
+    if (!parent) return;
     const clonedDate = addSevenDaysToString(sess.date);
     const totalCap = sess.totalCapacity || 12;
-    let clonedSession = {
+    let cloned = {
       ...sess,
       id: `sess-${Date.now()}`,
       date: clonedDate,
@@ -462,725 +620,905 @@ export const ManageSessionsPage = ({
       status: 'OPEN'
     };
 
-    if (isUuid(currentExp?.id)) {
+    if (isUuid(parent.id)) {
       try {
-        const parsedBase = parseSessionDate(sess.date);
-        const baseIso = sess.startDateTime
-          ? String(sess.startDateTime).slice(0, 10)
-          : parsedBase
-            ? toIsoDate(parsedBase)
-            : sessionDateIso;
-        const nextIso = addSevenDaysToIsoDate(baseIso);
-        const startClock = sess.startDateTime
-          ? String(sess.startDateTime).slice(11, 19)
-          : `${startTime24}:00`;
-        const endClock = sess.endDateTime
-          ? String(sess.endDateTime).slice(11, 19)
-          : `${endTime24}:00`;
-
+        const nextIso = addSevenDaysToIsoDate(sess.isoDate);
+        const startClock = sess.startDateTime ? String(sess.startDateTime).slice(11, 19) : '07:00:00';
+        const endClock = sess.endDateTime ? String(sess.endDateTime).slice(11, 19) : '10:00:00';
         const resp = await sessionApi.create({
-          experienceId: currentExp.id,
+          experienceId: parent.id,
           startDateTime: `${nextIso}T${startClock}`,
           endDateTime: `${nextIso}T${endClock}`,
           capacity: Number(totalCap),
-          price: Number(sess.price ?? currentExp.price) || 799
+          price: Number(sess.price) || 799
         });
-        clonedSession = {
-          ...clonedSession,
-          ...mapSessionFromBackend(resp)
-        };
+        cloned = { ...cloned, ...mapSessionFromBackend(resp) };
       } catch (err) {
         if (!isNetworkOfflineError(err)) {
-          showToast?.(err.message || 'Could not duplicate session on backend.');
+          showToast?.(err.message || 'Could not duplicate session.', 'error');
           return;
         }
       }
     }
 
-    commitSessions([clonedSession, ...sessions]);
-    if (showToast) {
-      showToast(`Duplicated slot for ${clonedDate}.`);
+    onUpdateSessions?.(parent.id, [cloned, ...(parent.sessions || [])]);
+    showToast?.(`Duplicated slot for ${clonedDate}.`);
+  };
+
+  const openEditModal = (sess) => {
+    const startIso = sess.startDateTime
+      ? String(sess.startDateTime).slice(0, 10)
+      : sess.isoDate || todayIso;
+    const endIso = sess.endDateTime
+      ? String(sess.endDateTime).slice(0, 10)
+      : startIso;
+    setEditingSession(sess);
+    setEditSeats(String(sess.totalCapacity || 12));
+    setEditPrice(String(sess.price ?? 799));
+    setEditStartDateIso(startIso);
+    setEditEndDateIso(endIso >= startIso ? endIso : startIso);
+    setEditStart24(sess.startDateTime ? String(sess.startDateTime).slice(11, 16) : '07:00');
+    setEditEnd24(sess.endDateTime ? String(sess.endDateTime).slice(11, 16) : '10:00');
+    setEditFieldErrors({});
+    setEditError('');
+  };
+
+  const handleSaveSessionEdit = async (e) => {
+    e.preventDefault();
+    if (!editingSession) return;
+    const nextErr = {};
+    const seatsErr = validateSeatsInput(editSeats, { minBooked: editingSession.registeredCount || 0 });
+    if (seatsErr) nextErr.seats = seatsErr;
+    const priceErr = validatePriceInput(editPrice);
+    if (priceErr) nextErr.price = priceErr;
+    setEditFieldErrors(nextErr);
+
+    if (!editWindowEval.valid) {
+      setEditError(editWindowEval.error);
+    }
+    if (Object.keys(nextErr).length > 0 || !editWindowEval.valid) {
+      return;
+    }
+    const capNum = parseInt(String(editSeats).trim(), 10);
+    const nextPriceNum = Number(String(editPrice).trim());
+    const parent = experienceList.find((ex) => ex.id === editingSession.experienceId);
+    if (!parent) return;
+
+    const span = diffIsoDays(editStartDateIso, editEndDateIso);
+    const overnightSuffix = span === 1 ? ' (+1d)' : span > 1 ? ` (+${span}d)` : '';
+
+    setSavingEdit(true);
+    try {
+      if (isUuid(editingSession.id)) {
+        await sessionApi.update(editingSession.id, {
+          startDateTime: `${editStartDateIso}T${editStart24}:00`,
+          endDateTime: `${editEndDateIso}T${editEnd24}:00`,
+          capacity: capNum,
+          price: nextPriceNum
+        });
+      }
+      const nextSessions = (parent.sessions || []).map((item) => {
+        if ((item.sessionId || item.id) !== editingSession.id) return item;
+        const booked = item.registeredCount || 0;
+        return {
+          ...item,
+          date: formatFullSessionDateFromIso(editStartDateIso),
+          totalCapacity: capNum,
+          availableSpots: Math.max(0, capNum - booked),
+          price: nextPriceNum,
+          startTime: formatTime12h(editStart24),
+          endTime: `${formatTime12h(editEnd24)}${overnightSuffix}`,
+          startDateTime: `${editStartDateIso}T${editStart24}:00`,
+          endDateTime: `${editEndDateIso}T${editEnd24}:00`
+        };
+      });
+      onUpdateSessions?.(parent.id, nextSessions);
+      setEditingSession(null);
+      showToast?.('Session timing, seats & price updated.');
+    } catch (err) {
+      setEditError(err?.message || 'Could not update session.');
+    } finally {
+      setSavingEdit(false);
     }
   };
 
-  const hostNavTabs = [
-    { id: 'dashboard', label: 'Command Center' },
-    { id: 'create-experience', label: 'Create Experience' },
-    { id: 'manage-sessions', label: 'Manage Sessions' }
-  ];
-
-  const hostDisplayName = currentUser?.name || 'Parth Deshmukh';
-  const cityDisplay = currentExp?.location?.city || 'Pune';
-
-  const openSlotsCount = sessions.filter((s) => s.status === 'OPEN').length;
-  const totalBooked = sessions.reduce((acc, s) => acc + (s.registeredCount || 0), 0);
-  const totalCapacity = sessions.reduce((acc, s) => acc + (s.totalCapacity || 0), 0);
-  const avgFill = totalCapacity > 0 ? Math.round((totalBooked / totalCapacity) * 100) : 0;
-
-  const filteredSessions = sessions.filter((s) => {
-    if (sessionFilter === 'open') return s.status === 'OPEN';
-    if (sessionFilter === 'closed') return s.status === 'CLOSED' || s.status === 'SOLD_OUT';
-    return true;
-  });
-
-  const experienceOptions = useMemo(
-    () =>
-      experienceList.map((exp) => ({
-        value: exp.id,
-        label: exp.title,
-        image: exp.images?.[0] || '/media/exp-boardgames.jpg',
-        subtitle: `${exp.location?.city || 'Pune'} · ${exp.categoryLabel || exp.category || 'Experience'}`
-      })),
-    [experienceList]
-  );
-
-  const inputClass =
-    'w-full px-4 py-3 rounded-2xl bg-[#EFECE6]/70 border border-transparent focus:border-[#1A1816]/30 focus:bg-white focus:outline-none text-xs sm:text-sm text-[#1A1816] font-medium transition-colors';
-  const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-[#5C564E] mb-1.5';
-
   return (
-    <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 pt-4 pb-6 space-y-6">
-      {/* Host Sub-Navigation Pill */}
-      {onViewChange && (
-        <div className="flex justify-start">
-          <ContinuousTabs
-            tabs={hostNavTabs}
-            activeId="manage-sessions"
-            onChange={(id) => onViewChange(id)}
-            layoutId="host-workspace-tabs"
-          />
-        </div>
-      )}
-
-      {/* Comfortable Breathable Warm Sand Studio Header */}
-      <div className="bg-[#F7E7C8] rounded-[28px] px-7 py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="min-w-0 flex-1 flex items-center gap-4">
-          <img
-            src={currentExp?.images?.[0] || '/media/exp-boardgames.jpg'}
-            alt={currentExp?.title || 'Experience'}
-            className="w-16 h-16 rounded-2xl object-cover shrink-0 bg-[#EFECE6]"
-          />
-
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#5C564E] truncate">
-              Session Studio · {cityDisplay} · {hostDisplayName}
-            </div>
-
-            <div className="max-w-xl w-full min-w-0">
-              <CustomSelect
-                ariaLabel="Switch Experience"
-                options={experienceOptions}
-                value={currentExp?.id || ''}
-                onChange={handleSwitchExperience}
-                variant="white"
-                shape="pill"
-                size="lg"
-                triggerClassName="px-4 py-3"
-                menuClassName="w-full min-w-[280px] sm:min-w-[420px]"
-              />
-            </div>
+    <div className="w-full">
+      {/* Seamless Warm-Sand Header Band matching Host Studio & Polls */}
+      <section className="bg-[#F7E7C8] border-b border-[#E5DDD0] py-4 sm:py-5">
+        <div className="w-full px-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E] block">
+              WEEKEND SCHEDULE · CROSS-EXPERIENCE
+            </span>
+            <h1 className="font-hero-display text-2xl sm:text-3xl font-extrabold text-[#1A1816]">
+              Sessions Manager<span className="text-[#00A8C6]">.</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-[#5C564E]">
+              All scheduled slots across your experiences grouped chronologically—catch overlapping timings at a glance.
+            </p>
           </div>
-        </div>
-
-        <div className="shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-4">
-          <span className="text-xs sm:text-sm font-bold text-[#5C564E] whitespace-nowrap">
-            {openSlotsCount} Open · {totalBooked}/{totalCapacity} Seats · {avgFill}% Fill
-          </span>
 
           <button
             type="button"
-            onClick={() => {
-              setFormError('');
-              setIsComposerOpen((v) => !v);
-            }}
-            className="inline-flex items-center gap-2 bg-[#1A1816] hover:bg-[#2C2825] text-white rounded-full px-6 py-3.5 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+            onClick={openScheduleModal}
+            className="inline-flex items-center gap-2 bg-[#1A1816] hover:bg-[#2C2825] text-white rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer self-start lg:self-center shrink-0"
           >
-            {isComposerOpen ? (
-              <>
-                <X className="w-4 h-4 text-[#F7E7C8]" />
-                <span>Close Studio</span>
-              </>
-            ) : (
-              <>
-                <Plus className="w-4 h-4 text-[#F7E7C8]" />
-                <span>Schedule Session</span>
-              </>
-            )}
+            <Plus className="w-4 h-4 text-[#F7E7C8]" />
+            <span>Schedule Session</span>
           </button>
+        </div>
+      </section>
+
+      <div className="bg-[#F9F9F7] py-8">
+        <div className="w-full px-4 sm:px-6 space-y-6">
+
+      {/* Top Filter Toolbar: All Experiences Dropdown + Status Pills */}
+      <div className="bg-[#EFECE6] rounded-[24px] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="inline-flex flex-wrap items-center gap-1 bg-white p-1.5 rounded-full self-start">
+          {[
+            { id: 'upcoming', label: 'Upcoming' },
+            { id: 'open', label: 'Open' },
+            { id: 'closed', label: 'Closed' },
+            { id: 'past', label: 'Past' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStatusFilter(tab.id)}
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                statusFilter === tab.id
+                  ? 'bg-[#1A1816] text-white'
+                  : 'text-[#5C564E] hover:text-[#1A1816]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="w-full lg:w-auto flex items-center gap-2">
+          <CustomSelect
+            ariaLabel="Filter by Experience"
+            value={filterExperienceId}
+            onChange={handleFilterChange}
+            variant="white"
+            shape="pill"
+            align="right"
+            className="w-full sm:min-w-[460px] lg:w-[560px] xl:w-[620px]"
+            triggerClassName="border border-[#1A1816]/12 font-bold text-xs sm:text-sm py-2.5"
+            options={[
+              {
+                value: 'all',
+                label: `All Experiences (${allSessions.length} slots)`
+              },
+              ...experienceList.map((exp) => ({
+                value: exp.id,
+                label: exp.title,
+                subtitle: `${exp.location?.city || 'Pune'} · ${(exp.sessions || []).length} slots`,
+                image: exp.images?.[0]
+              }))
+            ]}
+          />
         </div>
       </div>
 
-      {/* INLINE EXPANDABLE "SCHEDULE NEW SESSION" STUDIO */}
-      <AnimatePresence initial={false}>
-        {isComposerOpen && (
-          <motion.div
-            key="inline-session-composer"
-            initial={{ opacity: 0, height: 0, overflow: 'hidden' }}
-            animate={{
-              opacity: 1,
-              height: 'auto',
-              transition: { duration: 0.26, ease: [0.22, 1, 0.36, 1] },
-              transitionEnd: { overflow: 'visible' }
-            }}
-            exit={{
-              opacity: 0,
-              height: 0,
-              overflow: 'hidden',
-              transition: { duration: 0.2, ease: 'easeIn' }
-            }}
-            className="mb-6"
+      {/* Chronologically Grouped Sessions */}
+      {groupedByDate.length === 0 ? (
+        <div className="bg-white border border-[#1A1816]/8 rounded-[28px] p-12 text-center space-y-3">
+          <Calendar className="w-8 h-8 text-[#5C564E]/60 mx-auto" />
+          <div className="space-y-1">
+            <p className="text-sm font-bold text-[#1A1816]">No sessions match this filter</p>
+            <p className="text-xs text-[#5C564E]">
+              Schedule a new weekend slot or switch filters to see other cohorts.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openScheduleModal}
+            className="inline-flex items-center gap-1.5 bg-[#1A1816] text-white rounded-full px-5 py-2.5 text-xs font-bold cursor-pointer"
           >
-            <div className="bg-white rounded-[28px] p-6 sm:p-7 space-y-6">
-            {/* Composer Header */}
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#EFECE6]">
-              <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#00A8C6] block">
-                  New Session Slot · {cityDisplay}
-                </span>
-                <h2 className="font-hero-display text-xl sm:text-2xl font-extrabold text-[#1A1816]">
-                  Schedule New Session
+            <Plus className="w-3.5 h-3.5 text-[#F7E7C8]" />
+            <span>Schedule Session</span>
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {groupedByDate.map((group) => (
+            <section key={group.isoDate} className="space-y-3">
+              {/* Date Group Header */}
+              <div className="flex items-center gap-2 px-2">
+                {group.isLiveDay && <span className="w-2 h-2 rounded-full bg-[#00A8C6]" />}
+                <h2 className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#5C564E]">
+                  {group.label}
                 </h2>
+                <span className="text-[11px] font-bold text-[#5C564E]/75">
+                  ({group.items.length} {group.items.length === 1 ? 'session' : 'sessions'})
+                </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setIsComposerOpen(false)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#EFECE6] hover:bg-[#E5DDD0] text-xs font-bold text-[#1A1816] transition-colors cursor-pointer"
-              >
-                <span>Cancel</span>
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+              <div className="rounded-[28px] bg-[#EFECE6]/70 p-3.5 space-y-3">
+                {group.items.map((sess) => {
+                  const totalCap = sess.totalCapacity || 12;
+                  const booked = sess.registeredCount || 0;
+                  const spotsLeft =
+                    typeof sess.availableSpots === 'number'
+                      ? sess.availableSpots
+                      : Math.max(0, totalCap - booked);
+                  const fillPercent = totalCap > 0 ? Math.min(100, Math.round((booked / totalCap) * 100)) : 0;
+                  const isOpen = sess.status === 'OPEN';
+                  const badge = getCalendarBadgeParts(sess.date, sess.isoDate);
 
-            <form onSubmit={handleAddSession} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* LEFT COLUMN (lg:col-span-5): QUICK WEEKEND PICKS + CUSTOM REACT MINI-CALENDAR */}
-              <div className="lg:col-span-5 space-y-3">
-                <div className="grid grid-cols-4 gap-1.5">
-                  {weekendPresets.map((preset) => {
-                    const isActive = sessionDateIso === preset.isoStr;
-                    return (
+                  return (
+                    <div
+                      key={sess.id}
+                      className="bg-white rounded-[22px] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative"
+                    >
+                      {/* Left: Thumbnail + Date Badge + Experience Title + Time + Venue */}
+                      <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                        <img
+                          src={sess.experienceImage}
+                          alt={sess.experienceTitle}
+                          className="w-14 h-14 rounded-2xl object-cover shrink-0 bg-[#EFECE6]"
+                        />
+
+                        <div className="w-12 h-14 rounded-2xl bg-[#F7E7C8] flex flex-col items-center justify-center shrink-0">
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-[#5C564E] leading-none">
+                            {badge.month}
+                          </span>
+                          <span className="font-hero-display text-lg font-extrabold text-[#1A1816] leading-tight">
+                            {badge.day}
+                          </span>
+                        </div>
+
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-display font-extrabold text-sm sm:text-base text-[#1A1816] truncate">
+                              {sess.experienceTitle}
+                            </span>
+                            {isOpen ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#00A8C6]/12 text-[#007B91] text-[10px] font-bold whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#00A8C6]" />
+                                Open
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#EFECE6] text-[#5C564E] text-[10px] font-bold whitespace-nowrap">
+                                {sess.status === 'SOLD_OUT' ? 'Sold Out' : 'Closed'}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#5C564E]">
+                            <span className="inline-flex items-center gap-1 font-semibold text-[#1A1816] whitespace-nowrap">
+                              <Clock className="w-3.5 h-3.5 text-[#00A8C6]" />
+                              {sess.startTime} – {sess.endTime}
+                            </span>
+                            <span className="inline-flex items-center gap-1 truncate">
+                              <MapPin className="w-3.5 h-3.5 text-[#5C564E] shrink-0" />
+                              <span className="truncate">{sess.venueSummary}</span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Middle: Fixed-Width Seat Capacity Column (Aligned Across All Rows) */}
+                      <div className="w-full lg:w-44 shrink-0 space-y-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] block">
+                          Seat Capacity
+                        </span>
+                        <span className="text-xs font-extrabold text-[#1A1816] block whitespace-nowrap tabular-nums">
+                          {booked} / {totalCap} seats ({spotsLeft} left)
+                        </span>
+                        <div className="h-2.5 w-full rounded-full bg-[#EFECE6] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              fillPercent >= 100 ? 'bg-[#1A1816]' : 'bg-[#00A8C6]'
+                            }`}
+                            style={{ width: `${fillPercent}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Right: Waitlist Toggle + Check-In CTA + Overflow Menu */}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleSessionWaitlist(sess)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                            sess.waitlistEnabled
+                              ? 'bg-[#00A8C6]/12 text-[#007B91] hover:bg-[#00A8C6]/20'
+                              : 'bg-[#EFECE6] text-[#5C564E] hover:bg-[#E5DDD0]'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              sess.waitlistEnabled ? 'bg-[#00A8C6]' : 'bg-[#5C564E]/50'
+                            }`}
+                          />
+                          Waitlist: {sess.waitlistEnabled ? 'On' : 'Off'}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onOpenSessionCheckIn?.(sess.id)}
+                          className="inline-flex items-center gap-1.5 bg-[#1A1816] hover:bg-[#2C2825] text-white rounded-full px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                        >
+                          <span>Check-In</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8]" />
+                        </button>
+
+                        <div className="relative" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => setOpenMenuId((prev) => (prev === sess.id ? null : sess.id))}
+                            aria-label="More session actions"
+                            className="p-2 rounded-full border border-[#1A1816]/12 hover:border-[#1A1816] text-[#1A1816] transition-colors cursor-pointer"
+                          >
+                            <MoreHorizontal className="w-4 h-4" />
+                          </button>
+
+                          {openMenuId === sess.id && (
+                            <div className="absolute right-0 mt-1.5 w-48 bg-white border border-[#1A1816]/12 rounded-2xl shadow-xl p-1.5 z-30 space-y-0.5 text-xs font-semibold">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  handleDuplicateNextWeek(sess);
+                                }}
+                                className="w-full px-3 py-2 rounded-xl text-left text-[#1A1816] hover:bg-[#FAF9F6] flex items-center gap-2 cursor-pointer"
+                              >
+                                <Copy className="w-3.5 h-3.5 text-[#00A8C6]" />
+                                <span>Duplicate (+1 Week)</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  openEditModal(sess);
+                                }}
+                                className="w-full px-3 py-2 rounded-xl text-left text-[#1A1816] hover:bg-[#FAF9F6] flex items-center gap-2 cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5 text-[#00A8C6]" />
+                                <span>Edit Time / Seats</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  toggleSessionStatus(sess);
+                                }}
+                                className="w-full px-3 py-2 rounded-xl text-left text-[#1A1816] hover:bg-[#FAF9F6] flex items-center gap-2 cursor-pointer"
+                              >
+                                {isOpen ? (
+                                  <>
+                                    <Lock className="w-3.5 h-3.5 text-amber-600" />
+                                    <span>Close Bookings</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Unlock className="w-3.5 h-3.5 text-emerald-600" />
+                                    <span>Reopen Bookings</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {/* SCHEDULE SESSION MODAL */}
+      <AnimatePresence>
+        {isComposerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsComposerOpen(false)}
+            className="fixed inset-0 z-50 bg-[#1A1816]/55 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#FAF9F6] border border-[#1A1816]/12 rounded-[28px] max-w-xl w-full p-6 sm:p-7 space-y-5 shadow-2xl overflow-visible"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#00A8C6] block">
+                    New Weekend Slot
+                  </span>
+                  <h2 className="font-hero-display text-xl sm:text-2xl font-extrabold text-[#1A1816]">
+                    Schedule Session
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsComposerOpen(false)}
+                  className="p-1.5 rounded-full hover:bg-[#EFECE6] text-[#5C564E] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleAddSession} noValidate className="space-y-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                    Experience *
+                  </label>
+                  <CustomSelect
+                    ariaLabel="Select experience"
+                    value={composerExpId}
+                    onChange={(nextExpId) => {
+                      setComposerExpId(nextExpId);
+                      setFieldErrors((prev) => ({ ...prev, experience: '' }));
+                      const matched = experienceList.find((ex) => ex.id === nextExpId);
+                      if (matched) {
+                        const cap = parseInt(String(matched.groupSize || '').replace(/\D+/g, ''), 10);
+                        setMaxAttendees(String(cap > 0 ? cap : 12));
+                        setPriceOverride(String(matched.price || 799));
+                        setFieldErrors((prev) => ({ ...prev, seats: '', price: '' }));
+                      }
+                    }}
+                    variant="white"
+                    shape="field"
+                    triggerClassName="border border-[#1A1816]/15 font-bold text-sm py-2.5"
+                    options={experienceList.map((exp) => ({
+                      value: exp.id,
+                      label: exp.title,
+                      subtitle: exp.location?.city || 'Pune',
+                      image: exp.images?.[0]
+                    }))}
+                  />
+                  {fieldErrors.experience && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#C53030]">
+                      {fieldErrors.experience}
+                    </p>
+                  )}
+                </div>
+
+                {/* QUICK START Presets */}
+                <div className="space-y-1.5">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
+                    Quick Start
+                  </span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {weekendPresets.map((preset) => (
                       <button
                         key={preset.id}
                         type="button"
-                        onClick={() => handleSelectDateIso(preset.isoStr)}
-                        className={`py-2 px-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                          isActive
+                        onClick={() => handleStartDateChange(preset.isoStr)}
+                        className={`py-2 px-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                          sessionDateIso === preset.isoStr
                             ? 'bg-[#1A1816] text-white'
                             : 'bg-[#EFECE6] hover:bg-[#F7E7C8] text-[#1A1816]'
                         }`}
                       >
                         {preset.label}
                       </button>
-                    );
-                  })}
-                </div>
-
-                {/* Built-in Interactive Month Calendar */}
-                <div className="bg-[#EFECE6]/60 rounded-[22px] p-4 space-y-3">
-                  {/* Month Navigation Header */}
-                  <div className="flex items-center justify-between px-1">
-                    <span className="font-display text-sm sm:text-base font-extrabold text-[#1A1816]">
-                      {MONTHS_FULL[calendarMonth.month]} {calendarMonth.year}
-                    </span>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleShiftMonth(-1)}
-                        aria-label="Previous month"
-                        className="w-8 h-8 rounded-full bg-white hover:bg-[#F7E7C8] text-[#1A1816] flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleShiftMonth(1)}
-                        aria-label="Next month"
-                        className="w-8 h-8 rounded-full bg-white hover:bg-[#F7E7C8] text-[#1A1816] flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Weekday Row */}
-                  <div className="grid grid-cols-7 gap-1">
-                    {CALENDAR_HEADERS.map((wd) => (
-                      <div
-                        key={wd}
-                        className="text-center text-[11px] font-bold text-[#5C564E] py-1"
-                      >
-                        {wd}
-                      </div>
                     ))}
                   </div>
-
-                  {/* Calendar Grid */}
-                  <div className="grid grid-cols-7 gap-1">
-                    {calendarDays.map((cell, idx) => {
-                      if (!cell) {
-                        return <div key={`empty-${idx}`} className="h-10" />;
-                      }
-
-                      const isSelected = cell.isoStr === sessionDateIso;
-                      const hasScheduled = scheduledDateIsoSet.has(cell.isoStr);
-
-                      return (
-                        <button
-                          key={cell.isoStr}
-                          type="button"
-                          disabled={cell.isPast}
-                          onClick={() => handleSelectDateIso(cell.isoStr)}
-                          className={`relative h-10 w-full flex flex-col items-center justify-center rounded-full text-xs transition-all duration-150 ${
-                            cell.isPast
-                              ? 'opacity-30 pointer-events-none text-[#5C564E]'
-                              : isSelected
-                                ? 'bg-[#1A1816] text-white font-extrabold cursor-pointer'
-                                : cell.isWeekend
-                                  ? 'bg-[#F7E7C8]/70 hover:bg-[#F7E7C8] text-[#1A1816] font-semibold cursor-pointer'
-                                  : 'hover:bg-white text-[#1A1816] font-medium cursor-pointer'
-                          }`}
-                        >
-                          <span className="leading-none">{cell.day}</span>
-                          {hasScheduled && (
-                            <span
-                              className="w-1 h-1 rounded-full bg-[#00A8C6] mt-0.5"
-                              title="Session already scheduled on this date"
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1 px-1 text-[10px] font-semibold text-[#5C564E]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#F7E7C8]" />
-                      Weekends highlighted
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#00A8C6]" />
-                      Existing slot
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* RIGHT COLUMN (lg:col-span-7): SELECTED DATE, 30M TIME PICKERS, CUTOFF, CAPACITY & TOGGLES */}
-              <div className="lg:col-span-7 space-y-5">
-                {/* Selected Date Summary */}
-                <div className="bg-[#FAF9F6] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <Calendar className="w-4 h-4 text-[#00A8C6] shrink-0" />
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] block leading-none">
-                        Selected Date
-                      </span>
-                      <span className="text-sm sm:text-base font-extrabold text-[#1A1816]">
-                        {formatFullSessionDateFromIso(sessionDateIso)}
-                      </span>
-                    </div>
-                  </div>
-                  {scheduledDateIsoSet.has(sessionDateIso) && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#00A8C6]/12 text-[#007B91] text-[11px] font-bold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#00A8C6]" />
-                      Has existing slot
-                    </span>
-                  )}
                 </div>
 
-                {/* Time-of-Day Presets + Clean 30-Min Time Dropdowns */}
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className={`${labelClass} mb-0`}>Session Time *</span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {TIME_OF_DAY_PRESETS.map((slot) => {
-                        const isMatched = startTime24 === slot.start && endTime24 === slot.end;
-                        return (
-                          <button
-                            key={slot.id}
-                            type="button"
-                            onClick={() => {
-                              setStartTime24(slot.start);
-                              setEndTime24(slot.end);
-                            }}
-                            className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                              isMatched
-                                ? 'bg-[#00A8C6] text-white'
-                                : 'bg-[#EFECE6] hover:bg-[#F7E7C8] text-[#1A1816]'
-                            }`}
-                          >
-                            {slot.label}
-                          </button>
-                        );
-                      })}
+                {/* Luma / Google Calendar Compact Start & End Rows */}
+                <div className="bg-white border border-[#1A1816]/10 rounded-2xl p-4 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2.5">
+                    <span className="sm:col-span-2 text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
+                      Start
+                    </span>
+                    <div className="sm:col-span-6">
+                      <DatePickerField
+                        ariaLabel="Start date"
+                        value={sessionDateIso}
+                        onChange={handleStartDateChange}
+                        minIso={todayIso}
+                        maxIso={maxHorizonIso}
+                      />
                     </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
-                        Start Time
-                      </span>
-                      <CustomSelect
-                        ariaLabel="Start Time"
-                        icon={Clock}
-                        options={TIME_SLOTS_30M}
+                    <div className="sm:col-span-4">
+                      <TimePickerField
+                        ariaLabel="Start time"
                         value={startTime24}
-                        onChange={setStartTime24}
-                        variant="field"
-                        shape="field"
-                        size="md"
+                        onChange={handleStartTimeChange}
+                        direction="auto"
+                        align="right"
                       />
                     </div>
+                  </div>
 
-                    <div>
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
-                        End Time
-                      </span>
-                      <CustomSelect
-                        ariaLabel="End Time"
-                        icon={Clock}
-                        options={TIME_SLOTS_30M}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2.5">
+                    <span className="sm:col-span-2 text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
+                      End
+                    </span>
+                    <div className="sm:col-span-6">
+                      <DatePickerField
+                        ariaLabel="End date"
+                        value={endDateIso}
+                        onChange={(nextEnd) => {
+                          setEndDateIso(nextEnd);
+                          setFormError('');
+                        }}
+                        minIso={sessionDateIso}
+                        maxIso={addDaysToIsoDate(sessionDateIso, 3)}
+                      />
+                    </div>
+                    <div className="sm:col-span-4">
+                      <TimePickerField
+                        ariaLabel="End time"
                         value={endTime24}
-                        onChange={setEndTime24}
-                        variant="field"
-                        shape="field"
-                        size="md"
+                        onChange={handleEndTimeChange}
+                        direction="auto"
+                        align="right"
                       />
                     </div>
                   </div>
-                </div>
 
-                {/* Registration Cutoff Pills (Reveal custom input only when Custom is active) */}
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className={`${labelClass} mb-0`}>Registration Cutoff *</label>
-                    {cutoffRule !== 'custom' && (
-                      <span className="text-[11px] font-semibold text-[#5C564E]">
-                        Closes: {activeCutoffDisplay}
+                  {/* Live Duration Pill + Overnight / >12h Guardrail Note */}
+                  <div className="sm:pl-[16.666%] pt-0.5 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${
+                          !composerWindowEval.valid
+                            ? 'bg-[#FDF2F2] text-[#C53030]'
+                            : composerWindowEval.daySpan > 0
+                              ? 'bg-[#E0F2FE] text-[#007B91]'
+                              : 'bg-[#FAF9F6] text-[#1A1816] border border-[#1A1816]/10'
+                        }`}
+                      >
+                        <span>↳ {formatDurationSummary(composerWindowEval.minutes, composerWindowEval.daySpan)}</span>
                       </span>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {CUTOFF_PRESETS.map((rule) => {
-                      const isActive = cutoffRule === rule.id;
-                      return (
-                        <button
-                          key={rule.id}
-                          type="button"
-                          onClick={() => {
-                            if (rule.id === 'custom' && cutoffRule !== 'custom') {
-                              setCustomCutoffText(activeCutoffDisplay);
-                            }
-                            setCutoffRule(rule.id);
-                          }}
-                          className={`py-2 px-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                            isActive
-                              ? 'bg-[#1A1816] text-white'
-                              : 'bg-[#EFECE6] hover:bg-[#F7E7C8] text-[#1A1816]'
-                          }`}
-                        >
-                          {rule.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                    </div>
 
-                  {cutoffRule === 'custom' && (
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Fri, 18 Dec 2026, 04:00 PM"
-                      value={customCutoffText}
-                      onChange={(e) => setCustomCutoffText(e.target.value)}
-                      className={inputClass}
-                    />
-                  )}
+                    {composerWindowEval.valid &&
+                      composerWindowEval.minutes > LONG_DURATION_WARNING_MINUTES && (
+                        <p className="text-[11px] font-semibold text-[#9A5B13] bg-[#FFF7E6] border border-[#E5C88B] rounded-xl px-3 py-1.5">
+                          {Math.round(composerWindowEval.minutes / 60)}-hour cohort — confirm this is an overnight or multi-day experience.
+                        </p>
+                      )}
+                  </div>
                 </div>
 
-                {/* Min Attendees & Max Capacity */}
+                {/* Seats & Price */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className={labelClass}>Min Attendees</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                      Seats * <span className="font-medium normal-case">(Default: {composerExpDefaults.defaultCap})</span>
+                    </label>
                     <input
-                      type="number"
-                      min="1"
-                      value={minAttendees}
-                      onChange={(e) => setMinAttendees(parseInt(e.target.value, 10) || 1)}
-                      className={`${inputClass} font-bold`}
+                      type="text"
+                      inputMode="numeric"
+                      value={maxAttendees}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setMaxAttendees(v);
+                        setFieldErrors((prev) => ({ ...prev, seats: validateSeatsInput(v) }));
+                      }}
+                      onBlur={() =>
+                        setFieldErrors((prev) => ({ ...prev, seats: validateSeatsInput(maxAttendees) }))
+                      }
+                      className={`w-full bg-white border rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#1A1816] focus:outline-none ${
+                        fieldErrors.seats
+                          ? 'border-[#C53030] focus:border-[#C53030]'
+                          : 'border-[#1A1816]/15 focus:border-[#1A1816]'
+                      }`}
                     />
+                    {fieldErrors.seats && (
+                      <p className="mt-1 text-[11px] font-semibold text-[#C53030]">
+                        {fieldErrors.seats}
+                      </p>
+                    )}
                   </div>
                   <div>
-                    <label className={labelClass}>Max Capacity</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                      Price ₹ * <span className="font-medium normal-case">(Default: {composerExpDefaults.defaultPrice})</span>
+                    </label>
                     <input
-                      type="number"
-                      min="1"
-                      value={maxAttendees}
-                      onChange={(e) => setMaxAttendees(parseInt(e.target.value, 10) || 1)}
-                      className={`${inputClass} font-bold`}
+                      type="text"
+                      inputMode="decimal"
+                      value={priceOverride}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setPriceOverride(v);
+                        setFieldErrors((prev) => ({ ...prev, price: validatePriceInput(v) }));
+                      }}
+                      onBlur={() =>
+                        setFieldErrors((prev) => ({ ...prev, price: validatePriceInput(priceOverride) }))
+                      }
+                      className={`w-full bg-white border rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#1A1816] focus:outline-none ${
+                        fieldErrors.price
+                          ? 'border-[#C53030] focus:border-[#C53030]'
+                          : 'border-[#1A1816]/15 focus:border-[#1A1816]'
+                      }`}
                     />
+                    {fieldErrors.price && (
+                      <p className="mt-1 text-[11px] font-semibold text-[#C53030]">
+                        {fieldErrors.price}
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                {formError && (
-                  <div className="p-3 rounded-2xl bg-[#FFF7ED] text-xs font-semibold text-[#EA580C] flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span>{formError}</span>
-                  </div>
-                )}
-
-                {/* Bottom Row: Inline Toggles + Primary Submit Pill */}
-                <div className="pt-2 border-t border-[#EFECE6] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={repeatNextWeekend}
-                      onClick={() => setRepeatNextWeekend((v) => !v)}
-                      className="inline-flex items-center gap-2.5 cursor-pointer"
+                <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-bold text-[#1A1816]">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={repeatNextWeekend}
+                    onClick={() => setRepeatNextWeekend((v) => !v)}
+                    className="inline-flex items-center gap-2.5 text-left cursor-pointer group"
+                  >
+                    <span
+                      className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
+                        repeatNextWeekend
+                          ? 'bg-[#1A1816] text-white'
+                          : 'bg-[#EFECE6] text-transparent border border-[#1A1816]/20 group-hover:border-[#1A1816]/45'
+                      }`}
                     >
-                      <span
-                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
-                          repeatNextWeekend ? 'bg-[#00A8C6]' : 'bg-[#E5DDD0]'
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform duration-200 ${
-                            repeatNextWeekend ? 'translate-x-[18px]' : 'translate-x-[2px]'
-                          }`}
-                        />
-                      </span>
-                      <span className="text-xs font-bold text-[#1A1816]">
-                        Repeat next weekend (+7 days)
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={waitlistEnabled}
-                      onClick={() => setWaitlistEnabled((v) => !v)}
-                      className="inline-flex items-center gap-2.5 cursor-pointer"
-                    >
-                      <span
-                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
-                          waitlistEnabled ? 'bg-[#00A8C6]' : 'bg-[#E5DDD0]'
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform duration-200 ${
-                            waitlistEnabled ? 'translate-x-[18px]' : 'translate-x-[2px]'
-                          }`}
-                        />
-                      </span>
-                      <span className="text-xs font-bold text-[#1A1816]">
-                        Enable Waitlist when full
-                      </span>
-                    </button>
-                  </div>
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </span>
+                    <span>Repeat next weekend (+7 days)</span>
+                  </button>
 
                   <button
-                    type="submit"
-                    className="inline-flex items-center justify-center gap-2 bg-[#1A1816] hover:bg-[#2C2825] text-white rounded-full px-6 py-3 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                    type="button"
+                    role="checkbox"
+                    aria-checked={waitlistEnabled}
+                    onClick={() => setWaitlistEnabled((v) => !v)}
+                    className="inline-flex items-center gap-2.5 text-left cursor-pointer group"
                   >
-                    <Plus className="w-4 h-4 text-[#F7E7C8]" />
-                    <span>{repeatNextWeekend ? 'Add 2 Session Slots' : 'Add Session Slot'}</span>
+                    <span
+                      className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
+                        waitlistEnabled
+                          ? 'bg-[#1A1816] text-white'
+                          : 'bg-[#EFECE6] text-transparent border border-[#1A1816]/20 group-hover:border-[#1A1816]/45'
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </span>
+                    <span>Enable waitlist when full</span>
                   </button>
                 </div>
-              </div>
-            </form>
-            </div>
+
+                {(formError || !composerWindowEval.valid) && (
+                  <p className="text-xs font-semibold text-[#C53030] flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>{formError || composerWindowEval.error}</span>
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsComposerOpen(false)}
+                    className="px-4 py-2 rounded-full border border-[#1A1816]/15 text-xs font-bold text-[#5C564E] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={
+                      !composerWindowEval.valid ||
+                      Boolean(fieldErrors.experience || fieldErrors.seats || fieldErrors.price)
+                    }
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1A1816] disabled:opacity-45 text-white text-xs font-bold cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#F7E7C8]" />
+                    <span>{repeatNextWeekend ? 'Schedule 2 Slots' : 'Schedule Session'}</span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* FULL-WIDTH SCHEDULED SESSIONS LIST */}
-      <div className="w-full space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
-          <div>
-            <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#1A1816]">
-              Scheduled Sessions ({filteredSessions.length})
-            </h1>
-            <span className="text-xs text-[#5C564E]">
-              Manage active weekend slots, toggle waitlists, or launch guest check-in
-            </span>
-          </div>
-
-          <ContinuousTabs
-            tabs={[
-              { id: 'all', label: 'All Slots' },
-              { id: 'open', label: 'Open' },
-              { id: 'closed', label: 'Closed' }
-            ]}
-            activeId={sessionFilter}
-            onChange={setSessionFilter}
-            layoutId="sessions-filter-pill"
-            className="h-10 shrink-0"
-          />
-        </div>
-
-        <AnimatePresence mode="popLayout">
-          {filteredSessions.length === 0 ? (
-            <motion.div
-              key="empty-sessions"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="bg-[#EFECE6]/70 rounded-[28px] p-12 text-center space-y-3"
-            >
-              <Calendar className="w-8 h-8 text-[#5C564E]/60 mx-auto" />
-              <div className="space-y-1">
-                <p className="text-sm font-bold text-[#1A1816]">No sessions match this filter</p>
-                <p className="text-xs text-[#5C564E]">
-                  Add a new weekend slot to make this experience bookable on Discover.
+      {/* EDIT TIME / SEATS MODAL */}
+      {editingSession && (
+        <div className="fixed inset-0 z-50 bg-[#1A1816]/55 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#FAF9F6] border border-[#1A1816]/12 rounded-[28px] max-w-lg w-full p-6 space-y-4 shadow-2xl overflow-visible">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-hero-display text-xl font-extrabold text-[#1A1816]">
+                  Edit Time &amp; Seats
+                </h3>
+                <p className="text-xs text-[#5C564E] mt-0.5">
+                  {editingSession.experienceTitle} · {editingSession.date}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setFormError('');
-                  setIsComposerOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 bg-[#1A1816] hover:bg-[#2C2825] text-white rounded-full px-5 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
+                onClick={() => setEditingSession(null)}
+                className="p-1.5 rounded-full hover:bg-[#EFECE6] text-[#5C564E] cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5 text-[#F7E7C8]" />
-                <span>Schedule Session</span>
+                <X className="w-4 h-4" />
               </button>
-            </motion.div>
-          ) : (
-            <div className="rounded-[28px] bg-[#EFECE6]/70 p-3.5 space-y-3">
-              {filteredSessions.map((sess) => {
-                const totalCap = sess.totalCapacity || 12;
-                const booked = sess.registeredCount || 0;
-                const spotsLeft =
-                  typeof sess.availableSpots === 'number'
-                    ? sess.availableSpots
-                    : Math.max(0, totalCap - booked);
-                const fillPercent = totalCap > 0 ? Math.min(100, Math.round((booked / totalCap) * 100)) : 0;
-                const isOpen = sess.status === 'OPEN';
-                const badge = getCalendarBadgeParts(sess.date);
-
-                return (
-                  <motion.div
-                    key={sess.id}
-                    layout
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.18 }}
-                    className="bg-white rounded-[22px] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
-                  >
-                    {/* Left: Warm Sand Calendar Badge + Date / Time / Status */}
-                    <div className="flex items-center gap-4 min-w-0">
-                      <div className="w-14 h-14 rounded-2xl bg-[#F7E7C8] flex flex-col items-center justify-center shrink-0">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] leading-none">
-                          {badge.month}
-                        </span>
-                        <span className="font-hero-display text-xl font-extrabold text-[#1A1816] leading-tight mt-0.5">
-                          {badge.day}
-                        </span>
-                      </div>
-
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-extrabold text-sm sm:text-base text-[#1A1816]">
-                            {sess.date}
-                          </span>
-                          {isOpen ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#00A8C6]/12 text-[#007B91] text-[11px] font-bold whitespace-nowrap">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#00A8C6]" />
-                              Open
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EFECE6] text-[#5C564E] text-[11px] font-bold whitespace-nowrap">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#5C564E]/60" />
-                              {sess.status === 'SOLD_OUT' ? 'Sold Out' : 'Closed'}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs font-medium text-[#5C564E]">
-                          {sess.startTime} – {sess.endTime}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Middle: Seat Capacity Bar */}
-                    <div className="flex-1 lg:max-w-sm w-full space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
-                          Seat Capacity
-                        </span>
-                        <span className="font-extrabold text-[#1A1816] whitespace-nowrap">
-                          {booked} / {totalCap} seats ({spotsLeft} left)
-                        </span>
-                      </div>
-                      <div className="h-2.5 w-full rounded-full bg-[#EFECE6] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            fillPercent >= 100 ? 'bg-[#1A1816]' : 'bg-[#00A8C6]'
-                          }`}
-                          style={{ width: `${fillPercent}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Right: Clean Row Actions */}
-                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => toggleSessionWaitlist(sess.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                          sess.waitlistEnabled
-                            ? 'bg-[#00A8C6]/12 text-[#007B91] hover:bg-[#00A8C6]/20'
-                            : 'bg-[#EFECE6] text-[#5C564E] hover:bg-[#E5DDD0]'
-                        }`}
-                      >
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            sess.waitlistEnabled ? 'bg-[#00A8C6]' : 'bg-[#5C564E]/50'
-                          }`}
-                        />
-                        Waitlist: {sess.waitlistEnabled ? 'On' : 'Off'}
-                      </button>
-
-                      {onOpenCheckIn && (
-                        <button
-                          type="button"
-                          onClick={onOpenCheckIn}
-                          className="inline-flex items-center gap-1.5 bg-[#1A1816] hover:bg-[#2C2825] text-white rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
-                        >
-                          <span>Check-In</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8]" />
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicateNextWeek(sess)}
-                        className="px-3.5 py-2 rounded-full bg-[#EFECE6] hover:bg-[#F7E7C8] text-[#1A1816] text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
-                      >
-                        +1 Week
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleSessionStatus(sess.id)}
-                        className={`px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                          isOpen
-                            ? 'bg-[#EFECE6] hover:bg-[#E5DDD0] text-[#1A1816]'
-                            : 'bg-[#F7E7C8] hover:bg-[#EFECE6] text-[#1A1816]'
-                        }`}
-                      >
-                        {isOpen ? 'Close' : 'Reopen'}
-                      </button>
-                    </div>
-                  </motion.div>
-                );
-              })}
             </div>
-          )}
-        </AnimatePresence>
+
+            <form onSubmit={handleSaveSessionEdit} noValidate className="space-y-3.5">
+              <div className="bg-white border border-[#1A1816]/10 rounded-2xl p-3.5 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                  <span className="sm:col-span-2 text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
+                    Start
+                  </span>
+                  <div className="sm:col-span-6">
+                    <DatePickerField
+                      ariaLabel="Edit start date"
+                      value={editStartDateIso}
+                      onChange={handleEditStartDateChange}
+                      minIso={todayIso}
+                      maxIso={maxHorizonIso}
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <TimePickerField
+                      ariaLabel="Edit start time"
+                      value={editStart24}
+                      onChange={handleEditStartTimeChange}
+                      direction="auto"
+                      align="right"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                  <span className="sm:col-span-2 text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
+                    End
+                  </span>
+                  <div className="sm:col-span-6">
+                    <DatePickerField
+                      ariaLabel="Edit end date"
+                      value={editEndDateIso}
+                      onChange={(nextEnd) => {
+                        setEditEndDateIso(nextEnd);
+                        setEditError('');
+                      }}
+                      minIso={editStartDateIso}
+                      maxIso={addDaysToIsoDate(editStartDateIso, 3)}
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <TimePickerField
+                      ariaLabel="Edit end time"
+                      value={editEnd24}
+                      onChange={handleEditEndTimeChange}
+                      direction="auto"
+                      align="right"
+                    />
+                  </div>
+                </div>
+
+                <div className="sm:pl-[16.666%] pt-0.5 space-y-1">
+                  <span
+                    className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold ${
+                      !editWindowEval.valid
+                        ? 'bg-[#FDF2F2] text-[#C53030]'
+                        : editWindowEval.daySpan > 0
+                          ? 'bg-[#E0F2FE] text-[#007B91]'
+                          : 'bg-[#FAF9F6] text-[#1A1816] border border-[#1A1816]/10'
+                    }`}
+                  >
+                    ↳ {formatDurationSummary(editWindowEval.minutes, editWindowEval.daySpan)}
+                  </span>
+                  {editWindowEval.valid &&
+                    editWindowEval.minutes > LONG_DURATION_WARNING_MINUTES && (
+                      <p className="text-[11px] font-semibold text-[#9A5B13] bg-[#FFF7E6] border border-[#E5C88B] rounded-xl px-3 py-1.5">
+                        {Math.round(editWindowEval.minutes / 60)}-hour cohort — confirm this is an overnight or multi-day experience.
+                      </p>
+                    )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                    Seat Capacity *
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={editSeats}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setEditSeats(v);
+                      setEditFieldErrors((prev) => ({
+                        ...prev,
+                        seats: validateSeatsInput(v, { minBooked: editingSession.registeredCount || 0 })
+                      }));
+                    }}
+                    onBlur={() =>
+                      setEditFieldErrors((prev) => ({
+                        ...prev,
+                        seats: validateSeatsInput(editSeats, { minBooked: editingSession.registeredCount || 0 })
+                      }))
+                    }
+                    className={`w-full bg-white border rounded-2xl px-3.5 py-2.5 text-sm font-bold text-[#1A1816] focus:outline-none ${
+                      editFieldErrors.seats
+                        ? 'border-[#C53030] focus:border-[#C53030]'
+                        : 'border-[#1A1816]/15 focus:border-[#1A1816]'
+                    }`}
+                  />
+                  {editFieldErrors.seats && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#C53030]">
+                      {editFieldErrors.seats}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                    Price ₹ *
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={editPrice}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setEditPrice(v);
+                      setEditFieldErrors((prev) => ({
+                        ...prev,
+                        price: validatePriceInput(v)
+                      }));
+                    }}
+                    onBlur={() =>
+                      setEditFieldErrors((prev) => ({
+                        ...prev,
+                        price: validatePriceInput(editPrice)
+                      }))
+                    }
+                    className={`w-full bg-white border rounded-2xl px-3.5 py-2.5 text-sm font-bold text-[#1A1816] focus:outline-none ${
+                      editFieldErrors.price
+                        ? 'border-[#C53030] focus:border-[#C53030]'
+                        : 'border-[#1A1816]/15 focus:border-[#1A1816]'
+                    }`}
+                  />
+                  {editFieldErrors.price && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#C53030]">
+                      {editFieldErrors.price}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {(editError || !editWindowEval.valid) && (
+                <p className="text-xs font-semibold text-[#C53030] flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{editError || editWindowEval.error}</span>
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingSession(null)}
+                  className="px-4 py-2 rounded-full border border-[#1A1816]/15 text-xs font-bold text-[#5C564E] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    savingEdit ||
+                    !editWindowEval.valid ||
+                    Boolean(editFieldErrors.seats || editFieldErrors.price)
+                  }
+                  className="px-5 py-2.5 rounded-full bg-[#1A1816] text-white text-xs font-bold disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  {savingEdit ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+        </div>
       </div>
     </div>
   );

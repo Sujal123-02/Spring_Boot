@@ -3,8 +3,8 @@ package com.springrest.organizer.config;
 import com.springrest.organizer.dto.UserDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 
 import java.util.List;
 import java.util.UUID;
@@ -17,6 +17,6 @@ public interface UserIdentityService {
     @GetMapping("/user")
     List<UserDto> findAll();
 
-    @PatchMapping("/user/{userId}/promote-organizer")
+    @PostMapping("/user/{userId}/promote-organizer")
     UserDto promoteToOrganizer(@PathVariable UUID userId);
 }

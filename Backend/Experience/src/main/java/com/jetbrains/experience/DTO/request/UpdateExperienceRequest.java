@@ -1,7 +1,7 @@
 package com.jetbrains.experience.DTO.request;
 
 import com.jetbrains.experience.entity.ExperienceItineraryItem;
-import com.jetbrains.experience.enums.VibeTag;
+import com.jetbrains.experience.enums.ExperienceCategory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -22,6 +22,11 @@ public class UpdateExperienceRequest {
 
     private UUID venueId;
 
+    private ExperienceCategory category;
+
+    @Size(max = 40, message = "Custom category cannot exceed 40 characters")
+    private String customCategory;
+
     @NotBlank(message = "Title is required")
     private String title;
 
@@ -30,7 +35,7 @@ public class UpdateExperienceRequest {
     private String coverImage;
 
     @Size(max = 3, message = "You can pick up to 3 vibe tags")
-    private Set<VibeTag> vibeTags;
+    private Set<String> vibeTags;
 
     private List<String> included;
 

@@ -75,13 +75,13 @@ public class GlobalExceptionHandler {
                 null);
     }
 
-    @ExceptionHandler(CategoryNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleCategoryNotFound(CategoryNotFoundException ex) {
-        log.error("Category not found: {}", ex.getMessage());
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        log.error("Invalid argument: {}", ex.getMessage());
         return buildResponse(
-                HttpStatus.NOT_FOUND,
-                "Category not found",
-                "The selected category could not be found. Please choose another category.",
+                HttpStatus.BAD_REQUEST,
+                "Invalid request",
+                ex.getMessage(),
                 null);
     }
 
@@ -94,6 +94,7 @@ public class GlobalExceptionHandler {
                 "This session is no longer available or may have been removed.",
                 null);
     }
+
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException ex) {
@@ -140,15 +141,15 @@ public class GlobalExceptionHandler {
                 null);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
-        log.warn("Invalid request argument: {}", ex.getMessage());
-        return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "Invalid request",
-                ex.getMessage(),
-                null);
-    }
+    // @ExceptionHandler(IllegalArgumentException.class)
+    // public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+    //     log.warn("Invalid request argument: {}", ex.getMessage());
+    //     return buildResponse(
+    //             HttpStatus.BAD_REQUEST,
+    //             "Invalid request",
+    //             ex.getMessage(),
+    //             null);
+    // }
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse> handleIllegalState(IllegalStateException ex) {

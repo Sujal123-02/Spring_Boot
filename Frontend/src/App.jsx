@@ -6,25 +6,35 @@ import { DiscoverPage } from './pages/DiscoverPage';
 import { ExperienceDetailPage } from './pages/ExperienceDetailPage';
 import { BookingFlowPage } from './pages/BookingFlowPage';
 import { OrganizerDashboardPage } from './pages/OrganizerDashboardPage';
+import { HostExperiencesPage } from './pages/HostExperiencesPage';
 import { CreateExperiencePage } from './pages/CreateExperiencePage';
 import { ManageSessionsPage } from './pages/ManageSessionsPage';
+import { SessionCheckInPage } from './pages/SessionCheckInPage';
 import { AuthPage } from './pages/AuthPage';
 import { MyPassesPage } from './pages/MyPassesPage';
 import { DigitalPassPage } from './pages/DigitalPassPage';
 import { ProfileSettingsPage } from './pages/ProfileSettingsPage';
 import { HostProfile } from './pages/HostProfile';
+import { StaffCheckInPage } from './pages/StaffCheckInPage';
 import { HostSignupPage } from './pages/HostSignupPage';
 import { CommunityPage } from './pages/CommunityPage';
 import { ClubDetailPage } from './pages/ClubDetailPage';
 import { EXPERIENCES } from './data/mockData';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Sparkles, ArrowRight } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Sparkles, ArrowRight } from 'lucide-react';
 import { pageVariants } from './lib/motion';
 import { PageBackdrop } from './components/PageBackdrop';
 import { useAuth } from './context/AuthContext';
 import { loadLiveExperiences } from './lib/backendSync';
 
-const HOST_ONLY_VIEWS = ['dashboard', 'create-experience', 'manage-sessions'];
+const HOST_ONLY_VIEWS = [
+  'dashboard',
+  'host-experiences',
+  'create-experience',
+  'manage-sessions',
+  'session-checkin',
+  'host-polls'
+];
 const AUTH_REQUIRED_VIEWS = [...HOST_ONLY_VIEWS, 'passes', 'profile', 'host-signup', 'host-status'];
 
 const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
@@ -35,8 +45,18 @@ const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
 
   const categoryParam = params.get('category') || 'all';
   const tabParam = params.get('tab');
+  const sessionIdParam = params.get('sessionId') || '';
   const resolvedPassesTab = ['upcoming', 'saved', 'past'].includes(tabParam) ? tabParam : 'upcoming';
+  const resolvedDashboardTab =
+    tabParam === 'checkin' || tabParam === 'attendees'
+      ? 'attendees'
+      : ['overview', 'sessions', 'polls'].includes(tabParam)
+        ? tabParam
+        : 'overview';
 
+  if (path === '/checkin-staff') {
+    return { view: 'staff-checkin', shareToken: params.get('token') || '', exp: null };
+  }
   if (path === '/login') return { view: 'auth', authMode: 'signin', authRole: resolvedRole, exp: null };
   if (path === '/signup') return { view: 'auth', authMode: 'signup', authRole: resolvedRole, exp: null };
   if (path === '/auth') return { view: 'auth', authMode: 'signin', authRole: resolvedRole, exp: null };
@@ -55,9 +75,48 @@ const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
   if (path === '/profile') return { view: 'profile', exp: null };
   if (path === '/host-signup') return { view: 'host-signup', exp: null };
   if (path === '/host-status') return { view: 'host-status', exp: null };
-  if (path === '/organizer') return { view: 'dashboard', exp: null };
-  if (path === '/host') return { view: 'create-experience', exp: null };
-  if (path === '/sessions') return { view: 'manage-sessions', exp: null };
+  const hostCheckInMatch = path.match(/^\/host\/sessions\/([^/]+)\/checkin$/);
+  if (hostCheckInMatch) {
+    return {
+      view: 'session-checkin',
+      sessionId: decodeURIComponent(hostCheckInMatch[1]),
+      exp: null
+    };
+  }
+  if (path === '/host/experiences') return { view: 'host-experiences', exp: null };
+  if (path === '/host/experiences/new' || path === '/createexperience') {
+    return { view: 'create-experience', exp: null };
+  }
+  if (path === '/host/sessions' || path === '/sessions') {
+    return {
+      view: 'manage-sessions',
+      experienceId: params.get('experienceId') || 'all',
+      exp: null
+    };
+  }
+  if (path === '/host/polls') return { view: 'host-polls', exp: null };
+  if (
+    path === '/host' ||
+    path === '/host/studio' ||
+    path === '/host/hoststudio' ||
+    path === '/hoststudio' ||
+    path === '/organizer'
+  ) {
+    if ((resolvedDashboardTab === 'attendees' || tabParam === 'checkin') && sessionIdParam) {
+      return { view: 'session-checkin', sessionId: sessionIdParam, exp: null };
+    }
+    if (resolvedDashboardTab === 'sessions') {
+      return {
+        view: 'manage-sessions',
+        experienceId: params.get('experienceId') || 'all',
+        exp: null
+      };
+    }
+    if (resolvedDashboardTab === 'polls') {
+      return { view: 'host-polls', exp: null };
+    }
+    return { view: 'dashboard', tab: 'overview', sessionId: sessionIdParam, exp: null };
+  }
   if (path.startsWith('/experience/')) {
     const id = decodeURIComponent(path.replace('/experience/', ''));
     const match = list.find((item) => item.id === id) || list[0];
@@ -73,9 +132,18 @@ const getPathForView = (
   authRole = 'USER',
   discoverCategory = 'all',
   clubSlug = null,
-  passesTab = 'upcoming'
+  passesTab = 'upcoming',
+  dashboardTab = 'overview',
+  dashboardSessionId = '',
+  staffShareToken = '',
+  sessionsFilterExperienceId = 'all',
+  activeCheckInSessionId = ''
 ) => {
   switch (view) {
+    case 'staff-checkin':
+      return staffShareToken
+        ? `/checkin-staff?token=${encodeURIComponent(staffShareToken)}`
+        : '/checkin-staff';
     case 'discover':
       return discoverCategory && discoverCategory !== 'all'
         ? `/discover?category=${encodeURIComponent(discoverCategory)}`
@@ -95,11 +163,21 @@ const getPathForView = (
     case 'host-status':
       return '/host-status';
     case 'dashboard':
-      return '/organizer';
+      return '/host/studio';
+    case 'host-experiences':
+      return '/host/experiences';
     case 'create-experience':
-      return '/host';
+      return '/host/experiences/new';
     case 'manage-sessions':
-      return '/sessions';
+      return sessionsFilterExperienceId && sessionsFilterExperienceId !== 'all'
+        ? `/host/sessions?experienceId=${encodeURIComponent(sessionsFilterExperienceId)}`
+        : '/host/sessions';
+    case 'session-checkin':
+      return activeCheckInSessionId
+        ? `/host/sessions/${encodeURIComponent(activeCheckInSessionId)}/checkin`
+        : '/host/sessions';
+    case 'host-polls':
+      return '/host/polls';
     case 'auth': {
       return authMode === 'signup' ? '/signup' : '/login';
     }
@@ -176,7 +254,21 @@ export function App() {
   const [selectedClubSlug, setSelectedClubSlug] = useState(initialRoute.clubSlug || null);
   const [passesInitialTab, setPassesInitialTab] = useState(initialRoute.tab || 'upcoming');
   const [hostProfileInitialTab, setHostProfileInitialTab] = useState('studio');
-  const [dashboardInitialTab, setDashboardInitialTab] = useState('overview');
+  const [dashboardInitialTab, setDashboardInitialTab] = useState(
+    initialRoute.view === 'dashboard' ? initialRoute.tab || 'overview' : 'overview'
+  );
+  const [dashboardSessionId, setDashboardSessionId] = useState(
+    initialRoute.view === 'dashboard' ? initialRoute.sessionId || '' : ''
+  );
+  const [staffShareToken, setStaffShareToken] = useState(
+    initialRoute.view === 'staff-checkin' ? initialRoute.shareToken || '' : ''
+  );
+  const [sessionsFilterExperienceId, setSessionsFilterExperienceId] = useState(
+    initialRoute.view === 'manage-sessions' ? initialRoute.experienceId || 'all' : 'all'
+  );
+  const [activeCheckInSessionId, setActiveCheckInSessionId] = useState(
+    initialRoute.view === 'session-checkin' ? initialRoute.sessionId || '' : ''
+  );
   const [toastMessage, setToastMessage] = useState(null);
 
   const isHostAccount = currentUser?.role === 'HOST';
@@ -198,7 +290,7 @@ export function App() {
 
   useEffect(() => {
     if (isInitialHostRestricted) {
-      setAuthNotice('Sign in with a Host account to access Organizer Studio');
+      setAuthNotice('Sign in with a Host account to access Host Studio');
     } else if (isInitialAuthRestricted) {
       setAuthNotice('Please sign in to access your Weekend passes and profile.');
     }
@@ -240,13 +332,31 @@ export function App() {
       authRole,
       discoverCategory,
       selectedClubSlug,
-      passesInitialTab
+      passesInitialTab,
+      dashboardInitialTab,
+      dashboardSessionId,
+      staffShareToken,
+      sessionsFilterExperienceId,
+      activeCheckInSessionId
     );
     const currentFull = `${window.location.pathname}${window.location.search}`;
     if (currentView !== 'booking' && currentFull !== nextPath) {
       window.history.pushState({ view: currentView }, '', nextPath);
     }
-  }, [currentView, selectedExperience, authMode, authRole, discoverCategory, selectedClubSlug, passesInitialTab]);
+  }, [
+    currentView,
+    selectedExperience,
+    authMode,
+    authRole,
+    discoverCategory,
+    selectedClubSlug,
+    passesInitialTab,
+    dashboardInitialTab,
+    dashboardSessionId,
+    staffShareToken,
+    sessionsFilterExperienceId,
+    activeCheckInSessionId
+  ]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -257,7 +367,7 @@ export function App() {
         experiences
       );
       if (!currentUser && HOST_ONLY_VIEWS.includes(next.view)) {
-        setAuthNotice('Sign in first, then switch to Host from your account menu to access Organizer Studio.');
+        setAuthNotice('Sign in first, then switch to Host from your account menu to access Host Studio.');
         setAuthMode('signin');
         setAuthRole('USER');
         setCurrentView('auth');
@@ -284,6 +394,19 @@ export function App() {
         setPassesInitialTab(next.tab || 'upcoming');
         if (isHostAccount) persistMode('guest');
       }
+      if (next.view === 'dashboard') {
+        setDashboardInitialTab(next.tab || 'overview');
+        setDashboardSessionId(next.sessionId || '');
+      }
+      if (next.view === 'staff-checkin') {
+        setStaffShareToken(next.shareToken || '');
+      }
+      if (next.view === 'manage-sessions') {
+        setSessionsFilterExperienceId(next.experienceId || 'all');
+      }
+      if (next.view === 'session-checkin') {
+        setActiveCheckInSessionId(next.sessionId || '');
+      }
       if (HOST_ONLY_VIEWS.includes(next.view) && isHostAccount) {
         persistMode('host');
       }
@@ -306,8 +429,39 @@ export function App() {
     );
   };
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
+  const handleUpdateExperience = (idOrUpdatedExp, maybePatch) => {
+    const targetId =
+      typeof idOrUpdatedExp === 'string' ? idOrUpdatedExp : idOrUpdatedExp?.id;
+    const patch =
+      maybePatch && typeof maybePatch === 'object'
+        ? maybePatch
+        : typeof idOrUpdatedExp === 'object'
+          ? idOrUpdatedExp
+          : null;
+    if (!targetId || !patch) return;
+    setExperiences((prev) =>
+      prev.map((exp) => (exp.id === targetId ? { ...exp, ...patch } : exp))
+    );
+    setSelectedExperience((prev) =>
+      prev && prev.id === targetId ? { ...prev, ...patch } : prev
+    );
+  };
+
+  const handleOpenSessionCheckIn = (sessionId) => {
+    if (!sessionId) return;
+    if (isHostAccount) persistMode('host');
+    setActiveCheckInSessionId(sessionId);
+    setCurrentView('session-checkin');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const showToast = (msg, variant) => {
+    if (!msg) return;
+    const text = typeof msg === 'string' ? msg : msg.text || '';
+    const inferredError =
+      variant === 'error' ||
+      /^(unable to|could not|failed|invalid|error)|expired|denied|cannot\b/i.test(text.trim());
+    setToastMessage({ text, isError: inferredError });
     setTimeout(() => setToastMessage(null), 4500);
   };
 
@@ -324,7 +478,7 @@ export function App() {
       openAuthView({
         mode: 'signin',
         role: 'USER',
-        notice: 'Sign in first, then switch to Host from your account menu to access Organizer Studio.'
+        notice: 'Sign in first, then switch to Host from your account menu to access Host Studio.'
       });
       return;
     }
@@ -341,7 +495,15 @@ export function App() {
       return;
     }
     if (view === 'dashboard') {
-      setDashboardInitialTab(tab);
+      setDashboardInitialTab('overview');
+    }
+    if (view === 'profile') {
+      setHostProfileInitialTab(
+        ['studio', 'venues', 'payouts', 'security'].includes(tab) ? tab : 'studio'
+      );
+    }
+    if (view === 'manage-sessions') {
+      setSessionsFilterExperienceId(tab && tab !== 'overview' ? tab : 'all');
     }
     if (view === 'community') {
       setSelectedClubSlug(null);
@@ -393,8 +555,9 @@ export function App() {
     setExperiences([newExp, ...experiences]);
     setSelectedExperience(newExp);
     setSelectedSession(null);
+    setSessionsFilterExperienceId(newExp?.id || 'all');
     setCurrentView('manage-sessions');
-    showToast(`"${newExp.title}" published! Add available session slots below.`);
+    showToast(`"${newExp.title}" published! Schedule its first weekend session below.`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -625,10 +788,11 @@ export function App() {
               persistMode('host');
               navigateToView('dashboard', 'overview');
             }}
+            onOpenExperiences={() => navigateToView('host-experiences')}
             onCreateExperience={() => navigateToView('create-experience')}
             onSelectExperience={(exp) => {
               setSelectedExperience(exp);
-              navigateToView('manage-sessions');
+              navigateToView('manage-sessions', exp?.id || 'all');
             }}
             onSwitchToGuest={() => {
               persistMode('guest');
@@ -686,25 +850,52 @@ export function App() {
             showToast={showToast}
           />
         );
+      case 'staff-checkin':
+        return <StaffCheckInPage shareToken={staffShareToken} />;
       case 'dashboard':
         return (
           <OrganizerDashboardPage
             currentUser={currentUser}
+            experiences={experiences}
             showToast={showToast}
-            initialTab={dashboardInitialTab}
-            onViewChange={(view) => navigateToView(view, 'overview')}
-            onSelectExperience={(exp) => {
-              setSelectedExperience(exp);
-              navigateToView('manage-sessions');
-            }}
+            mode="overview"
+            onViewChange={(view, param) => navigateToView(view, param || 'overview')}
+            onOpenSessionCheckIn={handleOpenSessionCheckIn}
+            onOpenHostProfile={(tab = 'studio') => navigateToView('profile', tab)}
+          />
+        );
+      case 'host-polls':
+        return (
+          <OrganizerDashboardPage
+            currentUser={currentUser}
+            experiences={experiences}
+            showToast={showToast}
+            mode="polls"
+            onViewChange={(view, param) => navigateToView(view, param || 'overview')}
+            onOpenSessionCheckIn={handleOpenSessionCheckIn}
+            onOpenHostProfile={(tab = 'studio') => navigateToView('profile', tab)}
+          />
+        );
+      case 'host-experiences':
+        return (
+          <HostExperiencesPage
+            experiences={experiences}
+            currentUser={currentUser}
+            onCreateExperience={() => navigateToView('create-experience')}
+            onViewSessions={(expId) => navigateToView('manage-sessions', expId || 'all')}
+            onUpdateExperience={handleUpdateExperience}
+            showToast={showToast}
           />
         );
       case 'create-experience':
         return (
           <CreateExperiencePage
             currentUser={currentUser}
-            onBack={() => navigateToView('dashboard', 'overview')}
-            onViewChange={(view) => navigateToView(view, 'overview')}
+            onBack={() => navigateToView('host-experiences')}
+            onViewChange={(view, tab) => {
+              if (view === 'profile' && isHostAccount) persistMode('host');
+              navigateToView(view, tab || 'overview');
+            }}
             onExperienceCreated={handleExperienceCreated}
           />
         );
@@ -712,18 +903,23 @@ export function App() {
         return (
           <ManageSessionsPage
             experiences={experiences}
-            selectedExperience={selectedExperience}
+            initialExperienceId={sessionsFilterExperienceId}
             currentUser={currentUser}
             showToast={showToast}
-            onSelectExperience={setSelectedExperience}
+            onFilterExperienceChange={setSessionsFilterExperienceId}
             onUpdateSessions={handleUpdateExperienceSessions}
-            onBack={() => navigateToView('dashboard', 'overview')}
-            onViewChange={(view) => navigateToView(view, 'overview')}
-            onOpenCheckIn={() => navigateToView('dashboard', 'attendees')}
-            onNavigateToExperience={(exp) => {
-              setSelectedExperience(exp);
-              setCurrentView('detail');
-            }}
+            onOpenSessionCheckIn={handleOpenSessionCheckIn}
+          />
+        );
+      case 'session-checkin':
+        return (
+          <SessionCheckInPage
+            sessionId={activeCheckInSessionId}
+            experiences={experiences}
+            currentUser={currentUser}
+            onBackToSessions={() => navigateToView('manage-sessions', sessionsFilterExperienceId)}
+            onSwitchSession={handleOpenSessionCheckIn}
+            showToast={showToast}
           />
         );
       case 'auth':
@@ -749,9 +945,22 @@ export function App() {
 
   const isAuthView = currentView === 'auth';
   const isHostSignupView = currentView === 'host-signup';
-  const hideChrome = isAuthView || isHostSignupView;
+  const isStaffCheckInView = currentView === 'staff-checkin';
+  const isCreateExperienceView = currentView === 'create-experience';
+  const isSessionCheckInView = currentView === 'session-checkin';
+  const hideChrome =
+    isAuthView ||
+    isHostSignupView ||
+    isStaffCheckInView ||
+    isCreateExperienceView ||
+    isSessionCheckInView;
   const isLandingView = currentView === 'landing';
-  const isHostDashboardActive = currentView === 'dashboard' && effectiveMode === 'host';
+  const isHostDashboardActive =
+    (currentView === 'dashboard' ||
+      currentView === 'host-experiences' ||
+      currentView === 'manage-sessions' ||
+      currentView === 'host-polls') &&
+    effectiveMode === 'host';
   const hasSandHeader = isLandingView || isHostDashboardActive || currentView === 'community' || currentView === 'club-detail';
   const backdropVariant =
     currentView === 'create-experience' || currentView === 'manage-sessions'
@@ -767,7 +976,7 @@ export function App() {
       {/* Sunlit Editorial Craft Background System (Discover / Host) */}
       {!isAuthView && !hasSandHeader && <PageBackdrop variant={backdropVariant} />}
 
-      {/* Toast Notification — Framer Motion enter/exit */}
+      {/* Toast Notification — Positioned cleanly below sticky navbar */}
       <AnimatePresence>
         {toastMessage && (
           <motion.div
@@ -775,10 +984,18 @@ export function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-            className="fixed top-5 right-5 z-[110] bg-[#1A1816] text-white px-4 py-3 rounded-2xl flex items-center gap-3 text-xs sm:text-sm"
+            className={`fixed top-20 right-5 z-[110] px-4 py-3 rounded-2xl flex items-center gap-3 text-xs sm:text-sm shadow-lg ${
+              toastMessage.isError
+                ? 'bg-[#1A1816] text-white border border-rose-500/45'
+                : 'bg-[#1A1816] text-white'
+            }`}
           >
-            <CheckCircle2 className="w-4 h-4 text-[#00A8C6] shrink-0" />
-            <span>{toastMessage}</span>
+            {toastMessage.isError ? (
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-[#00A8C6] shrink-0" />
+            )}
+            <span>{toastMessage.text || toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>

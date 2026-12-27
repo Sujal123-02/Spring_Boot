@@ -11,8 +11,12 @@ import java.util.UUID;
 
 public interface ExperienceService {
     ExperienceResponse createExperience(CreateExperienceRequest request);
+
     ExperienceResponse getExperienceById(UUID id);
+
     List<ExperienceResponse> GetAllExperiences();
+
     ExperienceResponse updateExperience(UUID id, UpdateExperienceRequest updatedExperience);
+
     void deleteExperience(UUID id);
 }

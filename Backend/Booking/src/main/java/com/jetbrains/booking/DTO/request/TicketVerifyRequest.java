@@ -16,4 +16,6 @@ public class TicketVerifyRequest {
     private String passCode;
 
     private UUID organizerId;
+
+    private UUID activeSessionId;
 }

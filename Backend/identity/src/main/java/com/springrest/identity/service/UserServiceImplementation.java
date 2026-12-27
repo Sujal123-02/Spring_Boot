@@ -44,6 +44,7 @@ public class UserServiceImplementation implements UserService {
         userResponse.setMobileVerified(user.isMobileVerified());
         userResponse.setBio(user.getBio());
         userResponse.setHomeHub(user.getHomeHub());
+        userResponse.setAge(user.getAge());
         userResponse.setAvatarUrl(user.getAvatarUrl());
         userResponse.setRole(user.getRole());
         userResponse.setStatus(user.getStatus());
@@ -94,6 +95,7 @@ public class UserServiceImplementation implements UserService {
             user.setLastName(createUserRequest.getLastName());
             user.setEmail(createUserRequest.getEmail().trim().toLowerCase());
             user.setMobileNumber(createUserRequest.getMobileNumber().trim());
+            user.setAge(createUserRequest.getAge());
             user.setPasswordHash(passwordEncoder.encode(createUserRequest.getPassword()));
             User savedUser = userDao.saveAndFlush(user);
 
@@ -145,6 +147,9 @@ public class UserServiceImplementation implements UserService {
         }
         if (updateUserRequest.getHomeHub() != null) {
             user.setHomeHub(updateUserRequest.getHomeHub().trim());
+        }
+        if (updateUserRequest.getAge() != null) {
+            user.setAge(updateUserRequest.getAge());
         }
         if (updateUserRequest.getAvatarUrl() != null) {
             user.setAvatarUrl(updateUserRequest.getAvatarUrl().trim());

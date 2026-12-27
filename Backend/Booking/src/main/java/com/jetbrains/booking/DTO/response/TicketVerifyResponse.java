@@ -16,11 +16,16 @@ import java.util.UUID;
 @AllArgsConstructor
 public class TicketVerifyResponse {
     private boolean valid;
+    private String outcome;
     private String message;
     private UUID ticketId;
     private UUID bookingId;
+    private UUID sessionId;
     private UUID activityId;
     private UUID userId;
+    private String guestName;
+    private String experienceTitle;
+    private LocalDateTime sessionStartTime;
     private String passCode;
     private BookingStatus bookingStatus;
     private TicketStatus ticketStatus;

@@ -19,5 +19,7 @@ public interface TicketService {
 
     TicketVerifyResponse checkInTicket(TicketVerifyRequest request);
 
+    TicketVerifyResponse scanAndCheckIn(TicketVerifyRequest request);
+
     void cancelTicketByBookingId(UUID bookingId);
 }
