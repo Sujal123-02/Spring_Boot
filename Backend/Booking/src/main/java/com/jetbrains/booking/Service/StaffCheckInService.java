@@ -136,7 +136,10 @@ public class StaffCheckInService {
                 request != null ? request.getQrToken() : null,
                 request != null ? request.getPassCode() : null,
                 link.getOrganizerId(),
-                link.getSessionId()
+                link.getSessionId(),
+                null,
+                null,
+                false
         );
         return ticketService.scanAndCheckIn(scanReq);
     }

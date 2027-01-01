@@ -952,7 +952,7 @@ export function App() {
                 adjustSessionSeats(
                   cancelledPass.experienceId,
                   cancelledPass.sessionId,
-                  +(cancelledPass.guestCount || 1)
+                  +(cancelledPass.cancelledSeats || cancelledPass.guestCount || 1)
                 );
               }
             }}

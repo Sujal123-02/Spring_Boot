@@ -39,6 +39,7 @@ export const BookingFlowPage = ({
   experience,
   session,
   initialGuestCount = 1,
+  showToast,
   onBack,
   onComplete
 }) => {
@@ -66,7 +67,7 @@ export const BookingFlowPage = ({
   const [coGuests, setCoGuests] = useState([]);
   const [coGuestError, setCoGuestError] = useState('');
 
-  const [acceptedWaiver, setAcceptedWaiver] = useState(true);
+  const [acceptedWaiver, setAcceptedWaiver] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -137,7 +138,7 @@ export const BookingFlowPage = ({
     return `${mins}:${remainder < 10 ? '0' : ''}${remainder}`;
   };
 
-  const price = experience ? experience.price : 399;
+  const price = Number(session?.price ?? experience?.price ?? 0);
   const platformFee = 49;
   const subtotal = price * guestCount;
   const gst = Math.round(subtotal * 0.18);
@@ -223,7 +224,7 @@ export const BookingFlowPage = ({
     if (createdBookingId) {
       const confirmed = await bookingApi.update(createdBookingId, {
         bookingStatus: 'CONFIRMED',
-        paymentId: backendPaymentId || generateUuid()
+        ...(backendPaymentId ? { paymentId: backendPaymentId } : {})
       });
 
       finalBookingId = confirmed?.bookingId || createdBookingId;
@@ -330,13 +331,15 @@ export const BookingFlowPage = ({
           seatNumber: `PASS-${guestCount}`,
           guestCount,
           coGuests: buildNormalizedCoGuests(),
+          ...(emergencyContact.trim() ? { emergencyContact: emergencyContact.trim() } : {}),
+          ...(specialNote.trim() ? { specialNote: specialNote.trim() } : {}),
           amount: total
         });
         createdBookingId = created?.bookingId || null;
         backendPaymentId = created?.paymentId || null;
       } catch (err) {
         setFormError(
-          err.message || 'Could not save booking to the database. Please make sure Booking service (port 9004) is running.'
+          err.message || "We couldn't complete your booking right now. Please try again."
         );
         setIsSubmitting(false);
         return;
@@ -409,9 +412,8 @@ export const BookingFlowPage = ({
         return;
       }
 
-      // Fallback when PaymentService (9006) is offline
-      await new Promise((res) => setTimeout(res, 450));
-      await finalizeBookingPass(createdBookingId, backendPaymentId);
+      // Never confirm a booking without verified payment checkout
+      setFormError('Unable to open payment checkout right now. You have not been charged — please try again.');
       setIsSubmitting(false);
     } catch {
       setFormError('Could not complete payment right now. Please check your details and try again.');

@@ -47,6 +47,12 @@ public class ExperienceController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/organizer/{organizerId}")
+    public ResponseEntity<List<ExperienceResponse>> getExperiencesByOrganizer(@PathVariable UUID organizerId) {
+        log.info("Api request for organizer experiences: {}", organizerId);
+        return ResponseEntity.ok(experienceService.getExperiencesByOrganizer(organizerId));
+    }
+
     @PutMapping("/{experienceId}")
     public ResponseEntity<ExperienceResponse> updateExperience(@PathVariable UUID experienceId, @Valid @RequestBody UpdateExperienceRequest request) {
         log.info("Update experience request: {}", request);

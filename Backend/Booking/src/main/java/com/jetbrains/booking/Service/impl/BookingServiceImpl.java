@@ -8,6 +8,7 @@ import com.jetbrains.booking.Exception.BookingNotFoundException;
 import com.jetbrains.booking.Mapper.BookingMapper;
 import com.jetbrains.booking.Repository.BookingRepository;
 import com.jetbrains.booking.Service.BookingService;
+import com.jetbrains.booking.Service.TicketService;
 import com.jetbrains.booking.Service.WaitlistService;
 import com.jetbrains.booking.entity.Booking;
 import com.jetbrains.booking.entity.BookingCoGuest;
@@ -53,6 +54,7 @@ public class BookingServiceImpl implements BookingService {
     private final PaymentClient paymentClient;
     private final CommunityAccessClient communityAccessClient;
     private final WaitlistService waitlistService;
+    private final TicketService ticketService;
 
     @Override
     public BookingResponse createBooking(CreateBookingRequest request) {
@@ -100,6 +102,16 @@ public class BookingServiceImpl implements BookingService {
                     "Session is not open or does not have " + ticketCount + " available seat(s).");
         }
 
+        if (session.getPrice() == null || session.getPrice().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalStateException("Session price is missing.");
+        }
+
+        BigDecimal pricePerPerson = session.getPrice();
+        BigDecimal subtotal = pricePerPerson.multiply(BigDecimal.valueOf(ticketCount));
+        BigDecimal platformFee = BigDecimal.valueOf(49);
+        BigDecimal gst = subtotal.multiply(new BigDecimal("0.18")).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal authoritativeAmount = subtotal.add(platformFee).add(gst);
+
         if (session.getExperienceId() != null) {
             ExperienceDto experience = experienceSessionClient.getExperienceById(session.getExperienceId());
             if (experience != null && "MEMBERS".equalsIgnoreCase(experience.getVisibility())) {
@@ -130,7 +142,15 @@ public class BookingServiceImpl implements BookingService {
                     .seatNumber(request.getSeatNumber())
                     .guestCount(ticketCount)
                     .coGuests(cleanCoGuests)
-                    .amount(request.getAmount())
+                    .introductionPreference(request.getIntroductionPreference())
+                    .emergencyContact(request.getEmergencyContact() != null && !request.getEmergencyContact().isBlank()
+                            ? request.getEmergencyContact().trim()
+                            : null)
+                    .specialNote(request.getSpecialNote() != null && !request.getSpecialNote().isBlank()
+                            ? request.getSpecialNote().trim()
+                            : null)
+                    .pricePerPerson(pricePerPerson)
+                    .amount(authoritativeAmount)
                     .bookingStatus(BookingStatus.PENDING)
                     .expireAt(Instant.now().plus(Duration.ofMinutes(5)))
                     .build();
@@ -211,11 +231,25 @@ public class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
 
         if (request.getBookingStatus() != null) {
-            booking.setBookingStatus(request.getBookingStatus());
-            if (request.getBookingStatus() == BookingStatus.CONFIRMED && booking.getBookedAt() == null) {
-                booking.setBookedAt(Instant.now());
-                booking.setExpireAt(null);
+            if (request.getBookingStatus() == BookingStatus.CONFIRMED) {
+                PaymentResponseDto payment = paymentClient.getPaymentByBookingId(bookingId);
+                if (payment == null
+                        || !"SUCCESS".equalsIgnoreCase(payment.getPaymentStatus())
+                        || !bookingId.equals(payment.getBookingId())
+                        || booking.getPaymentId() == null
+                        || !booking.getPaymentId().equals(payment.getPaymentId())
+                        || (request.getPaymentId() != null && !request.getPaymentId().equals(payment.getPaymentId()))
+                        || payment.getAmount() == null
+                        || booking.getAmount() == null
+                        || booking.getAmount().compareTo(payment.getAmount()) != 0) {
+                    throw new IllegalStateException("Payment verification failed for this booking.");
+                }
+                if (booking.getBookedAt() == null) {
+                    booking.setBookedAt(Instant.now());
+                    booking.setExpireAt(null);
+                }
             }
+            booking.setBookingStatus(request.getBookingStatus());
         }
         if (request.getPaymentId() != null) {
             booking.setPaymentId(request.getPaymentId());
@@ -225,6 +259,9 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Booking updated = bookingRepository.save(booking);
+        if (updated.getBookingStatus() == BookingStatus.CONFIRMED) {
+            ticketService.generateTicketForConfirmedBooking(updated);
+        }
         return bookingMapper.toResponse(updated);
     }
 
@@ -243,17 +280,17 @@ public class BookingServiceImpl implements BookingService {
             throw new IllegalStateException("This booking has already been cancelled.");
         }
 
-        if (booking.getBookingStatus() == BookingStatus.CONFIRMED && booking.getSessionId() != null) {
+        boolean wasConfirmed = booking.getBookingStatus() == BookingStatus.CONFIRMED;
+        if (wasConfirmed && booking.getSessionId() != null) {
+            SessionDto session;
             try {
-                SessionDto session = experienceSessionClient.getSessionById(booking.getSessionId());
-                if (session != null && session.getStartDateTime() != null
-                        && LocalDateTime.now().plusHours(24).isAfter(session.getStartDateTime())) {
-                    throw new IllegalStateException("Refunds are only allowed up to 24 hours before the session starts.");
-                }
-            } catch (IllegalStateException ex) {
-                throw ex;
+                session = experienceSessionClient.getSessionById(booking.getSessionId());
             } catch (Exception ex) {
-                log.warn("Could not verify session start time for 24h refund check: {}", ex.getMessage());
+                throw new IllegalStateException("Could not verify session start time for cancellation. Please try again.");
+            }
+            if (session != null && session.getStartDateTime() != null
+                    && LocalDateTime.now().plusHours(24).isAfter(session.getStartDateTime())) {
+                throw new IllegalStateException("Refunds are only allowed up to 24 hours before the session starts.");
             }
         }
 
@@ -271,7 +308,7 @@ public class BookingServiceImpl implements BookingService {
                 : totalAmount.divide(BigDecimal.valueOf(currentGuests), 2, RoundingMode.HALF_UP)
                         .multiply(BigDecimal.valueOf(seatsToCancel));
 
-        if (booking.getPaymentId() != null && refundAmount.compareTo(BigDecimal.ZERO) > 0) {
+        if (wasConfirmed && booking.getPaymentId() != null && refundAmount.compareTo(BigDecimal.ZERO) > 0) {
             String reason = isFullCancel
                     ? "Cancelled by user"
                     : "Partial cancellation (" + seatsToCancel + " of " + currentGuests + " passes)";

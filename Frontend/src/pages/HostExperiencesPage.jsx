@@ -22,7 +22,8 @@ import {
   toBackendVibeTagEnum,
   toUiVibeTagLabel,
   mapItineraryFromBackend,
-  mapItineraryToBackend
+  mapItineraryToBackend,
+  mapExperienceFromBackend
 } from '../lib/backendSync';
 
 const URL_OR_MEDIA_REGEX = /^(https?:\/\/.+\..+|\/media\/.+)/i;
@@ -36,6 +37,7 @@ export const HostExperiencesPage = ({
   showToast
 }) => {
   const [hostOrganizerId, setHostOrganizerId] = useState(null);
+  const [hostExperiences, setHostExperiences] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'LIVE' | 'DRAFT' | 'PAUSED'
   const [searchQuery, setSearchQuery] = useState('');
   const [editingExp, setEditingExp] = useState(null);
@@ -60,8 +62,13 @@ export const HostExperiencesPage = ({
     if (isUuid(currentUser?.id)) {
       organizerApi
         .getByUserId(currentUser.id, currentUser?.token)
-        .then((org) => {
-          if (active && org?.organizerId) setHostOrganizerId(org.organizerId);
+        .then(async (org) => {
+          if (!active || !org?.organizerId) return;
+          setHostOrganizerId(org.organizerId);
+          const list = await experienceApi.getByOrganizerId(org.organizerId).catch(() => []);
+          if (active && Array.isArray(list)) {
+            setHostExperiences(list.map((raw) => mapExperienceFromBackend(raw, [])));
+          }
         })
         .catch(() => {});
     }
@@ -73,9 +80,17 @@ export const HostExperiencesPage = ({
   const catalog = useMemo(() => {
     if (isUuid(currentUser?.id)) {
       if (!hostOrganizerId) return [];
-      return (experiences || []).filter(
-        (exp) => exp.organizerId === hostOrganizerId || exp.host?.id === hostOrganizerId
+      const liveById = new Map(
+        (experiences || [])
+          .filter((exp) => exp.organizerId === hostOrganizerId || exp.host?.id === hostOrganizerId)
+          .map((exp) => [exp.id, exp])
       );
+      hostExperiences.forEach((draftOrExp) => {
+        if (!liveById.has(draftOrExp.id)) {
+          liveById.set(draftOrExp.id, draftOrExp);
+        }
+      });
+      return Array.from(liveById.values());
     }
     const source = experiences || [];
     if (!hostOrganizerId) return source;
@@ -83,7 +98,7 @@ export const HostExperiencesPage = ({
       (exp) => exp.organizerId === hostOrganizerId || exp.host?.id === hostOrganizerId
     );
     return owned.length > 0 ? owned : source;
-  }, [experiences, hostOrganizerId, currentUser?.id]);
+  }, [experiences, hostExperiences, hostOrganizerId, currentUser?.id]);
 
   const enriched = useMemo(
     () =>

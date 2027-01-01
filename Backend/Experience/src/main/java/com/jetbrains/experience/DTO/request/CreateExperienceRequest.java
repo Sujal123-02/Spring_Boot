@@ -2,6 +2,8 @@ package com.jetbrains.experience.DTO.request;
 
 import com.jetbrains.experience.entity.ExperienceItineraryItem;
 import com.jetbrains.experience.enums.ExperienceCategory;
+import com.jetbrains.experience.enums.ExperienceStatus;
+import com.jetbrains.experience.enums.Visibility;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -51,4 +53,8 @@ public class CreateExperienceRequest {
     private List<String> galleryImages;
 
     private List<@Valid ExperienceItineraryItem> itinerary;
+
+    private Visibility visibility;
+
+    private ExperienceStatus status;
 }

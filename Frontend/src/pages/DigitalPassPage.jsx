@@ -57,18 +57,21 @@ export const DigitalPassPage = ({ pass, onBack, showToast }) => {
     };
   }, [bookingId]);
 
-  const ticketStatus = ticket?.ticketStatus || 'VALID';
-  const paymentStatus = pass?.totalPaid ? 'PAID' : 'CONFIRMED';
+  const ticketStatus = ticket?.ticketStatus || 'PENDING';
+  const paymentStatus = pass?.bookingStatus === 'CONFIRMED' ? 'PAID' : (pass?.bookingStatus || 'PENDING');
 
+  const hasRealTicket = Boolean(ticket?.ticketId || ticket?.qrToken);
   const handleDownloadQr = async () => {
     try {
-      let downloadHref = fallbackQrDataUrl;
-      if (qrUrl && !qrFailed) {
-        const response = await fetch(qrUrl);
-        if (response.ok) {
-          const blob = await response.blob();
-          downloadHref = URL.createObjectURL(blob);
-        }
+      if (!hasRealTicket || !qrUrl || qrFailed) {
+        showToast?.('Your QR pass is not issued yet.', 'error');
+        return;
+      }
+      let downloadHref = null;
+      const response = await fetch(qrUrl);
+      if (response.ok) {
+        const blob = await response.blob();
+        downloadHref = URL.createObjectURL(blob);
       }
       if (!downloadHref) {
         showToast?.('QR image is still preparing.');
@@ -267,24 +270,21 @@ export const DigitalPassPage = ({ pass, onBack, showToast }) => {
             {/* Large QR Box */}
             <div className="md:col-span-5 flex flex-col items-center justify-center bg-[#F7E7C8] rounded-[28px] p-6 space-y-3 h-full">
               <div className="bg-white p-4 rounded-2xl shadow-sm">
-                {qrUrl && !qrFailed ? (
+                {hasRealTicket && qrUrl && !qrFailed ? (
                   <img
                     src={qrUrl}
                     alt="Digital Entry QR Code"
                     onError={() => setQrFailed(true)}
                     className="w-48 h-48 xl:w-56 xl:h-56 object-contain"
                   />
-                ) : fallbackQrDataUrl ? (
-                  <img
-                    src={fallbackQrDataUrl}
-                    alt="Digital Entry QR Code"
-                    className="w-48 h-48 xl:w-56 xl:h-56 object-contain"
-                  />
                 ) : (
-                  <div className="w-48 h-48 xl:w-56 xl:h-56 flex flex-col items-center justify-center text-center gap-2 text-[#5C564E]">
-                    <QrCode className="w-24 h-24 text-[#1A1816]" />
-                    <span className="font-mono text-xs font-bold text-[#1A1816]">
-                      {displayCode}
+                  <div className="w-48 h-48 xl:w-56 xl:h-56 flex flex-col items-center justify-center text-center gap-2 px-4 text-[#5C564E]">
+                    <QrCode className="w-16 h-16 text-[#1A1816]/40" />
+                    <span className="text-xs font-bold text-[#1A1816]">
+                      Pass not issued yet
+                    </span>
+                    <span className="text-[11px] text-[#5C564E]">
+                      Your scannable QR will appear once confirmed.
                     </span>
                   </div>
                 )}

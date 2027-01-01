@@ -20,25 +20,25 @@ export const paymentApi = {
   createOrder: ({ amount, receipt }) =>
     api.post(API_URLS.payment, '/api/razorpay/create-order', { amount, receipt }, {
       fallbackError: 'Failed to create Razorpay order.',
-      offlineMessage: 'Unable to reach payment-service on port 9006.',
+      offlineMessage: 'Unable to reach payments right now. Please try again.',
     }),
 
   verifyPayment: (payload) =>
     api.post(API_URLS.payment, '/api/razorpay/verify-payment', payload, {
       fallbackError: 'Payment verification failed.',
-      offlineMessage: 'Unable to reach payment-service on port 9006.',
+      offlineMessage: 'Unable to reach payments right now. Please try again.',
     }),
 
   requestRefund: (paymentId, payload) =>
     api.post(API_URLS.payment, `/refund/${paymentId}`, payload, {
       fallbackError: 'Failed to request refund.',
-      offlineMessage: 'Unable to reach payment-service on port 9006.',
+      offlineMessage: 'Unable to reach payments right now. Please try again.',
     }),
 
   getRefundByPaymentId: (paymentId) =>
     api.get(API_URLS.payment, `/refund/payment/${paymentId}`, {
       fallbackError: 'Failed to load refund status.',
-      offlineMessage: 'Unable to reach payment-service on port 9006.',
+      offlineMessage: 'Unable to reach payments right now. Please try again.',
     }),
 };
 
@@ -143,28 +143,28 @@ export const authApi = {
   sendOtp: (payload) =>
     api.post(API_URLS.identity, '/auth/otp/send', payload, {
       fallbackError: 'Failed to send verification code.',
-      offlineMessage: 'Unable to reach identity-service. Please make sure it is running on port 9001.',
+      offlineMessage: 'Unable to reach our sign-in service right now. Please try again.',
     }),
   registerOtp: (payload) =>
     api.post(API_URLS.identity, '/auth/register/otp', payload, {
       fallbackError: 'Verification failed.',
-      offlineMessage: 'Unable to reach identity-service. Please make sure it is running on port 9001.',
+      offlineMessage: 'Unable to reach our sign-in service right now. Please try again.',
     }),
   loginOtp: (payload) =>
     api.post(API_URLS.identity, '/auth/login/otp', payload, {
       fallbackError: 'Verification failed.',
-      offlineMessage: 'Unable to reach identity-service. Please make sure it is running on port 9001.',
+      offlineMessage: 'Unable to reach our sign-in service right now. Please try again.',
     }),
   googleOAuth: (payload) =>
     api.post(API_URLS.identity, '/auth/oauth/google', payload, {
       fallbackError: 'Google authentication failed.',
-      offlineMessage: 'Unable to reach identity-service. Please make sure it is running on port 9001.',
+      offlineMessage: 'Unable to reach our sign-in service right now. Please try again.',
     }),
   verifyContact: (payload, token) =>
     api.post(API_URLS.identity, '/auth/contact/verify', payload, {
       token,
       fallbackError: 'Verification failed.',
-      offlineMessage: 'Unable to reach identity-service on port 9001.',
+      offlineMessage: 'Unable to reach our sign-in service right now. Please try again.',
     }),
 };
 
@@ -173,13 +173,13 @@ export const userApi = {
     api.put(API_URLS.identity, `/user/${userId}`, payload, {
       token,
       fallbackError: 'Failed to update profile.',
-      offlineMessage: 'Unable to reach identity-service on port 9001.',
+      offlineMessage: 'Unable to reach our sign-in service right now. Please try again.',
     }),
   deactivate: (userId, token) =>
     api.delete(API_URLS.identity, `/user/${userId}`, {
       token,
       fallbackError: 'Failed to deactivate account.',
-      offlineMessage: 'Unable to reach identity-service on port 9001.',
+      offlineMessage: 'Unable to reach our sign-in service right now. Please try again.',
     }),
 };
 
@@ -193,19 +193,19 @@ export const savedGuestApi = {
     api.post(API_URLS.identity, `/user/${userId}/guests`, payload, {
       token,
       fallbackError: 'Failed to save guest.',
-      offlineMessage: 'Unable to reach identity-service on port 9001.',
+      offlineMessage: 'Unable to reach our sign-in service right now. Please try again.',
     }),
   update: (userId, savedGuestId, payload, token) =>
     api.put(API_URLS.identity, `/user/${userId}/guests/${savedGuestId}`, payload, {
       token,
       fallbackError: 'Failed to update guest.',
-      offlineMessage: 'Unable to reach identity-service on port 9001.',
+      offlineMessage: 'Unable to reach our sign-in service right now. Please try again.',
     }),
   remove: (userId, savedGuestId, token) =>
     api.delete(API_URLS.identity, `/user/${userId}/guests/${savedGuestId}`, {
       token,
       fallbackError: 'Failed to remove guest.',
-      offlineMessage: 'Unable to reach identity-service on port 9001.',
+      offlineMessage: 'Unable to reach our sign-in service right now. Please try again.',
     }),
 };
 
@@ -224,13 +224,13 @@ export const organizerApi = {
     api.post(API_URLS.organizer, '/organizer', payload, {
       token,
       fallbackError: 'Failed to create host profile.',
-      offlineMessage: 'Unable to reach organizer-service. Please make sure it is running on port 9002.',
+      offlineMessage: 'Unable to reach host services right now. Please try again.',
     }),
   update: (organizerId, payload, token) =>
     api.put(API_URLS.organizer, `/organizer/${organizerId}`, payload, {
       token,
       fallbackError: 'Failed to update host profile.',
-      offlineMessage: 'Unable to reach organizer-service on port 9002.',
+      offlineMessage: 'Unable to reach host services right now. Please try again.',
     }),
   getBankAccounts: (organizerId, token) =>
     api.get(API_URLS.organizer, `/bankaccount/organizer/${organizerId}`, {
@@ -241,7 +241,7 @@ export const organizerApi = {
     api.post(API_URLS.organizer, '/bankaccount', payload, {
       token,
       fallbackError: 'Host profile created, but bank account setup failed.',
-      offlineMessage: 'Unable to reach organizer-service on port 9002.',
+      offlineMessage: 'Unable to reach host services right now. Please try again.',
     }),
   makePrimaryBankAccount: (bankAccountId, token) =>
     api.patch(API_URLS.organizer, `/bankaccount/${bankAccountId}/primary`, undefined, {
@@ -262,13 +262,13 @@ export const organizerApi = {
     api.post(API_URLS.organizer, '/document', payload, {
       token,
       fallbackError: 'Host profile created, but KYC document submission failed.',
-      offlineMessage: 'Unable to reach organizer-service on port 9002.',
+      offlineMessage: 'Unable to reach host services right now. Please try again.',
     }),
   reUploadDocument: (documentId, payload, token) =>
     api.put(API_URLS.organizer, `/document/${documentId}`, payload, {
       token,
       fallbackError: 'Failed to re-upload document.',
-      offlineMessage: 'Unable to reach organizer-service on port 9002.',
+      offlineMessage: 'Unable to reach host services right now. Please try again.',
     }),
 };
 
@@ -287,31 +287,31 @@ export const venueApi = {
     api.get(API_URLS.venue, `/venue/organizer/${organizerId}`, {
       token,
       fallbackError: 'Failed to load host venues.',
-      offlineMessage: 'Unable to reach venue-service on port 9003.',
+      offlineMessage: 'Unable to reach venue services right now. Please try again.',
     }),
   create: (payload, token) =>
     api.post(API_URLS.venue, '/venue', payload, {
       token,
       fallbackError: 'Failed to create venue.',
-      offlineMessage: 'Unable to reach venue-service. Please make sure it is running on port 9003.',
+      offlineMessage: 'Unable to reach venue services right now. Please try again.',
     }),
   update: (venueId, payload, token) =>
     api.put(API_URLS.venue, `/venue/${venueId}`, payload, {
       token,
       fallbackError: 'Failed to update venue.',
-      offlineMessage: 'Unable to reach venue-service on port 9003.',
+      offlineMessage: 'Unable to reach venue services right now. Please try again.',
     }),
   changeStatus: (venueId, venueStatus, token) =>
     api.patch(API_URLS.venue, `/venue/${venueId}/status`, { venueStatus }, {
       token,
       fallbackError: 'Failed to update venue status.',
-      offlineMessage: 'Unable to reach venue-service on port 9003.',
+      offlineMessage: 'Unable to reach venue services right now. Please try again.',
     }),
   delete: (venueId, token) =>
     api.delete(API_URLS.venue, `/venue/${venueId}`, {
       token,
       fallbackError: 'Failed to delete venue.',
-      offlineMessage: 'Unable to reach venue-service on port 9003.',
+      offlineMessage: 'Unable to reach venue services right now. Please try again.',
     }),
 };
 
@@ -340,6 +340,8 @@ export const venueImageApi = {
 
 export const experienceApi = {
   getAll: () => api.get(API_URLS.experience, '/api/experiences'),
+  getByOrganizerId: (organizerId) =>
+    api.get(API_URLS.experience, `/api/experiences/organizer/${organizerId}`),
   getById: (experienceId) => api.get(API_URLS.experience, `/api/experiences/${experienceId}`),
   create: (payload) => api.post(API_URLS.experience, '/api/experiences', payload),
   update: (experienceId, payload) =>

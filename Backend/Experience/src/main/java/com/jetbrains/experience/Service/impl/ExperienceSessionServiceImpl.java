@@ -203,6 +203,10 @@ public class ExperienceSessionServiceImpl implements ExperienceSessionService {
         ExperienceSession session = sessionRepository.findByIdForUpdate(sessionId)
                 .orElseThrow(() -> new SessionNotFoundException(sessionId));
 
+        if (session.getStartDateTime() != null && !session.getStartDateTime().isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException("Booking for this session has closed.");
+        }
+
         if (session.getStatus() != SessionStatus.OPEN || session.getAvailableSeats() < count) {
             throw new IllegalStateException("Session is not open or does not have enough available seats.");
         }

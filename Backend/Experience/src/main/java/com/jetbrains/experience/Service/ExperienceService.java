@@ -16,6 +16,8 @@ public interface ExperienceService {
 
     List<ExperienceResponse> GetAllExperiences();
 
+    List<ExperienceResponse> getExperiencesByOrganizer(UUID organizerId);
+
     ExperienceResponse updateExperience(UUID id, UpdateExperienceRequest updatedExperience);
 
     void deleteExperience(UUID id);

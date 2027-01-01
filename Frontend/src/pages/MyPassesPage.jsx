@@ -256,7 +256,7 @@ export const MyPassesPage = ({
     }
     if (st === 'PENDING') {
       return {
-        label: 'Payment Pending · 5-Min Hold',
+        label: 'Awaiting payment',
         cls: 'bg-[#FFFBEB] text-[#B45309]',
         isArchived: false,
         isPending: true,

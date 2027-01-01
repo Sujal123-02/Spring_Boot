@@ -8,7 +8,10 @@ import com.jetbrains.experience.Mapper.ExperienceMapper;
 import com.jetbrains.experience.Repository.ExperienceRepo;
 import com.jetbrains.experience.Service.ExperienceService;
 import com.jetbrains.experience.entity.Experience;
+import com.jetbrains.experience.enums.ApprovalStatus;
 import com.jetbrains.experience.enums.ExperienceCategory;
+import com.jetbrains.experience.enums.ExperienceStatus;
+import com.jetbrains.experience.enums.Visibility;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,6 +59,11 @@ public class ExperienceServiceImpl implements ExperienceService {
         OrganizerDto organizer = organizerClient.getOrganizerById(request.getOrganizerId());
         VenueDto venue = venueClient.getVenueById(request.getVenueId());
 
+        ExperienceStatus status = request.getStatus() != null ? request.getStatus() : ExperienceStatus.DRAFT;
+        ApprovalStatus approvalStatus = status == ExperienceStatus.PUBLISHED
+                ? ApprovalStatus.APPROVED
+                : ApprovalStatus.PENDING;
+
         Experience experience = Experience.builder()
                 .organizerId(request.getOrganizerId())
                 .category(request.getCategory())
@@ -64,6 +72,9 @@ public class ExperienceServiceImpl implements ExperienceService {
                 .title(request.getTitle())
                 .description(request.getDescription())
                 .coverImage(request.getCoverImage())
+                .visibility(request.getVisibility() != null ? request.getVisibility() : Visibility.PUBLIC)
+                .status(status)
+                .approvalStatus(approvalStatus)
                 .vibeTags(request.getVibeTags() != null ? new HashSet<>(request.getVibeTags()) : new HashSet<>())
                 .included(request.getIncluded() != null ? new ArrayList<>(request.getIncluded()) : new ArrayList<>())
                 .requirements(request.getRequirements() != null ? new ArrayList<>(request.getRequirements()) : new ArrayList<>())
@@ -87,9 +98,25 @@ public class ExperienceServiceImpl implements ExperienceService {
     @Override
     @Transactional(readOnly = true)
     public List<ExperienceResponse> GetAllExperiences() {
-        log.info("Getting All Experiences");
+        log.info("Getting Published Experiences");
 
-        return experienceRepo.findAll().stream().map(experienceMapper::toResponse).collect(Collectors.toList());
+        return experienceRepo.findByStatusAndApprovalStatusAndVisibilityNot(
+                        ExperienceStatus.PUBLISHED,
+                        ApprovalStatus.APPROVED,
+                        Visibility.PRIVATE)
+                .stream()
+                .map(experienceMapper::toResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ExperienceResponse> getExperiencesByOrganizer(UUID organizerId) {
+        log.info("Getting Experiences for organizer : {}", organizerId);
+        return experienceRepo.findByOrganizerId(organizerId)
+                .stream()
+                .map(experienceMapper::toResponse)
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -128,6 +155,15 @@ public class ExperienceServiceImpl implements ExperienceService {
         }
         if (updatedExperience.getItinerary() != null) {
             experience.setItinerary(new ArrayList<>(updatedExperience.getItinerary()));
+        }
+        if (updatedExperience.getVisibility() != null) {
+            experience.setVisibility(updatedExperience.getVisibility());
+        }
+        if (updatedExperience.getStatus() != null) {
+            experience.setStatus(updatedExperience.getStatus());
+            if (updatedExperience.getStatus() == ExperienceStatus.PUBLISHED) {
+                experience.setApprovalStatus(ApprovalStatus.APPROVED);
+            }
         }
         Experience result = experienceRepo.save(experience);
 

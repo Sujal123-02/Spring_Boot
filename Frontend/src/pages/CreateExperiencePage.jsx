@@ -650,7 +650,9 @@ export const CreateExperiencePage = ({ onBack, onViewChange, onExperienceCreated
         included: selectedPerks,
         requirements: selectedRequirements,
         galleryImages,
-        itinerary: backendItinerary
+        itinerary: backendItinerary,
+        visibility: visibility || 'PUBLIC',
+        status: status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT'
       });
 
       const createdId = backendResp.experienceId || backendResp.id;
