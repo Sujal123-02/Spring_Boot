@@ -6,7 +6,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-@FeignClient("NotificationService")
+@FeignClient(name = "NotificationService", url = "${services.notification.url:http://localhost:9007}")
 public interface NotificationClient {
     @PostMapping("/notification/send")
     public NotificationResponse sendOtp(@RequestBody NotificationSendRequest notificationSendRequest);
