@@ -158,14 +158,10 @@ export const ExperienceDetailPage = ({
     const dt = s?.startDateTime ? Date.parse(/(Z|[+-]\d\d:?\d\d)$/i.test(s.startDateTime) ? s.startDateTime : s.startDateTime + '+05:30') : NaN;
     return Number.isNaN(dt) ? 0 : dt;
   };
-  const sessions = [...rawSessions].sort((a, b) => {
-    const aMs = parseSessMs(a);
-    const bMs = parseSessMs(b);
-    const aFuture = aMs >= nowMs;
-    const bFuture = bMs >= nowMs;
-    if (aFuture !== bFuture) return aFuture ? -1 : 1;
-    return aMs - bMs;
-  });
+  const upcomingSessions = rawSessions.filter((s) => parseSessMs(s) >= nowMs).sort((a, b) => parseSessMs(a) - parseSessMs(b));
+  const sessions = upcomingSessions.length > 0
+    ? upcomingSessions
+    : [...rawSessions].sort((a, b) => parseSessMs(b) - parseSessMs(a));
   const defaultSession = sessions.find((s) => s.status === 'OPEN' && s.availableSpots > 0) || sessions[0] || null;
   const isSaved = isWishlisted(experience.id);
 
@@ -532,8 +528,9 @@ export const ExperienceDetailPage = ({
                       key={tab.id}
                       type="button"
                       onClick={() => setInfoTab(tab.id)}
-                      className={`relative px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer ${active ? 'text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
-                        }`}
+                      className={`relative px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                        active ? 'text-white' : 'text-[#5C564E] hover:text-[#1A1816]'
+                      }`}
                     >
                       {active && (
                         <motion.span
@@ -779,191 +776,241 @@ export const ExperienceDetailPage = ({
                     <span className="font-hero-display text-3xl sm:text-4xl font-extrabold text-[#1A1816] leading-none">
                       ₹{unitPrice}
                     </span>
-                    <span className="px-3 py-1 rounded-full bg-white text-[#1A1816] text-[11px] font-bold">
-                      Zero-scalp pricing
-                    </span>
+                    <span className="text-xs font-semibold text-[#5C564E]">per pass</span>
                   </div>
+                  <span className="text-[11px] font-semibold text-[#5C564E]">
+                    {experience.duration}
+                  </span>
+                </div>
 
-                  {/* Price Display */}
-                  <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-[#1A1816]/12">
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-hero-display text-3xl sm:text-4xl font-extrabold text-[#1A1816] leading-none">
-                        ₹{unitPrice}
-                      </span>
-                      <span className="px-3 py-1 rounded-full bg-white text-[#1A1816] text-[11px] font-bold">
-                        Zero-scalp pricing
-                      </span>
+                {/* Quick 1-Tap Date Chips (easy for all ages) + Full Dropdown fallback */}
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#5C564E]">
+                    Choose Date &amp; Session
+                  </label>
+
+                  {sessions.length > 0 && sessions.length <= 3 ? (
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {sessions.map((sess) => {
+                        const isPicked = selectedSession?.id === sess.id;
+                        const soldOut =
+                          sess.status === 'FULL' ||
+                          sess.status === 'SOLD_OUT' ||
+                          sess.status === 'CLOSED' ||
+                          (typeof sess.availableSpots === 'number' && sess.availableSpots <= 0);
+                        return (
+                          <button
+                            key={sess.id}
+                            type="button"
+                            onClick={() => setSelectedSession(sess)}
+                            className={`w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left transition-all cursor-pointer ${
+                              isPicked
+                                ? 'bg-[#1A1816] text-white'
+                                : 'bg-white/85 hover:bg-white text-[#1A1816]'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <span className="text-xs font-extrabold block truncate">
+                                {formatPillDate(sess)} · {sess.startTime}
+                              </span>
+                            </div>
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+                                soldOut
+                                  ? 'bg-[#EFECE6] text-[#5C564E]'
+                                  : isPicked
+                                  ? 'bg-[#F7E7C8] text-[#1A1816]'
+                                  : sess.availableSpots <= 3
+                                  ? 'bg-[#FFFBEB] text-[#B45309]'
+                                  : 'bg-[#0891B2]/12 text-[#0891B2]'
+                              }`}
+                            >
+                              {soldOut ? 'Waitlist' : `${sess.availableSpots} left`}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
+                  ) : (
+                    <div onClick={() => setIsSelectOpen(true)} onBlur={() => setTimeout(() => setIsSelectOpen(false), 180)}>
+                      <CustomSelect
+                        ariaLabel="Choose date and session"
+                        icon={Calendar}
+                        options={sessionOptions}
+                        value={selectedSession?.id || ''}
+                        onChange={(nextId) => {
+                          const match = sessions.find((s) => s.id === nextId);
+                          if (match) setSelectedSession(match);
+                          setIsSelectOpen(false);
+                        }}
+                        variant="white"
+                        shape="field"
+                        size="md"
+                        triggerClassName="py-2.5 px-3.5 font-bold"
+                        menuClassName="w-full"
+                      />
+                    </div>
+                  )}
+                </div>
 
-                    {/* Price Display */}
-                    <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-[#1A1816]/12">
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-hero-display text-3xl sm:text-4xl font-extrabold text-[#1A1816] leading-none">
-                          ₹{unitPrice}
-                        </span>
-                        <span className="px-3 py-1 rounded-full bg-white text-[#1A1816] text-[11px] font-bold">
-                          Zero-scalp pricing
+                {/* Live Session Insights & Waitlist Priority Status */}
+                {(sessionInsights?.totalParticipants > 0 || isAlreadyWaiting) && (
+                  <div className="space-y-2 pt-1">
+                    {sessionInsights?.totalParticipants > 0 && (
+                      <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/80 px-3.5 py-2 text-[11px] font-bold text-[#1A1816]">
+                        <span>{sessionInsights.totalParticipants} joining</span>
+                        <span className="text-[#0891B2]">
+                          {sessionInsights.soloParticipants || 0} coming solo
                         </span>
                       </div>
+                    )}
+                    {hasActiveWaitlistOffer && (
+                      <div className="rounded-2xl bg-[#0891B2]/12 px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-bold text-[#0891B2]">
+                          Priority offer active
+                          {myWaitlist?.offerExpiresAt
+                            ? ` until ${new Date(myWaitlist.offerExpiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                            : ''}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={waitlistBusy}
+                          onClick={handleLeaveWaitlist}
+                          className="font-bold text-[#5C564E] hover:text-[#1A1816] underline cursor-pointer shrink-0"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    )}
+                    {myWaitlist?.status === 'WAITING' && !hasActiveWaitlistOffer && (
+                      <div className="rounded-2xl bg-white/80 px-3.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-bold text-[#1A1816]">
+                          You&apos;re on the waitlist
+                        </span>
+                        <button
+                          type="button"
+                          disabled={waitlistBusy}
+                          onClick={handleLeaveWaitlist}
+                          className="font-bold text-[#5C564E] hover:text-[#1A1816] underline cursor-pointer shrink-0"
+                        >
+                          Leave
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
-                      {/* Price Display */}
-                      <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-[#1A1816]/12">
-                        <div className="flex items-baseline gap-2">
-                          <span className="font-hero-display text-3xl sm:text-4xl font-extrabold text-[#1A1816] leading-none">
-                            ₹{unitPrice}
-                          </span>
+                {/* Live Seat Fill Meter + Friendly Animated Guest Stepper */}
+                {selectedSession && !isSelectedSoldOut && (
+                  <div className="space-y-3 pt-0.5">
+                    {/* Visual seat bar (scannable for every age group) */}
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-semibold">
+                        <span className="text-[#1A1816]">
+                          {selectedSession.availableSpots <= 3
+                            ? `Almost full — only ${selectedSession.availableSpots} left`
+                            : `${selectedSession.availableSpots} of ${selectedSession.totalCapacity} spots open`}
+                        </span>
+                        <span className="text-[#5C564E]">
+                          {Math.max(0, (selectedSession.totalCapacity || 12) - selectedSession.availableSpots)} going
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-white/80 overflow-hidden">
+                        <motion.div
+                          initial={false}
+                          animate={{
+                            width: `${Math.min(
+                              100,
+                              Math.max(
+                                10,
+                                (((selectedSession.totalCapacity || 12) - selectedSession.availableSpots) /
+                                  (selectedSession.totalCapacity || 12)) *
+                                  100
+                              )
+                            )}%`
+                          }}
+                          transition={{ duration: 0.45, ease: 'easeOut' }}
+                          className={`h-full rounded-full ${
+                            selectedSession.availableSpots <= 3 ? 'bg-[#D97706]' : 'bg-[#0891B2]'
+                          }`}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-xs font-extrabold text-[#1A1816] block">How many guests?</span>
+                        <AnimatePresence mode="wait">
+                          <motion.span
+                            key={guestMood.label}
+                            initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
+                            transition={{ duration: 0.16 }}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#5C564E]"
+                          >
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: guestMood.dot }}
+                            />
+                            <span className="truncate">{guestMood.label}</span>
+                          </motion.span>
+                        </AnimatePresence>
+                      </div>
+
+                      <div className="inline-flex items-center gap-1.5 bg-white/85 rounded-full p-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setGuestCount((c) => Math.max(1, c - 1))}
+                          disabled={guestCount <= 1}
+                          aria-label="Decrease guest count"
+                          className="w-8 h-8 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+
+                        <div className="w-8 text-center overflow-hidden">
+                          <AnimatePresence mode="popLayout">
+                            <motion.span
+                              key={guestCount}
+                              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.72 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.72 }}
+                              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                              className="inline-block text-sm font-extrabold text-[#1A1816] tabular-nums"
+                            >
+                              {guestCount}
+                            </motion.span>
+                          </AnimatePresence>
                         </div>
 
-                        {/* Quick 1-Tap Date Chips (easy for all ages) + Full Dropdown fallback */}
-                        <div className="space-y-2">
-                          <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#5C564E]">
-                            Choose Date &amp; Session
-                          </label>
+                        <button
+                          type="button"
+                          onClick={() => setGuestCount((c) => Math.min(maxSpots, c + 1))}
+                          disabled={guestCount >= maxSpots}
+                          aria-label="Increase guest count"
+                          className="w-8 h-8 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
 
-                          {sessions.length > 0 && sessions.length <= 4 ? (
-                            <div className="grid grid-cols-1 gap-1.5">
-                              {sessions.map((sess) => {
-                                const isPicked = selectedSession?.id === sess.id;
-                                const soldOut =
-                                  sess.status === 'FULL' ||
-                                  sess.status === 'SOLD_OUT' ||
-                                  sess.status === 'CLOSED' ||
-                                  (typeof sess.availableSpots === 'number' && sess.availableSpots <= 0);
-                                return (
-                                  <button
-                                    key={sess.id}
-                                    type="button"
-                                    onClick={() => setSelectedSession(sess)}
-                                    className={`w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-all cursor-pointer ${isPicked
-                                      ? 'bg-[#1A1816] text-white'
-                                      : 'bg-white/85 hover:bg-white text-[#1A1816]'
-                                      }`}
-                                  >
-                                    <div className="min-w-0">
-                                      <span className="text-xs font-extrabold block truncate">
-                                        {formatPillDate(sess)} · {sess.startTime}
-                                      </span>
-                                    </div>
-                                    <span
-                                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${soldOut
-                                        ? 'bg-[#EFECE6] text-[#5C564E]'
-                                        : isPicked
-                                          ? 'bg-[#F7E7C8] text-[#1A1816]'
-                                          : sess.availableSpots <= 3
-                                            ? 'bg-[#FFFBEB] text-[#B45309]'
-                                            : 'bg-[#0891B2]/12 text-[#0891B2]'
-                                        }`}
-                                    >
-                                      {soldOut ? 'Waitlist' : `${sess.availableSpots} left`}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <div onClick={() => setIsSelectOpen(true)} onBlur={() => setTimeout(() => setIsSelectOpen(false), 180)}>
-                              <CustomSelect
-                                ariaLabel="Choose date and session"
-                                icon={Calendar}
-                                options={sessionOptions}
-                                value={selectedSession?.id || ''}
-                                onChange={(nextId) => {
-                                  const match = sessions.find((s) => s.id === nextId);
-                                  if (match) setSelectedSession(match);
-                                  setIsSelectOpen(false);
-                                }}
-                                variant="white"
-                                shape="field"
-                                size="md"
-                                triggerClassName="py-2.5 px-3.5 font-bold"
-                                menuClassName="w-full"
-                              />
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Live Session Insights & Waitlist Priority Status */}
-                        {(sessionInsights?.totalParticipants > 0 || isAlreadyWaiting) && (
-                          <div className="space-y-2 pt-1">
-                            {sessionInsights?.totalParticipants > 0 && (
-                              <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/80 px-3.5 py-2 text-[11px] font-bold text-[#1A1816]">
-                                <span>{sessionInsights.totalParticipants} joining</span>
-                                <span className="text-[#0891B2]">
-                                  {sessionInsights.soloParticipants || 0} coming solo
-                                </span>
-                              </div>
-                            )}
-                            {hasActiveWaitlistOffer && (
-                              <div className="rounded-2xl bg-[#0891B2]/12 px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px]">
-                                <span className="font-bold text-[#0891B2]">
-                                  Priority offer active
-                                  {myWaitlist?.offerExpiresAt
-                                    ? ` until ${new Date(myWaitlist.offerExpiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                                    : ''}
-                                </span>
-                                <button
-                                  type="button"
-                                  disabled={waitlistBusy}
-                                  onClick={handleLeaveWaitlist}
-                                  className="font-bold text-[#5C564E] hover:text-[#1A1816] underline cursor-pointer shrink-0"
-                                >
-                                  Decline
-                                </button>
-                              </div>
-                            )}
-                            {myWaitlist?.status === 'WAITING' && !hasActiveWaitlistOffer && (
-                              <div className="rounded-2xl bg-white/80 px-3.5 py-2 flex items-center justify-between gap-2 text-[11px]">
-                                <span className="font-bold text-[#1A1816]">
-                                  You&apos;re on the waitlist
-                                </span>
-                                <button
-                                  type="button"
-                                  disabled={waitlistBusy}
-                                  onClick={handleLeaveWaitlist}
-                                  className="font-bold text-[#5C564E] hover:text-[#1A1816] underline cursor-pointer shrink-0"
-                                >
-                                  Leave
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Live Seat Fill Meter + Friendly Animated Guest Stepper */}
-                        {selectedSession && !isSelectedSoldOut && (
-                          <div className="space-y-3 pt-0.5">
-                            {/* Visual seat bar (scannable for every age group) */}
-                            <div className="space-y-1">
-                              <div className="flex items-center justify-between text-[11px] font-semibold">
-                                <span className="text-[#1A1816]">
-                                  {selectedSession.availableSpots <= 3
-                                    ? `Almost full — only ${selectedSession.availableSpots} left`
-                                    : `${selectedSession.availableSpots} of ${selectedSession.totalCapacity} spots open`}
-                                </span>
-                                <span className="text-[#5C564E]">
-                                  {Math.max(0, (selectedSession.totalCapacity || 12) - selectedSession.availableSpots)} going
-                                </span>
-                              </div>
-                              <div className="h-2 w-full rounded-full bg-white/80 overflow-hidden">
-                                <motion.div
-                                  initial={false}
-                                  animate={{
-                                    width: `${Math.min(
-                                      100,
-                                      Math.max(
-                                        10,
-                                        (((selectedSession.totalCapacity || 12) - selectedSession.availableSpots) /
-                                          (selectedSession.totalCapacity || 12)) *
-                                        100
-                                      )
-                                    )}%`
-                                  }}
-                                  transition={{ duration: 0.45, ease: 'easeOut' }}
-                                  className={`h-full rounded-full ${selectedSession.availableSpots <= 3 ? 'bg-[#D97706]' : 'bg-[#0891B2]'
-                                    }`}
-                                />
-                              </div>
-                            </div>
+              {/* PERFORATED TEAR-LINE DIVIDER WITH SYMMETRIC SEMICIRCULAR NOTCHES */}
+              <div className="relative bg-[#F7E7C8] py-1">
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#F4EFE6]"
+                />
+                <div className="border-t-2 border-dashed border-[#1A1816]/15 mx-5" />
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#F4EFE6]"
+                />
+              </div>
 
               {/* TICKET BOTTOM STUB */}
               <div className="bg-[#F7E7C8] rounded-b-[26px] p-4 sm:p-5 pt-3 space-y-2.5">
@@ -999,177 +1046,161 @@ export const ExperienceDetailPage = ({
                   </div>
                 )}
 
-                              {/* TICKET BOTTOM STUB */}
-                              <div className="bg-[#F7E7C8] rounded-b-[26px] p-4 sm:p-5 pt-3 space-y-2.5">
-                                {/* Inset White Breakdown */}
-                                {selectedSession && !isSelectedSoldOut && (
-                                  <div className="bg-white/85 rounded-2xl p-2.5 text-xs space-y-1 select-none">
-                                    <div className="flex justify-between text-[#5C564E]">
-                                      <span>
-                                        {guestCount}× Weekend Pass (₹{unitPrice} ea)
-                                      </span>
-                                      <span className="font-mono text-[#1A1816] font-semibold">
-                                        ₹{passSubtotal}.00
-                                      </span>
-                                    </div>
+                {/* Dynamic Pass Serial Strip + Clean SVG Barcode */}
+                <div className="flex items-center justify-between gap-3 px-1">
+                  <span className="font-mono text-[10px] font-bold tracking-wider text-[#1A1816]/65 truncate">
+                    {buildPassSerial(selectedSession?.date, guestCount)}
+                  </span>
 
-                                    {/* PERFORATED TEAR-LINE DIVIDER WITH SYMMETRIC SEMICIRCULAR NOTCHES */}
-                                    <div className="relative bg-[#F7E7C8] py-1">
-                                      <span
-                                        aria-hidden="true"
-                                        className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#F4EFE6]"
-                                      />
-                                      <div className="border-t-2 border-dashed border-[#1A1816]/15 mx-5" />
-                                      <span
-                                        aria-hidden="true"
-                                        className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#F4EFE6]"
-                                      />
-                                    </div>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 92 22"
+                    className="w-20 h-4 shrink-0 opacity-25 text-[#1A1816]"
+                    fill="currentColor"
+                  >
+                    <rect x="0" y="2" width="2" height="18" />
+                    <rect x="4" y="2" width="1" height="18" />
+                    <rect x="7" y="2" width="3" height="18" />
+                    <rect x="12" y="2" width="1.5" height="18" />
+                    <rect x="16" y="2" width="2.5" height="18" />
+                    <rect x="21" y="2" width="1" height="18" />
+                    <rect x="24" y="2" width="3.5" height="18" />
+                    <rect x="30" y="2" width="1" height="18" />
+                    <rect x="33" y="2" width="2" height="18" />
+                    <rect x="38" y="2" width="1.5" height="18" />
+                    <rect x="42" y="2" width="3" height="18" />
+                    <rect x="47" y="2" width="1" height="18" />
+                    <rect x="51" y="2" width="2.5" height="18" />
+                    <rect x="56" y="2" width="1.5" height="18" />
+                    <rect x="60" y="2" width="3" height="18" />
+                    <rect x="65" y="2" width="1" height="18" />
+                    <rect x="69" y="2" width="2" height="18" />
+                    <rect x="73" y="2" width="3.5" height="18" />
+                    <rect x="79" y="2" width="1.5" height="18" />
+                    <rect x="83" y="2" width="2" height="18" />
+                    <rect x="88" y="2" width="3" height="18" />
+                  </svg>
+                </div>
 
-                                    {/* TICKET BOTTOM STUB */}
-                                    <div className="bg-[#F7E7C8] rounded-b-[26px] p-4 sm:p-5 pt-3 space-y-2.5">
-                                      {/* Inset White Breakdown */}
-                                      {selectedSession && !isSelectedSoldOut && (
-                                        <div className="bg-white/85 rounded-2xl p-2.5 text-xs space-y-1 select-none">
-                                          <div className="flex justify-between text-[#5C564E]">
-                                            <span>
-                                              {guestCount}× Weekend Pass (₹{unitPrice} ea)
-                                            </span>
-                                            <span className="font-mono text-[#1A1816] font-semibold">
-                                              ₹{passSubtotal}.00
-                                            </span>
-                                          </div>
+                {/* Primary CTA Pill Button */}
+                <button
+                  type="button"
+                  disabled={waitlistBusy}
+                  onClick={handlePrimaryTicketAction}
+                  className={`group w-full py-3 px-5 rounded-full font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99] ${
+                    waitlistBusy
+                      ? 'bg-[#1A1816]/75 text-white cursor-wait'
+                      : isSelectedSoldOut && isAlreadyWaiting
+                        ? 'bg-[#0C5A68] hover:bg-[#0A4A56] text-white cursor-pointer'
+                        : 'bg-[#1A1816] hover:bg-[#2C2825] text-white cursor-pointer'
+                  }`}
+                >
+                  <span>
+                    {waitlistBusy
+                      ? isAlreadyWaiting
+                        ? 'Leaving Waitlist...'
+                        : 'Joining Waitlist...'
+                      : isSelectedSoldOut
+                        ? isAlreadyWaiting
+                          ? 'On Priority Waitlist · Leave'
+                          : 'Join Priority Waitlist'
+                        : hasActiveWaitlistOffer
+                          ? `Claim Waitlist Spot — ₹${grandTotal}`
+                          : !currentUser
+                            ? `Sign In to Claim Pass — ₹${grandTotal}`
+                            : `Claim Your Pass — ₹${grandTotal}`}
+                  </span>
+                  {!waitlistBusy && (
+                    <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
                   )}
+                </button>
 
-                                          {/* Dynamic Pass Serial Strip + Clean SVG Barcode */}
-                                          <div className="flex items-center justify-between gap-3 px-1">
-                                            <span className="font-mono text-[10px] font-bold tracking-wider text-[#1A1816]/65 truncate">
-                                              {buildPassSerial(selectedSession?.date, guestCount)}
-                                            </span>
-
-                                            <svg
-                                              aria-hidden="true"
-                                              viewBox="0 0 92 22"
-                                              className="w-20 h-4 shrink-0 opacity-25 text-[#1A1816]"
-                                              fill="currentColor"
-                                            >
-                                              <rect x="0" y="2" width="2" height="18" />
-                                              <rect x="4" y="2" width="1" height="18" />
-                                              <rect x="7" y="2" width="3" height="18" />
-                                              <rect x="12" y="2" width="1.5" height="18" />
-                                              <rect x="16" y="2" width="2.5" height="18" />
-                                              <rect x="21" y="2" width="1" height="18" />
-                                              <rect x="24" y="2" width="3.5" height="18" />
-                                              <rect x="30" y="2" width="1" height="18" />
-                                              <rect x="33" y="2" width="2" height="18" />
-                                              <rect x="38" y="2" width="1.5" height="18" />
-                                              <rect x="42" y="2" width="3" height="18" />
-                                              <rect x="47" y="2" width="1" height="18" />
-                                              <rect x="51" y="2" width="2.5" height="18" />
-                                              <rect x="56" y="2" width="1.5" height="18" />
-                                              <rect x="60" y="2" width="3" height="18" />
-                                              <rect x="65" y="2" width="1" height="18" />
-                                              <rect x="69" y="2" width="2" height="18" />
-                                              <rect x="73" y="2" width="3.5" height="18" />
-                                              <rect x="79" y="2" width="1.5" height="18" />
-                                              <rect x="83" y="2" width="2" height="18" />
-                                              <rect x="88" y="2" width="3" height="18" />
-                                            </svg>
-                                          </div>
-
-                                          {/* Primary CTA Pill Button */}
-                                          <button
-                                            type="button"
-                                            disabled={waitlistBusy}
-                                            onClick={handlePrimaryTicketAction}
-                                            className={`group w-full py-3.5 px-6 rounded-full font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.99] ${waitlistBusy
-                                              ? 'bg-[#1A1816]/75 text-white cursor-wait'
-                                              : isSelectedSoldOut && isAlreadyWaiting
-                                                ? 'bg-[#0C5A68] hover:bg-[#0A4A56] text-white cursor-pointer'
-                                                : 'bg-[#1A1816] hover:bg-[#2C2825] text-white cursor-pointer'
-                                              }`}
-                                          >
-                                            <span>
-                                              {waitlistBusy
-                                                ? isAlreadyWaiting
-                                                  ? 'Leaving Waitlist...'
-                                                  : 'Joining Waitlist...'
-                                                : isSelectedSoldOut
-                                                  ? isAlreadyWaiting
-                                                    ? 'On Priority Waitlist · Leave'
-                                                    : 'Join Priority Waitlist'
-                                                  : hasActiveWaitlistOffer
-                                                    ? `Claim Waitlist Spot — ₹${grandTotal}`
-                                                    : !currentUser
-                                                      ? `Sign In to Claim Pass — ₹${grandTotal}`
-                                                      : `Claim Your Pass — ₹${grandTotal}`}
-                                            </span>
-                                            {!waitlistBusy && (
-                                              <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
-                                            )}
-                                          </button>
-
-                                          {/* Reassurance Micro-Copy */}
-                                          <p className="text-center text-[11px] font-semibold text-[#5C564E] flex items-center justify-center gap-1.5">
-                                            <ShieldCheck className="w-3.5 h-3.5 text-[#0891B2] shrink-0" />
-                                            <span>
-                                              {!currentUser && !isSelectedSoldOut
-                                                ? 'Sign in required before checkout · Instant QR pass'
-                                                : 'Free cancellation up to 24h before'}
-                                            </span>
-                                          </p>
-                                        </div>
+                {/* Reassurance Micro-Copy */}
+                <p className="text-center text-[11px] font-semibold text-[#5C564E] flex items-center justify-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#0891B2] shrink-0" />
+                  <span>
+                    {!currentUser && !isSelectedSoldOut
+                      ? 'Sign in required before checkout · Instant QR pass'
+                      : 'Free cancellation up to 24h before'}
+                  </span>
+                </p>
               </div>
-                                  </TiltCard3D>
-                </motion.div>
-                            </div>
+            </div>
+          </TiltCard3D>
+        </motion.div>
+      </div>
 
-                            {/* FULL-WIDTH 3-COLUMN COLOR-BLOCKED BOTTOM BENTO ROW */}
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                              <div className="p-6 sm:p-7 rounded-[28px] bg-[#0A5E6E] text-white space-y-3">
-                                <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#F7E7C8] flex items-center gap-1.5">
-                                  <CheckCircle2 className="w-4 h-4 text-[#F7E7C8]" />
-                                  What&apos;s included
-                                </h4>
-                                <ul className="space-y-2.5 text-xs sm:text-sm text-white/90 font-medium">
-                                  {includedItems.map((item, i) => (
-                                    <li key={i} className="flex items-start gap-2.5">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-[#F7E7C8] mt-1.5 shrink-0" />
-                                      <span>{item}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
+        {/* FULL-WIDTH 3-COLUMN COLOR-BLOCKED BOTTOM BENTO ROW */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-6 sm:p-7 rounded-[28px] bg-[#0A5E6E] text-white space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#F7E7C8] flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[#F7E7C8]" />
+              What&apos;s included
+            </h4>
+            <ul className="space-y-2.5 text-xs sm:text-sm text-white/90 font-medium">
+              {includedItems.map((item, i) => (
+                <li key={i} className="flex items-start gap-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F7E7C8] mt-1.5 shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-                              {/* TICKET BOTTOM STUB */}
-                              <div className="bg-[#F7E7C8] rounded-b-[26px] p-4 sm:p-5 pt-3 space-y-2.5">
-                                {/* Inset White Breakdown */}
-                                {selectedSession && !isSelectedSoldOut && (
-                                  <div className="bg-white/85 rounded-2xl p-2.5 text-xs space-y-1 select-none">
-                                    <div className="flex justify-between text-[#5C564E]">
-                                      <span>
-                                        {guestCount}× Weekend Pass (₹{unitPrice} ea)
-                                      </span>
-                                      <span className="font-mono text-[#1A1816] font-semibold">
-                                        ₹{passSubtotal}.00
-                                      </span>
-                                    </div>
-                  )}
-                                  </div>
+          <div className="p-6 sm:p-7 rounded-[28px] bg-[#F7E7C8] space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#1A1816] flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#0891B2]" />
+              Good to know
+            </h4>
+            <ul className="space-y-2.5 text-xs sm:text-sm text-[#1A1816]/80 font-medium">
+              {experience.requirements.map((req, i) => (
+                <li key={i} className="flex items-start gap-2.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#1A1816] mt-1.5 shrink-0" />
+                  <span>{req}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-                {selectedSession && (
-                                  <div className="pt-3 border-t border-white/15 flex items-center gap-2 text-xs font-bold text-[#F7E7C8]">
-                                    <Calendar className="w-3.5 h-3.5 text-[#00A8C6] shrink-0" />
-                                    <span>
-                                      {selectedSession.date} · {selectedSession.startTime} – {selectedSession.endTime}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
+          <div className="p-6 sm:p-7 rounded-[28px] bg-[#1A1816] text-white space-y-3 flex flex-col justify-between">
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#00A8C6] flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-[#00A8C6]" />
+                Location &amp; Timing
+              </h4>
+              <p className="text-base font-extrabold text-white">
+                {experience.location.venueName}
+              </p>
+              <p className="text-xs sm:text-sm text-[#CFC8BE] leading-relaxed">
+                {experience.location.address}, {experience.location.city}
+              </p>
+              {venueFacilities.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {venueFacilities.map((facility, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] font-semibold text-[#F7E7C8]"
+                    >
+                      {facility}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {selectedSession && (
+              <div className="pt-3 border-t border-white/15 flex items-center gap-2 text-xs font-bold text-[#F7E7C8]">
+                <Calendar className="w-3.5 h-3.5 text-[#00A8C6] shrink-0" />
+                <span>
+                  {selectedSession.date} · {selectedSession.startTime} – {selectedSession.endTime}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
-                      );
+      </div>
+    </div>
+  );
 };
 
-                      export default ExperienceDetailPage;
+export default ExperienceDetailPage;
