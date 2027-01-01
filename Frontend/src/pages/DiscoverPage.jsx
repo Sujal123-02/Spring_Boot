@@ -1,52 +1,27 @@
-import React, { useState, useEffect } from 'react';
-import { Map, Search, X, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Map, MapPin, Search, X, Dices } from 'lucide-react';
+import { DiscoverReel } from '../components/DiscoverReel';
+import { CitySketch } from '../components/CitySketch';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SearchBar } from '../components/SearchBar';
 import { CategoryBar } from '../components/CategoryBar';
 import { ExperienceCard } from '../components/ExperienceCard';
 import { FilterDisclosure } from '../components/watermelon/FilterDisclosure';
 import { ViewOnMap } from '../components/watermelon/ViewOnMap';
-import { EXPERIENCES } from '../data/mockData';
+import { CATEGORIES } from '../constants/categories';
 import { staggerContainer, staggerItem } from '../lib/motion';
 
 const VIBE_FILTERS = [
-  { id: 'all', label: 'All Vibes' },
-  { id: 'solo', label: 'Pull Up Solo' },
-  { id: 'golden', label: 'Golden Hour' },
-  { id: 'beginner', label: 'Zero Experience Needed' },
-  { id: 'chill', label: 'Low-Key & Chill' },
-  { id: 'social', label: 'High-Energy Social' }
+  { id: 'all', label: 'All moods' },
+  { id: 'solo', label: 'Solo friendly' },
+  { id: 'golden', label: 'Golden hour' },
+  { id: 'beginner', label: 'Beginner friendly' },
+  { id: 'chill', label: 'Low-key' },
+  { id: 'social', label: 'Social' }
 ];
-
-const PUNE_BG_IMAGES = [
-  '/media/exp-boardgames.jpg',
-  '/media/exp-trek.jpg',
-  '/media/exp-pottery.jpg',
-  '/media/exp-photowalk.jpg',
-  '/media/exp-coffee-walk.jpg',
-  '/media/exp-turf-sports.jpg',
-];
-
-const MUMBAI_BG_IMAGES = [
-  'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1600&q=80',
-  'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1600&q=80',
-  'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1600&q=80',
-  'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1600&q=80',
-  'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1600&q=80',
-  'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1600&q=80',
-];
-
-const ALL_BG_IMAGES = [
-  '/media/hero-poster.jpg',
-  'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=80',
-  '/media/host-community.jpg',
-  'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=1600&q=80',
-  'https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=1600&q=80',
-];
-
 export const DiscoverPage = ({
   onSelectExperience,
-  experiences = EXPERIENCES,
+  experiences = [],
   initialCategory = 'all',
   onCategoryChange,
   showToast
@@ -70,26 +45,19 @@ export const DiscoverPage = ({
   const [isMapExpanded, setIsMapExpanded] = useState(false);
   const [hoveredExperienceId, setHoveredExperienceId] = useState(null);
   const [highlightedExperienceId, setHighlightedExperienceId] = useState(null);
-  const [bgIndex, setBgIndex] = useState(0);
+  const results = useRef(null);
 
-  const bgImages =
-    selectedLocation === 'Mumbai'
-      ? MUMBAI_BG_IMAGES
-      : selectedLocation === 'Pune'
-        ? PUNE_BG_IMAGES
-        : ALL_BG_IMAGES;
-
-  useEffect(() => {
-    setBgIndex(0);
-  }, [selectedLocation]);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setBgIndex((prev) => (prev + 1) % bgImages.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [bgImages.length]);
-
+  const openMap = () => {
+    setShowMap(true);
+    setIsMapExpanded(false);
+    requestAnimationFrame(() => {
+      results.current?.focus({ preventScroll: true });
+      results.current?.scrollIntoView({
+        block: 'start',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+      });
+    });
+  };
   const handleSearch = ({ location, date, query }) => {
     setSelectedLocation(location || 'All Cities');
     setSelectedDateFilter(date || 'This Weekend');
@@ -109,6 +77,7 @@ export const DiscoverPage = ({
     if (selectedCategory !== 'all' && exp.category !== selectedCategory) return false;
     if (selectedPriceFilter === 'under600' && exp.price > 600) return false;
     if (selectedPriceFilter === '600to1000' && (exp.price < 600 || exp.price > 1000)) return false;
+    if (selectedPriceFilter === 'over1000' && !(exp.price > 1000)) return false;
 
     if (selectedVibeFilter !== 'all') {
       const vibeBlob = [
@@ -145,6 +114,9 @@ export const DiscoverPage = ({
         exp.title,
         exp.tagline,
         exp.categoryName,
+        exp.categoryLabel,
+        CATEGORIES.find(category => category.id === exp.category)?.name,
+        ...(exp.vibeTags || []),
         exp.location?.venueName,
         exp.location?.city,
         exp.host?.name,
@@ -165,8 +137,7 @@ export const DiscoverPage = ({
       : filtered;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     if (!pick) return;
-    setShowMap(true);
-    setIsMapExpanded(false);
+    openMap();
     setHighlightedExperienceId(pick.id);
     showToast?.(`Picked "${pick.title}" for your weekend!`);
   };
@@ -180,89 +151,51 @@ export const DiscoverPage = ({
     searchQuery.trim() !== '';
 
   return (
-    <div className="relative w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6">
-      {/* Discover-Only Changing Photo Slideshow Background (non-intrusive, behind all content) */}
-      <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <AnimatePresence mode="sync">
-          <motion.img
-            key={bgImages[bgIndex % bgImages.length]}
-            src={bgImages[bgIndex % bgImages.length]}
-            alt=""
-            initial={{ opacity: 0, scale: 1.06 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{
-              opacity: { duration: 1.4, ease: 'easeInOut' },
-              scale: { duration: 6, ease: 'easeOut' },
-            }}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        </AnimatePresence>
-        {/* Editorial gradient scrim so changing photos look rich while header text stays crisp */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#1A1816]/65 via-[#1A1816]/45 to-[#1A1816]/35" />
-      </div>
-
-      {/* Header & Warm-Stone Filter/Search Container */}
-      <div className="relative z-30 space-y-5">
-        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/85 mb-2 drop-shadow-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00D2F7] shrink-0" />
-              <span>DISCOVER · PUNE &amp; MUMBAI</span>
+    <div className="wc-discover">
+      <section className="wc-discover-banner">
+        <div className="wc-wrap">
+          <div className="wc-discover-title">
+            <p><MapPin size={17} aria-hidden="true" />{selectedLocation === 'All Cities' ? 'Pune & Mumbai' : selectedLocation}</p>
+            <h1>Find your next <em>weekend.</em></h1>
+            <div className="wc-tools">
+              <button type="button" aria-pressed={showMap}
+                onClick={() => showMap ? setShowMap(false) : openMap()}>
+                <Map size={19} aria-hidden="true" />{showMap ? 'Hide map' : 'Show map'}
+              </button>
+              <button type="button" onClick={handleSurpriseMe} disabled={!filtered.length}>
+                <Dices size={20} aria-hidden="true" />Surprise me
+              </button>
             </div>
-            <h1 className="font-hero-display text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-[-0.03em] leading-[1.04] text-white drop-shadow-sm">
-              Explore Weekend{' '}
-              <span className="text-[#00D2F7]">Cohorts.</span>
-            </h1>
-            <p className="text-xs sm:text-sm font-medium text-white/85 mt-2 drop-shadow-sm">
-              Showing <span className="font-bold text-white">{filtered.length} bookable experiences</span> with capped group sizes
-            </p>
           </div>
-
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <button
-              type="button"
-              onClick={handleSurpriseMe}
-              disabled={filtered.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-white/95 hover:bg-white text-[#1A1816] shadow-sm transition-all disabled:opacity-40"
-            >
-              <Sparkles className="w-4 h-4 text-[#00A8C6]" />
-              <span>Surprise Me</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowMap(!showMap)}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-colors ${
-                showMap
-                  ? 'bg-[#1A1816] text-white'
-                  : 'bg-[#EFECE6] hover:bg-[#F7E7C8] text-[#1A1816]'
-              }`}
-            >
-              <Map className="w-4 h-4" />
-              <span>{showMap ? 'Hide Map' : 'Split Map View'}</span>
-            </button>
-          </div>
+          <CitySketch />
         </div>
+      </section>
 
-        {/* Sleek Borderless Warm-Stone Search & Filter Bar */}
-        <div className="bg-[#EFECE6] rounded-[24px] p-3 sm:p-4 space-y-3">
-          <SearchBar onSearch={handleSearch} initialQuery={searchQuery} selectedLocation={selectedLocation} />
-
-          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-bold text-[#5C564E] mr-0.5">Quick Filters:</span>
+      <div className="wc-wrap">
+        <div className="wc-intro wc-refine">
+          <SearchBar onSearch={handleSearch} initialQuery={searchQuery} selectedLocation={selectedLocation} selectedDate={selectedDateFilter} />
+          <div className="wc-categories">
+            <CategoryBar selectedCategory={selectedCategory} onSelectCategory={handleCategorySelect} />
+          </div>
+          <div className="wc-filters">
+            <div className="flex items-center gap-2 text-xs min-w-0">
               <FilterDisclosure
+                filters={[
+                  { id: 'all', label: 'Any' },
+                  { id: 'under600', label: 'Up to ₹600' },
+                  { id: '600to1000', label: '₹600–1,000' },
+                  { id: 'over1000', label: 'Over ₹1,000' }
+                ]}
                 activeFilter={selectedPriceFilter}
                 onChange={setSelectedPriceFilter}
               />
-              <span className="text-[#1A1816]/15 hidden sm:inline">|</span>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="wc-moods no-scrollbar" role="group" aria-label="Filter by mood">
                 {VIBE_FILTERS.map((vf) => {
                   const isActive = selectedVibeFilter === vf.id;
                   return (
                     <button
                       key={vf.id}
+                      aria-pressed={isActive}
                       type="button"
                       onClick={() => setSelectedVibeFilter(vf.id)}
                       className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
@@ -288,24 +221,22 @@ export const DiscoverPage = ({
                   onClick={resetAllFilters}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-[#C53030] hover:bg-[#FDF2F2] font-bold text-xs transition-colors"
                 >
-                  <X className="w-3.5 h-3.5" /> Clear All Filters
+                  <X className="w-3.5 h-3.5" /> Clear filters
                 </motion.button>
               )}
             </AnimatePresence>
           </div>
         </div>
-      </div>
+        <div className={`wc-results ${showMap ? 'justify-end' : ''}`} ref={results} tabIndex={-1}>
+          <DiscoverReel city={selectedLocation} />
+          {showMap && (
+            <button className="wc-close-map" type="button" onClick={() => setShowMap(false)}>
+              <X size={16} aria-hidden="true" /> Close map
+            </button>
+          )}
+        </div>
 
-      {/* Category Horizontal Filter */}
-      <div className="relative z-10 -mx-5 sm:-mx-8 lg:-mx-10">
-        <CategoryBar
-          selectedCategory={selectedCategory}
-          onSelectCategory={handleCategorySelect}
-        />
-      </div>
-
-      {/* Main Content Area */}
-      <div className={`relative z-10 grid gap-6 ${showMap ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
+        <div className={`wc-feed relative grid gap-6 ${showMap ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
         {/* Experience Cards Feed */}
         {!(showMap && isMapExpanded) && (
         <div className={`${showMap ? 'lg:col-span-7' : 'w-full'}`}>
@@ -333,11 +264,11 @@ export const DiscoverPage = ({
             </motion.div>
           ) : (
             <motion.div
-              variants={staggerContainer(0.05)}
+              variants={staggerContainer(Math.min(0.04, 0.35 / filtered.length))}
               initial="hidden"
               animate="show"
               key={`${selectedCategory}-${selectedPriceFilter}-${selectedVibeFilter}-${selectedLocation}-${selectedDateFilter}-${searchQuery}`}
-              className={`grid gap-6 ${showMap ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'} items-stretch`}
+              className={`grid gap-6 ${showMap ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'} items-stretch`}
             >
               {filtered.map((exp) => (
                 <motion.div
@@ -352,6 +283,7 @@ export const DiscoverPage = ({
                   }`}
                 >
                   <ExperienceCard
+                    example={false}
                     experience={exp}
                     onSelect={onSelectExperience}
                     showToast={showToast}
@@ -371,7 +303,7 @@ export const DiscoverPage = ({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
               transition={{ duration: 0.25 }}
-              className={isMapExpanded ? 'lg:col-span-12' : 'lg:col-span-5 lg:sticky lg:top-[84px] lg:self-start'}
+              className={isMapExpanded ? 'lg:col-span-12' : 'order-first lg:order-last lg:col-span-5 lg:sticky lg:top-[84px] lg:self-start'}
             >
               <ViewOnMap
                 experiences={filtered}
@@ -390,6 +322,7 @@ export const DiscoverPage = ({
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
       </div>
     </div>
   );

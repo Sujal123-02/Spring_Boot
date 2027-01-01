@@ -5,20 +5,23 @@ import { CustomSelect } from './CustomSelect';
 
 const LOCATION_OPTIONS = [
   { value: 'All Cities', label: 'Pune & Mumbai' },
-  { value: 'Pune', label: 'Pune, Maharashtra' },
-  { value: 'Mumbai', label: 'Mumbai, Maharashtra' }
+  { value: 'Pune', label: 'Pune' },
+  { value: 'Mumbai', label: 'Mumbai' }
 ];
 
 const DATE_OPTIONS = [
   { value: 'This Weekend', label: 'This Weekend' },
-  { value: 'Sat', label: 'Saturday Slots' },
-  { value: 'Sun', label: 'Sunday Slots' }
+  { value: 'Sat', label: 'Saturday' },
+  { value: 'Sun', label: 'Sunday' }
 ];
 
-export const SearchBar = ({ onSearch, initialQuery = '', selectedLocation }) => {
+export const SearchBar = ({ onSearch, initialQuery = '', selectedLocation, selectedDate = 'This Weekend' }) => {
   const [location, setLocation] = useState(selectedLocation || 'All Cities');
-  const [date, setDate] = useState('This Weekend');
+  const [date, setDate] = useState(selectedDate);
   const [query, setQuery] = useState(initialQuery);
+
+  useEffect(() => setQuery(initialQuery), [initialQuery]);
+  useEffect(() => setDate(selectedDate), [selectedDate]);
 
   useEffect(() => {
     if (selectedLocation) {
@@ -91,8 +94,12 @@ export const SearchBar = ({ onSearch, initialQuery = '', selectedLocation }) => 
         <div className="px-3 sm:px-4 py-1 flex items-center gap-2 text-[#5C564E] flex-[1.2] min-w-0">
           <Compass className="w-4 h-4 text-[#5C564E] shrink-0" />
           <input
+            id="discover-search-query"
+            name="q"
             type="text"
-            placeholder="Search board games, pottery, treks..."
+            autoComplete="off"
+            aria-label="Search experiences"
+            placeholder="Search activities..."
             value={query}
             onChange={(e) => {
               const next = e.target.value;

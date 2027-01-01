@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { RotateCcw, Sparkles, ArrowRight, Compass, Trophy } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { RotateCcw, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
 
 // Logical canvas coordinate space (scaled crisply with devicePixelRatio)
 const W = 720;
@@ -24,79 +24,55 @@ const POCKETS = [
 const VIBE_BALLS = [
   {
     label: '1',
-    name: 'Board Games',
+    name: 'Board games',
     color: '#EAB308',
     text: '#1A1816',
-    tag: 'Sat · 6 PM',
     expId: 'exp-bg',
     category: 'boardgames',
-    title: 'KP Board Game Social',
-    meta: 'Koregaon Park · ₹399 · Sat 6 PM',
-    image: '/media/real-boardgames.jpg',
   },
   {
     label: '2',
     name: 'Pottery',
     color: '#E07A5F',
     text: '#FFFFFF',
-    tag: 'Sun · 10:30 AM',
     expId: 'exp-3',
     category: 'crafts',
-    title: 'Terracotta Wheel Pottery',
-    meta: 'Aundh Studio · ₹899 · Sun 10:30 AM',
-    image: '/media/real-pottery.jpg',
   },
   {
     label: '3',
     name: 'Kayaking',
     color: '#38BDF8',
     text: '#1A1816',
-    tag: 'Sun · 4 PM',
     expId: 'exp-4',
     category: 'outdoors',
-    title: 'Mulshi Kayak & Jam',
-    meta: 'Mulshi Lake · ₹1,199 · Sun 4 PM',
-    image: '/media/real-kayak.jpg',
   },
   {
     label: '4',
-    name: 'Coffee Lab',
+    name: 'Coffee',
     color: '#C49A6C',
     text: '#1A1816',
-    tag: 'Sat · 7:30 AM',
     expId: 'exp-mum-2',
     category: 'coffee',
-    title: 'Pali Hill Coffee Cupping',
-    meta: 'Bandra West · ₹449 · Sat 7:30 AM',
-    image: '/media/real-pourover.jpg',
   },
   {
     label: '5',
-    name: 'Trails',
-    color: '#34D399',
+    name: 'Bouldering',
+    color: '#AC98FF',
     text: '#1A1816',
-    tag: 'Sat · 6:30 AM',
     expId: 'exp-1',
     category: 'outdoors',
-    title: 'Sunrise Bouldering & Chemex',
-    meta: 'ARAI Hills · ₹799 · Sat 6:30 AM',
-    image: '/media/real-bouldering.jpg',
   },
   {
     label: '8',
-    name: 'Supper',
+    name: 'Misal walk',
     color: '#1A1816',
     text: '#F7E7C8',
-    tag: 'Sun · 7 PM',
     expId: 'exp-6',
     category: 'food',
-    title: 'Old Pune Heritage & Misal Walk',
-    meta: 'Kasba Peth · ₹599 · Sun 7 PM',
-    image: '/media/real-supper.jpg',
   },
 ];
 
-const CONFETTI_COLORS = ['#F7E7C8', '#FAF9F6', '#EAB308', '#E07A5F', '#38BDF8', '#34D399', '#0891B2'];
+const CONFETTI_COLORS = ['#F7E7C8', '#FAF9F6', '#EAB308', '#E07A5F', '#38BDF8', '#AC98FF', '#008dc9'];
 
 function createConfettiBurst() {
   return Array.from({ length: 72 }, (_, i) => {
@@ -164,12 +140,127 @@ function createRack() {
   return [cue, ...objects];
 }
 
-export const WeekendPoolTable = ({ onExplore, onSelectCategory, onSelectExperience }) => {
+function makeSurface(scale) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(W * scale);
+  canvas.height = Math.round(H * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  // 1. Warm espresso outer table frame
+  ctx.fillStyle = '#1A1816';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, W, H, 28);
+  ctx.fill();
+
+  // Subtle brushed brass inner rail bevel
+  ctx.strokeStyle = 'rgba(247, 231, 200, 0.22)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(8, 8, W - 16, H - 16, 22);
+  ctx.stroke();
+
+  // 2. Matte coastal-teal billiard felt (on-brand Weekend palette)
+  const feltGrad = ctx.createRadialGradient(W * 0.45, H * 0.42, 40, W / 2, H / 2, W * 0.62);
+  feltGrad.addColorStop(0, '#09B5D0');
+  feltGrad.addColorStop(1, '#006789');
+  ctx.fillStyle = feltGrad;
+  ctx.beginPath();
+  ctx.roundRect(RAIL, RAIL, W - RAIL * 2, H - RAIL * 2, 14);
+  ctx.fill();
+
+  // Render the cloth once. No random grain changes between frames.
+  ctx.save();
+  ctx.clip();
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const grain = Math.round(Math.random() * 17 - 8);
+    for (let c = 0; c < 3; c++) pixels.data[i + c] += grain;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  ctx.shadowColor = '#001b22cc';
+  ctx.shadowBlur = 16;
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#052e59';
+  ctx.stroke();
+  ctx.restore();
+
+  // Chamfered cushions with a narrow highlight on the top edge.
+  for (let side = 0; side < 2; side++) {
+    ctx.save();
+    if (side) { ctx.translate(W, H); ctx.rotate(Math.PI); }
+    for (const x of [45, W / 2 + 16]) {
+      ctx.fillStyle = '#03485F';
+      ctx.beginPath();
+      ctx.moveTo(x, 17);
+      ctx.lineTo(x + 299, 17);
+      ctx.lineTo(x + 290, RAIL);
+      ctx.lineTo(x + 9, RAIL);
+      ctx.fill();
+      ctx.fillStyle = '#5DD9E9';
+      ctx.fillRect(x, 17, 299, 2);
+      for (let j = 0; j < 3; j++) {
+        ctx.fillStyle = '#dabf8b';
+        ctx.fillRect(x + 66 + j * 82, 7, 4, 4);
+      }
+    }
+    ctx.fillStyle = '#03485F';
+    ctx.fillRect(17, 51, 11, H - 102);
+    ctx.fillStyle = '#5DD9E9';
+    ctx.fillRect(17, 51, 2, H - 102);
+    ctx.restore();
+  }
+
+  // Crisp subtle baulk line & D-arc
+  const baulkX = W * 0.23;
+  ctx.strokeStyle = 'rgba(250, 249, 246, 0.22)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(baulkX, RAIL + 4);
+  ctx.lineTo(baulkX, H - RAIL - 4);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(baulkX, H / 2, 54, Math.PI * 0.5, Math.PI * 1.5);
+  ctx.stroke();
+
+  // Foot spot dot
+  ctx.fillStyle = 'rgba(247, 231, 200, 0.45)';
+  ctx.beginPath();
+  ctx.arc(W * 0.67, H / 2, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. Recessed pockets + brass rim highlights
+  for (const p of POCKETS) {
+    const well = ctx.createRadialGradient(p.x, p.y - 4, 10, p.x, p.y, POCKET_R);
+    well.addColorStop(0, '#050506');
+    well.addColorStop(.78, '#110f0e');
+    well.addColorStop(1, '#443931');
+    ctx.fillStyle = well;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, POCKET_R, 0, Math.PI * 2);
+    ctx.fill();
+
+    const rim = ctx.createLinearGradient(0, p.y - 24, 0, p.y + 24);
+    rim.addColorStop(0, '#e0c192');
+    rim.addColorStop(.65, '#483730');
+    rim.addColorStop(1, '#ac8b61');
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, POCKET_R + 1, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  return canvas;
+}
+
+export const WeekendPoolTable = ({ picks, onExplore, onSelectCategory, onSelectExperience }) => {
   const canvasRef = useRef(null);
   const sectionRef = useRef(null);
   const ballsRef = useRef(createRack());
   const rafRef = useRef(null);
   const aimRef = useRef({ angle: 0, active: false, cuePull: 0 });
+  const surfaceRef = useRef(null);
   const ripplesRef = useRef([]);
   const confettiRef = useRef([]);
   const hasCelebratedRef = useRef(false);
@@ -197,64 +288,14 @@ export const WeekendPoolTable = ({ onExplore, onSelectCategory, onSelectExperien
 
     ctx.clearRect(0, 0, W, H);
 
-    // 1. Warm espresso outer table frame
-    ctx.fillStyle = '#1A1816';
-    ctx.beginPath();
-    ctx.roundRect(0, 0, W, H, 28);
-    ctx.fill();
-
-    // Subtle brushed brass inner rail bevel
-    ctx.strokeStyle = 'rgba(247, 231, 200, 0.22)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(8, 8, W - 16, H - 16, 22);
-    ctx.stroke();
-
-    // 2. Matte coastal-teal billiard felt (on-brand Weekend palette)
-    const feltGrad = ctx.createRadialGradient(W * 0.45, H * 0.42, 40, W / 2, H / 2, W * 0.62);
-    feltGrad.addColorStop(0, '#0E8DA2');
-    feltGrad.addColorStop(1, '#086475');
-    ctx.fillStyle = feltGrad;
-    ctx.beginPath();
-    ctx.roundRect(RAIL, RAIL, W - RAIL * 2, H - RAIL * 2, 14);
-    ctx.fill();
-
-    // Crisp subtle baulk line & D-arc
-    const baulkX = W * 0.23;
-    ctx.strokeStyle = 'rgba(250, 249, 246, 0.22)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(baulkX, RAIL + 4);
-    ctx.lineTo(baulkX, H - RAIL - 4);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(baulkX, H / 2, 54, Math.PI * 0.5, Math.PI * 1.5);
-    ctx.stroke();
-
-    // Foot spot dot
-    ctx.fillStyle = 'rgba(247, 231, 200, 0.45)';
-    ctx.beginPath();
-    ctx.arc(W * 0.67, H / 2, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 3. Recessed pockets + brass rim highlights
-    for (const p of POCKETS) {
-      ctx.fillStyle = '#0F0E0D';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, POCKET_R, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(247, 231, 200, 0.3)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, POCKET_R + 1, 0, Math.PI * 2);
-      ctx.stroke();
+    if (!surfaceRef.current || surfaceRef.current.width !== canvas.width) {
+      surfaceRef.current = makeSurface(canvas.width / W);
     }
+    ctx.drawImage(surfaceRef.current, 0, 0, W, H);
 
     // 3b. Subtle pocket-sink ripple rings
     for (const rp of ripplesRef.current) {
-      ctx.strokeStyle = `rgba(247, 231, 200, ${rp.alpha.toFixed(3)})`;
+      ctx.strokeStyle = `rgba(134, 253, 250, ${rp.alpha.toFixed(3)})`;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
@@ -281,35 +322,34 @@ export const WeekendPoolTable = ({ onExplore, onSelectCategory, onSelectExperien
 
       // Tactile wooden cue stick behind the cue ball
       const stickStart = R + 12 + pull;
-      const stickEnd = stickStart + 165;
-      const sx1 = cue.x - Math.cos(ang) * stickStart;
-      const sy1 = cue.y - Math.sin(ang) * stickStart;
-      const sx2 = cue.x - Math.cos(ang) * stickEnd;
-      const sy2 = cue.y - Math.sin(ang) * stickEnd;
-
-      ctx.strokeStyle = '#EED8B0';
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
+      ctx.save();
+      ctx.translate(cue.x, cue.y);
+      ctx.rotate(ang + Math.PI);
+      ctx.translate(stickStart, 0);
+      const maple = ctx.createLinearGradient(0, -4, 0, 4);
+      maple.addColorStop(0, '#976331');
+      maple.addColorStop(.38, '#fff1cf');
+      maple.addColorStop(1, '#a9713d');
+      ctx.fillStyle = maple;
+      ctx.shadowColor = '#08232799';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 4;
       ctx.beginPath();
-      ctx.moveTo(sx1, sy1);
-      ctx.lineTo(sx2, sy2);
-      ctx.stroke();
-
-      // Dark espresso butt wrap
-      ctx.strokeStyle = '#2C2825';
-      ctx.lineWidth = 6.5;
-      ctx.beginPath();
-      ctx.moveTo(cue.x - Math.cos(ang) * (stickStart + 110), cue.y - Math.sin(ang) * (stickStart + 110));
-      ctx.lineTo(sx2, sy2);
-      ctx.stroke();
-
-      // Chalked tip
-      ctx.strokeStyle = '#00A8C6';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(sx1, sy1);
-      ctx.lineTo(cue.x - Math.cos(ang) * (stickStart + 6), cue.y - Math.sin(ang) * (stickStart + 6));
-      ctx.stroke();
+      ctx.moveTo(0, -2);
+      ctx.lineTo(165, -4.5);
+      ctx.lineTo(165, 4.5);
+      ctx.lineTo(0, 2);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#211c19';
+      ctx.fillRect(108, -4, 57, 8);
+      ctx.fillStyle = '#e4bd7b';
+      for (const x of [109, 113, 159]) ctx.fillRect(x, -4, 2, 8);
+      ctx.fillStyle = '#fff7de';
+      ctx.fillRect(0, -2, 9, 4);
+      ctx.fillStyle = '#38cfff';
+      ctx.fillRect(0, -2, 3, 4);
+      ctx.restore();
     }
 
     // 5. Draw balls with crisp grounded shadow & matte-satin specular highlight
@@ -317,15 +357,25 @@ export const WeekendPoolTable = ({ onExplore, onSelectCategory, onSelectExperien
       if (b.pocketed) continue;
 
       // Grounded shadow
-      ctx.fillStyle = 'rgba(10, 20, 24, 0.34)';
+      const shadow = ctx.createRadialGradient(b.x + 2, b.y + 4, 6, b.x + 3, b.y + 5, b.r * 1.35);
+      shadow.addColorStop(0, '#00171b9c');
+      shadow.addColorStop(1, '#00171b00');
+      ctx.fillStyle = shadow;
       ctx.beginPath();
-      ctx.ellipse(b.x + 2.5, b.y + 4, b.r * 0.96, b.r * 0.85, 0, 0, Math.PI * 2);
+      ctx.ellipse(b.x + 2.5, b.y + 4, b.r * 1.4, b.r * 1.3, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Main ball body
       ctx.fillStyle = b.color;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      const light = ctx.createRadialGradient(b.x - 5, b.y - 6, 0, b.x, b.y, b.r);
+      light.addColorStop(0, '#ffffff78');
+      light.addColorStop(.5, '#ffffff00');
+      light.addColorStop(1, '#14101370');
+      ctx.fillStyle = light;
       ctx.fill();
 
       // Subtle rim ring
@@ -335,7 +385,7 @@ export const WeekendPoolTable = ({ onExplore, onSelectCategory, onSelectExperien
 
       // Inner badge / label
       if (b.isCue) {
-        ctx.fillStyle = '#0891B2';
+        ctx.fillStyle = '#008dc9';
         ctx.font = '800 7.5px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -398,7 +448,7 @@ export const WeekendPoolTable = ({ onExplore, onSelectCategory, onSelectExperien
       for (const p of POCKETS) {
         const d = Math.hypot(b.x - p.x, b.y - p.y);
         if (d < POCKET_CATCH_R) {
-          ripplesRef.current.push({ x: p.x, y: p.y, r: POCKET_R * 0.65, alpha: 0.85 });
+          if (!prefersReducedMotion) ripplesRef.current.push({ x: p.x, y: p.y, r: POCKET_R * 0.65, alpha: 0.85 });
           if (b.isCue) {
             // Re-spot cue ball safely on the baulk line after scratch
             b.x = W * 0.23;
@@ -650,240 +700,72 @@ export const WeekendPoolTable = ({ onExplore, onSelectCategory, onSelectExperien
     if (!cue || cue.pocketed) return;
     const angle = Math.atan2(py - cue.y, px - cue.x);
     aimRef.current.angle = angle;
+    clearTimeout(autoBreakTimerRef.current);
     strike(angle, 14.5);
   };
 
+  const pick = picks.find(entry => entry.key === featuredVibe.expId || entry.id === featuredVibe.expId);
+  const choose = vibe => {
+    hasAutoBrokenRef.current = true;
+    clearTimeout(autoBreakTimerRef.current);
+    setFeaturedVibe(vibe);
+  };
+
   return (
-    <section
-      ref={sectionRef}
-      className="bg-[#FAF9F6] py-12 md:py-16 border-t border-[#E5DDD0]"
-    >
-      <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="bg-[#F7E7C8] rounded-[32px] p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Left Editorial Column (5 cols) */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#5C564E]">
-              <Sparkles className="w-3.5 h-3.5 text-[#0891B2]" />
-              <span>The Weekend Effect</span>
-            </div>
-
-            <h2 className="font-hero-display text-3xl sm:text-5xl text-[#1A1816] tracking-[-0.03em] leading-[1.02]">
-              One break starts the whole circle<span className="text-[#0891B2]">.</span>
-            </h2>
-
-            <p className="text-sm sm:text-base text-[#1A1816]/85 leading-relaxed max-w-md">
-              Show up solo, break the ice in five minutes, and watch one simple hello turn into a Saturday crew.
-            </p>
-
-            {/* Vibe balls sparked pills (clickable to preview Discover experiences) */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {VIBE_BALLS.map((vb) => {
-                const isHit = sparked.some((s) => s.label === vb.label);
-                const isSelected = featuredVibe?.label === vb.label;
-                return (
-                  <button
-                    key={vb.label}
-                    type="button"
-                    onClick={() => setFeaturedVibe(vb)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all duration-200 cursor-pointer ${
-                      isHit
-                        ? 'bg-[#1A1816] text-white scale-[1.03]'
-                        : isSelected
-                        ? 'bg-white text-[#1A1816] ring-1 ring-[#1A1816]/25'
-                        : 'bg-white/75 hover:bg-white text-[#5C564E]'
-                    }`}
-                  >
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: vb.color }}
-                    />
-                    <span>{vb.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Interactive Controls */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={handleBreak}
-                disabled={isMoving}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer disabled:opacity-75 disabled:cursor-wait"
-              >
-                <span>
-                  {sparked.length === VIBE_BALLS.length
-                    ? 'Re-rack & Break'
-                    : isMoving
-                    ? 'Rolling...'
-                    : sparked.length > 0
-                    ? 'Take next shot'
-                    : 'Break the rack'}
+    <section ref={sectionRef} id="weekend-game" className="we-pool">
+      <div className="we-wrap we-game">
+        <div className="we-game-head">
+          <h2>Can’t decide? Take a shot.</h2>
+          <p>Sink a ball to pick an experience, or choose one yourself.</p>
+        </div>
+        <div className="we-options">
+          {VIBE_BALLS.map(vibe => (
+            <button key={vibe.label} aria-pressed={vibe.label === featuredVibe.label}
+              onClick={() => choose(vibe)}>
+              <span style={{ background: vibe.color, color: vibe.label === '8' ? '#fff' : '#1a1816' }}>
+                {vibe.label}
+              </span>
+              {vibe.name}
+            </button>
+          ))}
+        </div>
+        <div className="we-recommendation">
+          <div aria-live="polite">
+            {pick && (
+              <button className="we-result" onClick={() => onSelectExperience(pick.id)}>
+                <img key={pick.id} src={pick.key === 'exp-bg' ? '/media/real-boardgames.jpg' : pick.photo} loading="lazy" alt="" />
+                <span className="we-ball" style={{background:featuredVibe.color,color:featuredVibe.label === '8' ? '#fff' : '#1a1816'}}>{featuredVibe.label}</span>
+                <span key={pick.id + "-info"} className="we-result-copy">
+                  <small>Your pick</small>
+                  <strong>{pick.name}</strong>
+                  <span>{[pick.place, pick.timing, pick.price].filter(Boolean).join(' · ')}</span>
                 </span>
-                <ArrowRight className="w-4 h-4 text-[#F7E7C8]" />
+                <ArrowUpRight />
               </button>
-
-              <button
-                type="button"
-                onClick={handleRerack}
-                className="inline-flex items-center gap-1.5 px-4 py-3.5 rounded-full bg-white hover:bg-[#EFECE6] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Re-rack</span>
-              </button>
-            </div>
-
-            {/* Live Discover Experience Ad Card synced to pocketed/selected vibe */}
-            {featuredVibe && (
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={featuredVibe.label}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-                  transition={{ duration: 0.22, ease: 'easeOut' }}
-                  className="bg-white rounded-[22px] p-3 flex items-center gap-3.5 max-w-md"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSelectExperience?.(featuredVibe.expId)}
-                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden shrink-0 bg-[#EFECE6] cursor-pointer"
-                    aria-label={`Preview ${featuredVibe.title}`}
-                  >
-                    <img
-                      src={featuredVibe.image}
-                      alt={featuredVibe.title}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                    />
-                  </button>
-
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em]">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          sparked.some((s) => s.label === featuredVibe.label)
-                            ? 'bg-[#0891B2]'
-                            : 'bg-[#E07A5F]'
-                        }`}
-                      />
-                      <span className="text-[#0891B2] truncate">
-                        {sparked.some((s) => s.label === featuredVibe.label)
-                          ? 'Unlocked on Discover'
-                          : 'Featured on Discover'}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onSelectExperience?.(featuredVibe.expId)}
-                      className="block text-left font-display text-sm font-extrabold text-[#1A1816] hover:text-[#0891B2] transition-colors truncate w-full cursor-pointer"
-                    >
-                      {featuredVibe.title}
-                    </button>
-                    <p className="text-[11px] font-medium text-[#5C564E] truncate">
-                      {featuredVibe.meta}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSelectCategory ? onSelectCategory(featuredVibe.category) : onExplore?.()
-                    }
-                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#EFECE6] hover:bg-[#1A1816] text-[#1A1816] hover:text-white text-[11px] font-bold transition-colors shrink-0 cursor-pointer"
-                  >
-                    <span>Explore</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                </motion.div>
-              </AnimatePresence>
             )}
-
-            <p className="text-[11px] font-semibold text-[#1A1816]/75">
-              {lastSpark
-                ? `Nice shot! Aim & click the table to unlock another weekend drop.`
-                : 'Tip: Move your cursor across the table to aim, click to shoot, or tap any vibe.'}
-            </p>
           </div>
-
-          {/* Right Interactive Snooker Table (7 cols) */}
-          <div className="lg:col-span-7 space-y-3">
-            <div className="relative w-full aspect-[720/380] rounded-[28px] overflow-hidden cursor-crosshair select-none">
-              <canvas
-                ref={canvasRef}
-                onPointerMove={handlePointerMove}
-                onClick={handleCanvasClick}
-                className="w-full h-full block"
-                aria-label="Interactive Weekend snooker break table"
-              />
-
-              {/* Celebratory overlay when all 6 vibe balls are cleared */}
-              <AnimatePresence>
-                {isCleared && (
-                  <motion.div
-                    initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.94 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.96 }}
-                    transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-0 flex items-center justify-center bg-[#1A1816]/25 backdrop-blur-[1px] p-5 cursor-default"
-                  >
-                    <div className="bg-[#FAF9F6] rounded-[28px] px-6 py-6 sm:px-8 sm:py-7 max-w-sm w-full text-center space-y-4">
-                      <motion.div
-                        initial={prefersReducedMotion ? false : { scale: 0.5, rotate: -14 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        transition={{ type: 'spring', stiffness: 360, damping: 18, delay: 0.08 }}
-                        className="w-12 h-12 mx-auto rounded-full bg-[#F7E7C8] flex items-center justify-center text-[#1A1816]"
-                      >
-                        <Trophy className="w-6 h-6 text-[#0891B2]" />
-                      </motion.div>
-
-                      <div className="space-y-1">
-                        <span className="inline-block text-[10px] font-bold uppercase tracking-[0.16em] text-[#0891B2]">
-                          6 / 6 Vibes Cleared
-                        </span>
-                        <h3 className="font-hero-display text-2xl sm:text-[26px] text-[#1A1816] leading-tight">
-                          Weekend unlocked<span className="text-[#0891B2]">.</span>
-                        </h3>
-                        <p className="text-xs sm:text-sm text-[#5C564E] leading-relaxed">
-                          Nice run! Pick one of the drops you just cleared and join it IRL this Sat &amp; Sun.
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                        <button
-                          type="button"
-                          onClick={onExplore}
-                          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
-                        >
-                          <span>Explore Discover</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleRerack}
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#EFECE6] hover:bg-[#E5DDD0] text-[#1A1816] text-xs font-bold transition-colors cursor-pointer"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                          <span>Play Again</span>
-                        </button>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-[11px] font-bold text-[#5C564E]">
-              <span>{sparked.length} / {VIBE_BALLS.length} weekend vibes sparked</span>
-              <button
-                type="button"
-                onClick={onExplore}
-                className="inline-flex items-center gap-1 text-[#0891B2] hover:text-[#1A1816] transition-colors cursor-pointer"
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>Explore all on Discover →</span>
-              </button>
-            </div>
+          <button className="we-text" onClick={() => onSelectCategory ? onSelectCategory(featuredVibe.category) : onExplore()}>
+            Browse this category <ArrowRight />
+          </button>
+        </div>
+        <div className="we-board">
+          <div className="relative aspect-[720/380] overflow-hidden rounded-[6%/11%]">
+            <canvas ref={canvasRef} className="block w-full h-full cursor-crosshair"
+              onPointerMove={handlePointerMove} onClick={handleCanvasClick}
+              aria-label="Pool table. Tap to shoot or use the shot button below." />
+            {isCleared && <div className="absolute inset-0 grid place-items-center bg-black/25">
+              <button className="we-action" onClick={onExplore}>Explore experiences <ArrowRight /></button>
+            </div>}
           </div>
+          <div className="we-play">
+            <button className="we-action" disabled={isMoving || isCleared}
+              onClick={() => { clearTimeout(autoBreakTimerRef.current); handleBreak(); }}>
+              {isCleared ? 'Cleared' : isMoving ? 'In play' : 'Take a shot'}
+            </button>
+            <button onClick={handleRerack}><RotateCcw size={16} /> Re-rack</button>
+            <span>{sparked.length} / {VIBE_BALLS.length} sunk</span>
+          </div>
+          <p>{lastSpark ? 'Last ball · ' + lastSpark.name : 'Tap the table to shoot, or use the button to aim for the nearest ball.'}</p>
         </div>
       </div>
     </section>

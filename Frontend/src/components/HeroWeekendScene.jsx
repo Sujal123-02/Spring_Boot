@@ -1,20 +1,20 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
 import { useReducedMotion } from 'framer-motion';
 
 const STICKERS = [
-  { id: 'solo', label: 'Solo-friendly', bg: '#1A1816', fg: '#FAF9F6', w: 122, h: 36, r: 18 },
-  { id: 'cliques', label: 'No cliques', bg: '#0891B2', fg: '#FFFFFF', w: 102, h: 36, r: 18 },
-  { id: 'cities', label: 'Pune & Mumbai', bg: '#FAF9F6', fg: '#1A1816', w: 132, h: 36, r: 18, border: true },
-  { id: 'small', label: '8–14 max', bg: '#E07A5F', fg: '#FFFFFF', w: 96, h: 36, r: 18 },
-  { id: 'days', label: 'Sat & Sun', bg: '#EAB308', fg: '#1A1816', w: 98, h: 36, r: 18 },
-  { id: 'fomo', label: 'Zero FOMO', bg: '#34D399', fg: '#1A1816', w: 104, h: 36, r: 18 },
-  { id: 'grass', label: 'Touch grass', bg: '#FAF9F6', fg: '#1A1816', w: 112, h: 36, r: 18, border: true },
-  { id: 'crew', label: 'New crew', bg: '#38BDF8', fg: '#1A1816', w: 96, h: 36, r: 18 },
-  { id: 'hosts', label: 'Vetted hosts', bg: '#C49A6C', fg: '#FFFFFF', w: 114, h: 36, r: 18 },
-  { id: 'coin', label: 'W.', bg: '#0891B2', fg: '#FFFFFF', w: 40, h: 40, r: 20, isCircle: true },
-  { id: 'irl', label: '100% IRL', bg: '#1A1816', fg: '#F7E7C8', w: 94, h: 36, r: 18 },
-];
+  ['Small groups', 118, '#1A1816', '#FAF9F6'],
+  ['Pottery', 86, '#FFBA87'],
+  ['Solo-friendly', 116, '#71e1e9'],
+  ['Game nights', 112, '#FFFBEE'],
+  ['Local hosts', 106, '#FFFBEE'],
+  ['Coffee walks', 116, '#ffca7a'],
+  ['Sat & Sun', 94, '#00748a', '#FFF'],
+  ['Trails', 78, '#FFFBEE'],
+  ['W.', 38, '#71e1e9'],
+].map(([label, w, bg, fg = '#1A1816']) => ({
+  id: label, label, w, bg, fg, h: 38, r: 19, isCircle: w === 38,
+}));
 
 /**
  * Unboxed, interactive 2D rigid-body physics playground (Matter.js)
@@ -28,6 +28,7 @@ export const HeroWeekendScene = () => {
   const bodiesRef = useRef([]);
   const rafRef = useRef(null);
   const prefersReduced = useReducedMotion();
+  const [layout, setLayout] = useState(0);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -61,9 +62,9 @@ export const HeroWeekendScene = () => {
     Composite.add(engine.world, [floor, leftWall, rightWall, ceiling]);
 
     // Responsive pill scale so pills stack cleanly across laptop/mobile widths
-    const scale = width < 400 ? 0.86 : 1;
+    const scale = Math.max(.76, Math.min(1, width / 440));
 
-    // Create chamfered pill rigid bodies staggered cleanly so all 11 land upright & visible
+    // Create chamfered pill rigid bodies staggered cleanly so all land upright & visible
     const cols = 4;
     const bodies = STICKERS.map((s, i) => {
       const col = i % cols;
@@ -153,10 +154,10 @@ export const HeroWeekendScene = () => {
     let accumulator = 0;
 
     const writeTransform = (el, b, s) => {
-      const tx = Math.round((b.position.x - (s.w * scale) / 2) * 10) / 10;
-      const ty = Math.round((b.position.y - (s.h * scale) / 2) * 10) / 10;
+      const tx = Math.round((b.position.x - s.w / 2) * 10) / 10;
+      const ty = Math.round((b.position.y - s.h / 2) * 10) / 10;
       const ang = Math.round(b.angle * 1000) / 1000;
-      el.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${ang}rad)`;
+      el.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${ang}rad) scale(${scale})`;
     };
 
     const lastSleeping = new Array(bodies.length).fill(false);
@@ -184,26 +185,36 @@ export const HeroWeekendScene = () => {
     };
     rafRef.current = requestAnimationFrame(tick);
 
-    const handleResize = () => {
-      const nw = container.clientWidth || width;
-      Body.setPosition(floor, { x: nw / 2, y: height + thick / 2 - 2 });
-      Body.setPosition(rightWall, { x: nw + thick / 2, y: height / 2 - 200 });
-    };
-    window.addEventListener('resize', handleResize);
+    // Rebuild walls, scaled pills and drag coordinates as a single unit on resize.
+    let resizeTimer;
+    const observer = new ResizeObserver(() => {
+      clearTimeout(resizeTimer);
+      if (container.clientWidth !== width || container.clientHeight !== height) {
+        resizeTimer = setTimeout(() => setLayout(value => value + 1), 120);
+      }
+    });
+    observer.observe(container);
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      observer.disconnect();
+      clearTimeout(resizeTimer);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      for (const [type, handler] of Object.entries({
+        mousemove: mouse.mousemove, mousedown: mouse.mousedown, mouseup: mouse.mouseup,
+        touchmove: mouse.mousemove, touchstart: mouse.mousedown, touchend: mouse.mouseup,
+      })) container.removeEventListener(type, handler);
+      Events.off(engine);
+      Events.off(mouseConstraint);
       Composite.clear(engine.world, false);
       Engine.clear(engine);
       engineRef.current = null;
     };
-  }, [prefersReduced]);
+  }, [prefersReduced, layout]);
 
   // Accessible static playful cluster when reduced motion is enabled
   if (prefersReduced) {
     return (
-      <div className="flex flex-wrap gap-2 w-full max-w-[520px] pb-3 border-b border-[#1A1816]/12">
+      <div className="we-static flex flex-wrap gap-2 w-full max-w-[520px] pb-3 border-b border-[#1A1816]/12">
         {STICKERS.filter((s) => !s.isCircle).map((s) => (
           <span
             key={s.id}
@@ -225,7 +236,7 @@ export const HeroWeekendScene = () => {
       <div
         ref={containerRef}
         className="relative w-full h-[176px] sm:h-[188px] overflow-hidden border-b border-[#1A1816]/12 cursor-grab active:cursor-grabbing touch-none"
-        aria-label="Interactive Weekend vibe pills"
+        aria-label="Drag and toss the Weekend activities"
       >
         {STICKERS.map((s, idx) => (
           <div
@@ -241,7 +252,7 @@ export const HeroWeekendScene = () => {
               transform: 'translate3d(-999px, -999px, 0)',
               willChange: 'transform',
             }}
-            className={`absolute top-0 left-0 flex items-center justify-center font-display font-extrabold text-[12px] tracking-[-0.01em] whitespace-nowrap rounded-full pointer-events-none shadow-[0_8px_18px_-8px_rgba(26,24,22,0.28)] ${
+            className={`absolute top-0 left-0 flex items-center justify-center font-display font-extrabold text-[14px] tracking-[-0.01em] whitespace-nowrap rounded-full pointer-events-none shadow-[0_8px_18px_-8px_rgba(26,24,22,0.28)] ${
               s.border ? 'ring-1 ring-[#1A1816]/10' : ''
             } ${s.isCircle ? 'text-[13px]' : ''}`}
           >

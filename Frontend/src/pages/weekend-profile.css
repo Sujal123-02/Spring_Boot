@@ -1,0 +1,150 @@
+.we-account { max-height:calc(100dvh - 94px); overflow:auto; }
+.we-account-person, .we-account-links button, .wp-identity, .wp-identity p, .wp-edit, .wp-tabs, .wp-tabs button,
+.wp-about dd button, .wp-circle-link, .wp-ticket > div, .wp-ticket button, .wp-links button {
+  display:flex; align-items:center; gap:10px;
+}
+.we-account-person { padding:14px; border-radius:16px; background:#fff4dc; }
+.we-account-person > div { flex:none; width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:#1a1816; color:white; font-weight:700; overflow:hidden; }
+.we-account-person img { width:100%; height:100%; object-fit:cover; }
+.we-account-person span { min-width:0; }
+.we-account-person :is(strong,small) { display:block; font-size:14px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.we-account-person small { font-size:12px; color:#63594a; }
+.we-account-links { padding-block:6px; }
+.we-account-links button { padding:13px 14px; font-size:14px; font-weight:650; width:100%; border-radius:14px; cursor:pointer; }
+.we-account-links button:hover { background:#e4f8fb; }
+.we-account-links button svg:first-child { color:#006778; }
+.we-account-links button svg:last-child { margin-left:auto; transition:translate .2s; }
+.we-account-links button:hover svg:last-child { translate:3px; }
+.we-account > div:last-child button { font-size:14px; padding:12px 14px; }
+@media(max-width:1023px) {
+  header .we-account { position:fixed; top:62px; right:16px; }
+  header:has(.we-account) .we-menu { color:#1a1816; }
+  header:has(.we-account) { z-index:60; }
+}
+@media(max-width:420px) {
+  header:has([aria-label="Account menu"]) > div:first-child { padding-inline:12px; gap:4px; }
+  header:has([aria-label="Account menu"]) > div:first-child > div:last-child { gap:2px; }
+  header:has([aria-label="Account menu"]) [aria-label="Weekend home"] .font-display { font-size:20px; }
+  header:has([aria-label="Account menu"]) [aria-label="Weekend home"] > div { gap:6px; }
+}
+.wp-profile {
+  --edge:clamp(20px,2.4vw,34px);
+  --aqua:#05b3cb;
+  --ticket-aqua:#12b7ce;
+  --cream:#fff5df;
+  --ink:#1a1816;
+  --muted:#645f57; --rule:#e7e3db; --ocean:#006778;
+  width:min(1704px,calc(100% - clamp(32px,7vw,96px))); margin:20px auto 24px; color:#1a1816; position:relative;
+}
+.wp-profile button { cursor:pointer; }
+.wp-profile button:disabled { cursor:default; opacity:.58; }
+.wp-profile button:focus-visible,.we-account button:focus-visible { outline:3px solid #0099af; outline-offset:2px; }
+.wp-cover { position:relative; height:clamp(155px,16vw,275px); overflow:hidden; border-radius:26px; background:#f7e7c8; }
+.wp-cover img { width:100%; height:100%; object-fit:cover; object-position:50% 46%; }
+.wp-cover svg { position:absolute; height:100%; top:0; right:2%; color:#fff9e9; filter:drop-shadow(0 1px 4px #2718056b); }
+.wp-cover text { font:800 17px 'Bricolage Grotesque',sans-serif; letter-spacing:-1px; }
+.wp-identity { gap:24px; margin:16px 22px 26px; }
+.wp-identity > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+.wp-identity h1,.wp-profile h2,.wp-profile h3 { font-family:'Bricolage Grotesque',sans-serif; font-weight:800; line-height:1.1; letter-spacing:-.025em; }
+.wp-identity h1 { font-size:clamp(30px,3vw,44px); }
+.wp-identity p { color:var(--muted); gap:6px; font-size:14px; margin-top:6px; }
+.wp-avatar { position:relative; flex:none; width:134px; height:134px; border:6px solid #faf9f6; background:var(--ink); color:var(--aqua); border-radius:50%; margin-top:-68px; font:800 44px 'Bricolage Grotesque',sans-serif; }
+.wp-avatar img { width:100%; height:100%; border-radius:50%; object-fit:cover; }
+.wp-avatar span { position:absolute; right:0; bottom:0; width:38px; height:38px; display:grid; place-items:center; background:white; color:#1a1816; border-radius:50%; box-shadow:0 2px 10px #0002; }
+.wp-edit,.wp-ticket button { background:var(--ink); color:var(--cream); font-size:14px; font-weight:700; border-radius:36px; min-height:46px; padding:10px 22px; }
+.wp-edit:hover { background:var(--ocean); color:white; }
+.wp-ticket button:hover,.wp-ticket button:focus-visible { background:var(--cream); color:var(--ink); outline-color:var(--ink); }
+.wp-tabs { gap:32px; border-bottom:1px solid #d7d3c9; margin-bottom:24px; }
+.wp-tabs button { padding:14px 3px; margin-bottom:-1px; border-bottom:3px solid transparent; font-size:15px; font-weight:650; color:var(--muted); }
+.wp-tabs button:hover,.wp-tabs [aria-current] { color:var(--ocean); }
+.wp-tabs [aria-current] { border-color:var(--aqua); }
+.wp-overview { display:grid; grid-template-columns:minmax(0,1.32fr) minmax(0,1fr); gap:24px; align-items:start; }
+.wp-about,.wp-plans { background:white; border:1px solid var(--rule); border-radius:24px; overflow:hidden; }
+.wp-about { padding:var(--edge); }
+.wp-profile h2 { font-size:clamp(24px,2vw,30px); }
+.wp-note,.wp-circle-link small { font-size:14px; color:var(--muted); line-height:1.5; margin:8px 0 14px; display:block; }
+.wp-about dl { margin-top:20px; }
+.wp-about dl > div { display:grid; grid-template-columns:28% 1fr; border-top:1px solid var(--rule); align-items:baseline; padding:17px 0; gap:10px; font-size:15px; }
+.wp-about dt { color:var(--muted); }
+.wp-about dd { overflow-wrap:anywhere; font-weight:600; white-space:pre-line; }
+.wp-about dd button { color:var(--ocean); font-weight:700; }
+.wp-about dd button:hover { text-decoration:underline; }
+.wp-circle-link { border-radius:16px; padding:16px 20px; background:var(--cream); width:100%; text-align:left; margin-top:10px; gap:16px; }
+.wp-circle-link small { margin:2px 0 0; }
+.wp-circle-link svg:last-child,.wp-links svg:last-child { margin-left:auto; flex:none; }
+.wp-circle-link svg:first-child { flex:none; }
+.wp-circle-link:hover { background:#ffedc4; }
+.wp-ticket { position:relative; padding:var(--edge); background:var(--ticket-aqua); isolation:isolate; overflow:hidden; color:var(--ink); }
+.wp-ticket::after { content:''; position:absolute; inset:auto 0 -1px; height:12px; background:radial-gradient(circle at 50% 100%,white 5px,transparent 5.5px) 0 0/18px 100%; }
+.wp-ticket > div { color:var(--ink); text-transform:uppercase; letter-spacing:.11em; font-weight:700; font-size:12px; margin-bottom:16px; }
+.wp-ticket p { font-size:15px; line-height:1.5; margin:8px 0 18px; color:var(--ink); }
+.wp-ticket button { gap:20px; }
+.wp-links { padding:8px var(--edge) 12px; }
+.wp-links button { width:100%; font-weight:650; min-height:52px; font-size:15px; }
+.wp-links button + button { border-top:1px solid var(--rule); }
+.wp-links button:hover { color:var(--ocean); }
+.wp-links svg { width:18px; color:var(--ocean); }
+.wp-links svg:last-child { color:#83786b; }
+.wp-profile :is(form,.wp-settings,.wp-circle) :is(.text-xs,.text-sm) { font-size:14px; line-height:1.45; }
+.wp-profile form label { font-size:12px; }
+.wp-profile form :is(input,textarea) { font-size:16px; }
+.wp-profile :is(form,.wp-settings,.wp-circle) button { min-height:40px; }
+.wp-profile :is(.wp-settings,.wp-circle) button[class*="text-[#00A8C6]"] { color:#006778; }
+.wp-profile :is(.wp-settings,.wp-circle) button[class*="bg-[#00A8C6]"].text-white { background:#006778; }
+.wp-profile .wp-circle .truncate { overflow-wrap:anywhere; }
+@media(prefers-reduced-motion:no-preference) {
+  .wp-overview,.wp-circle,.wp-settings { animation:wp-enter .25s ease-out; }
+  @keyframes wp-enter { from { opacity:.45; transform:translateY(5px); } }
+  .wp-profile button { transition:background-color .18s,color .18s; }
+  .wp-avatar:hover span { background:var(--ticket-aqua); }
+}
+@media(max-width:800px) {
+  .wp-overview { grid-template-columns:1fr; gap:18px; }
+  .wp-identity { margin-inline:6px; gap:16px; }
+  .wp-avatar { width:106px; height:106px; font-size:32px; }
+  .wp-cover svg { height:82%; }
+}
+@media(max-width:600px) {
+  .wp-profile { margin-top:12px; }
+  .wp-cover { height:138px; border-radius:18px; }
+  .wp-cover svg { height:68%; }
+  .wp-cover img { object-position:50% 36%; }
+  .wp-identity { display:grid; grid-template-columns:1fr auto; gap:10px; margin:0 5px 12px; }
+  .wp-identity > div { grid-row:2; grid-column:1/-1; }
+  .wp-avatar { width:98px; height:98px; margin-top:-48px; border-width:4px; }
+  .wp-avatar span { width:32px; height:32px; }
+  .wp-edit { min-height:40px; padding:8px 16px; align-self:end; font-size:13px; }
+  .wp-tabs { gap:0; justify-content:space-between; margin-bottom:16px; }
+  .wp-tabs button { font-size:clamp(12px,3.45vw,15px); gap:5px; padding-inline:0; }
+  .wp-tabs svg { width:15px; }
+  .wp-about dl > div { font-size:14px; }
+  .wp-profile .wp-settings form > div { flex-wrap:wrap; }
+  .wp-profile .wp-settings form input { min-width:0; }
+}
+@media(max-width:380px) { .wp-tabs svg { display:none; } }
+.wp-profile .fixed > div { overflow-y:auto; max-height:calc(100dvh - 40px); }
+.wp-about :is(input,textarea,button) { scroll-margin-top:105px; }
+.wp-ticket .wp-outline { position:absolute; right:-4%; top:-15%; width:42%; height:115%; transform:rotate(-26deg); color:var(--cream); opacity:.32; z-index:-1; }
+.wp-contact { padding:16px 0; border-top:1px solid var(--rule); }
+.wp-contact > div,.wp-contact > button { display:flex; align-items:center; gap:12px; }
+.wp-contact > div { justify-content:space-between; margin-bottom:6px; }
+.wp-contact h3 { font-size:19px; }
+.wp-contact > div button { color:var(--ocean); font-size:13px; font-weight:700; min-height:36px; }
+.wp-contact > button { width:100%; text-align:left; padding:10px 0; font-size:15px; overflow-wrap:anywhere; }
+.wp-contact svg { flex:none; width:18px; color:var(--ocean); }
+.wp-contact svg:last-child { margin-left:auto; }
+.wp-contact button:hover { color:#006778; text-decoration:underline; }
+.wp-profile .wp-about form { margin-top:22px; }
+@media(min-width:1250px) {
+  .wp-about dl > div { padding:21px 0; font-size:16px; }
+  .wp-links button { min-height:60px; font-size:16px; }
+  .wp-about,.wp-plans { height:100%; }
+  .wp-plans { display:flex; flex-direction:column; }
+  .wp-links { display:grid; flex:1; }
+  .wp-ticket p { max-width:35ch; }
+  .wp-cover svg { right:0; }
+}
+@media(max-width:600px) {
+  .wp-contact > button { font-size:14px; }
+  .wp-contact h3 { font-size:17px; }
+}

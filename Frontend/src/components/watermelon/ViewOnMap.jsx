@@ -87,12 +87,22 @@ export const ViewOnMap = ({
     onSelectRef.current = onSelectExperience;
   }, [onSelectExperience]);
 
-  const [activePin, setActivePin] = useState(experiences[0] || null);
+  const initialFocused = useMemo(
+    () => (focusedExperienceId ? experiences.find((e) => e.id === focusedExperienceId) || null : null),
+    // Only evaluate once for initial state; effect handles subsequent focus changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const [activePin, setActivePin] = useState(initialFocused || experiences[0] || null);
   const [userCoords, setUserCoords] = useState(null);
   const [isLocating, setIsLocating] = useState(false);
-  const [focusCity, setFocusCity] = useState(
-    selectedCity === 'Mumbai' || selectedCity === 'Pune' ? selectedCity : 'Pune'
-  );
+  const [mapReady, setMapReady] = useState(false);
+  const [focusCity, setFocusCity] = useState(() => {
+    const pickedCity = initialFocused?.location?.city;
+    if (pickedCity === 'Mumbai' || pickedCity === 'Pune') return pickedCity;
+    return selectedCity === 'Mumbai' || selectedCity === 'Pune' ? selectedCity : 'Pune';
+  });
 
   useEffect(() => {
     if (selectedCity === 'Mumbai' || selectedCity === 'Pune') {
@@ -155,14 +165,18 @@ export const ViewOnMap = ({
     if (!MAPBOX_TOKEN || !mapContainerRef.current || mapRef.current) return;
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
-    const initialCoords = getValidCoords(experiences[0]) || CITY_CENTERS[focusCity] || CITY_CENTERS.Pune;
+    const initialCoords =
+      getValidCoords(initialFocused) ||
+      getValidCoords(experiences[0]) ||
+      CITY_CENTERS[focusCity] ||
+      CITY_CENTERS.Pune;
 
     const map = new mapboxgl.Map({
       container: mapContainerRef.current,
       style: 'mapbox://styles/mapbox/streets-v12',
       center: initialCoords,
-      zoom: 12,
-      pitch: 20,
+      zoom: initialFocused ? 13.5 : 12,
+      pitch: initialFocused ? 30 : 20,
       maxBounds: PUNE_MUMBAI_BOUNDS,
       attributionControl: false,
     });
@@ -170,6 +184,7 @@ export const ViewOnMap = ({
     map.addControl(new mapboxgl.AttributionControl({ compact: true }), 'top-right');
 
     map.on('load', () => {
+      setMapReady(true);
       const layers = map.getStyle()?.layers || [];
       const labelLayerId = layers.find(
         (layer) => layer.type === 'symbol' && layer.layout?.['text-field']
@@ -213,6 +228,7 @@ export const ViewOnMap = ({
       markersRef.current = [];
       map.remove();
       mapRef.current = null;
+      setMapReady(false);
     };
   }, []);
 
@@ -242,10 +258,12 @@ export const ViewOnMap = ({
       if (!map || !exp || !coords) return;
 
       popupRef.current?.remove();
+      // On narrow mobile screens, use the crisp bottom preview card instead of a duplicate popup overlapping top controls.
+      if (typeof window !== 'undefined' && window.innerWidth < 640) return;
 
       const distanceKm = userCoords ? getDistanceKm(userCoords, coords) : null;
       const popupEl = document.createElement('div');
-      popupEl.className = 'w-[260px] bg-white rounded-[20px] p-3 shadow-xl border border-[#EFECE6] text-left font-sans';
+      popupEl.className = 'w-[292px] bg-white rounded-[20px] p-3 shadow-xl border border-[#EFECE6] text-left font-sans';
 
       const imgSrc = exp.images?.[0] || '';
       const categoryText = exp.categoryLabel || 'Weekend Activity';
@@ -256,14 +274,14 @@ export const ViewOnMap = ({
         <div class="flex items-start gap-2.5">
           <img src="${imgSrc}" alt="" class="w-14 h-14 rounded-[12px] object-cover shrink-0 bg-[#EFECE6]" />
           <div class="min-w-0 flex-1">
-            <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-[#00A8C6] truncate max-w-full"></span>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-[#007F96] leading-tight"></span>
             <h4 class="font-bold text-xs text-[#1A1816] leading-snug line-clamp-2 mt-0.5"></h4>
           </div>
         </div>
         <p class="text-[11px] text-[#5C564E] leading-relaxed line-clamp-2 mt-2"></p>
         <div class="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-[#EFECE6]">
-          <div class="text-[11px] text-[#5C564E] truncate">
-            <span class="font-bold text-[#1A1816]">₹${exp.price}</span> • ${exp.duration || ''}${distanceKm !== null ? ` • ${distanceKm.toFixed(1)} km` : ''}
+          <div class="text-[11px] text-[#5C564E] leading-tight">
+            <span class="font-bold text-[#1A1816]">₹${exp.price}</span> · ${exp.duration || ''}${distanceKm !== null ? `<span class="block text-[10px] text-[#7A7267]">${distanceKm.toFixed(1)} km away</span>` : ''}
           </div>
           <button type="button" class="popup-view-btn px-3 py-1.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white font-bold text-[11px] transition-colors shrink-0 cursor-pointer">
             View Pass →
@@ -286,7 +304,7 @@ export const ViewOnMap = ({
         closeButton: true,
         closeOnClick: false,
         focusAfterOpen: false,
-        maxWidth: '280px',
+        maxWidth: '308px',
       })
         .setLngLat(coords)
         .setDOMContent(popupEl)
@@ -312,12 +330,12 @@ export const ViewOnMap = ({
       const coords = getValidCoords(exp);
       if (!coords) return;
 
-      const isActive = activePin?.id === exp.id;
+      const isActive = activePin?.id === exp.id || focusedExperienceId === exp.id;
       const isHovered = hoveredExperienceId === exp.id;
       const pinLabel = getPinLabel(exp);
       const el = document.createElement('button');
       el.type = 'button';
-      el.className = `px-3 py-1.5 rounded-full font-bold text-[11px] flex items-center gap-1.5 shadow-lg border-2 border-white transition-all duration-200 cursor-pointer whitespace-nowrap ${
+      el.className = `px-2.5 py-1 rounded-full font-bold text-[10.5px] flex items-center gap-1 shadow-md border-2 border-white transition-all duration-200 cursor-pointer whitespace-nowrap ${
         isActive || isHovered
           ? 'bg-[#00A8C6] text-white scale-110 ring-4 ring-[#00A8C6]/30'
           : 'bg-[#1A1816] text-white hover:bg-[#2C2825] hover:scale-105'
@@ -349,35 +367,36 @@ export const ViewOnMap = ({
 
       markersRef.current.push(marker);
     });
-  }, [mappableExperiences, activePin, hoveredExperienceId, onActivePinChange, showPopupForExperience]);
+  }, [mappableExperiences, activePin, focusedExperienceId, hoveredExperienceId, onActivePinChange, showPopupForExperience]);
 
-  // Fly to & open popup ONLY when focusedExperienceId actually changes to a new value
+  const focusedExperience = mappableExperiences.find(exp => exp.id === focusedExperienceId);
+  // A specific pick takes priority over the default city-wide camera (including on initial mount).
   useEffect(() => {
-    if (!focusedExperienceId || !mapRef.current) {
+    if (!focusedExperience || !mapRef.current) {
       lastFocusedIdRef.current = null;
       return;
     }
+    if (!mapReady) return;
     if (lastFocusedIdRef.current === focusedExperienceId) return;
 
-    const target = mappableExperiences.find((exp) => exp.id === focusedExperienceId);
-    const coords = getValidCoords(target);
-    if (!target || !coords) return;
-
+    const coords = getValidCoords(focusedExperience);
     lastFocusedIdRef.current = focusedExperienceId;
-    setActivePin(target);
-    showPopupForExperience(target, coords);
+    setActivePin(focusedExperience);
+    const city = focusedExperience.location?.city;
+    if (city === 'Pune' || city === 'Mumbai') setFocusCity(city);
+    showPopupForExperience(focusedExperience, coords);
     mapRef.current.flyTo({
       center: coords,
       zoom: 13.5,
       pitch: 30,
-      essential: true,
+      duration: 850,
     });
-  }, [focusedExperienceId, mappableExperiences, showPopupForExperience]);
+  }, [focusedExperienceId, focusedExperience, mapReady, showPopupForExperience]);
 
   // Fit bounds when the list of mappable experiences, city filter, or expand state changes
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || focusedExperience) return;
 
     if (selectedCity === 'Mumbai') {
       const mumbaiExps = mappableExperiences.filter(
@@ -421,11 +440,11 @@ export const ViewOnMap = ({
     });
 
     map.fitBounds(bounds, {
-      padding: { top: 80, bottom: 145, left: 76, right: 76 },
-      maxZoom: 12.6,
+      padding: { top: 88, bottom: 150, left: 68, right: 68 },
+      maxZoom: 13.0,
       duration: 600,
     });
-  }, [mappableKey, isExpanded, selectedCity, focusCity]);
+  }, [mappableKey, isExpanded, selectedCity, focusCity, focusedExperience, mapReady]);
 
   const handleCitySwitch = (city) => {
     setFocusCity(city);
@@ -493,7 +512,7 @@ export const ViewOnMap = ({
       {/* Map Header Status & Quick City Switcher */}
       <div className="flex items-center justify-between gap-2 z-10 pointer-events-none">
         <div className="flex items-center gap-1.5 pointer-events-auto flex-wrap">
-          <div className="px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-sm text-xs font-bold text-[#1A1816] flex items-center gap-2 shadow-sm">
+          <div className="px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-sm text-xs font-bold text-[#1A1816] hidden sm:flex items-center gap-2 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-[#00A8C6]" />
             <span>
               {selectedCity === 'Mumbai' || selectedCity === 'Pune'
@@ -576,11 +595,11 @@ export const ViewOnMap = ({
             transition={{ type: 'spring', stiffness: 400, damping: 25 }}
             className="z-10 bg-white/95 backdrop-blur-md p-3.5 rounded-[24px] flex items-center justify-between gap-3 shadow-lg"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <img
                 src={activePin.images[0]}
                 alt={activePin.title}
-                className="w-12 h-12 rounded-[14px] object-cover shrink-0"
+                className="hidden sm:block w-12 h-12 rounded-[14px] object-cover shrink-0"
               />
               <div className="text-left">
                 <span className="text-[10px] font-bold text-[#00A8C6] uppercase block">
@@ -589,9 +608,11 @@ export const ViewOnMap = ({
                 <h4 className="font-bold text-xs text-[#1A1816] line-clamp-1 max-w-[180px] sm:max-w-[220px]">
                   {activePin.title}
                 </h4>
-                <span className="text-[11px] text-[#5C564E]">
-                  ₹{activePin.price} • {activePin.duration}
-                  {activeDistanceKm !== null ? ` • ${activeDistanceKm.toFixed(1)} km away` : ''}
+                <span className="text-[11px] text-[#5C564E] flex flex-wrap items-center gap-x-1">
+                  <span className="whitespace-nowrap">₹{activePin.price} • {activePin.duration}</span>
+                  {activeDistanceKm !== null && (
+                    <span className="whitespace-nowrap">• {activeDistanceKm.toFixed(1)} km away</span>
+                  )}
                 </span>
               </div>
             </div>

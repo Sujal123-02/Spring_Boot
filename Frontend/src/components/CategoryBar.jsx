@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { motion, LayoutGroup } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { CATEGORIES } from '../data/mockData';
+import { CATEGORIES } from '../constants/categories';
 
 // Tactile 3D miniature icons (Airbnb-inspired) blended cleanly with mix-blend-multiply
 const CATEGORY_3D_ICONS = {
@@ -68,6 +68,7 @@ export const CategoryBar = ({ selectedCategory, onSelectCategory }) => {
                 return (
                   <button
                     key={cat.id}
+                    aria-pressed={isActive}
                     type="button"
                     onClick={() => onSelectCategory(cat.id)}
                     className="group relative pb-3 pt-1 whitespace-nowrap outline-none shrink-0 flex items-center gap-2.5 select-none cursor-pointer"

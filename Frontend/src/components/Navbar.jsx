@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  ArrowRight, ChevronDown, LogOut, Compass,
-  LayoutDashboard, Ticket, Settings, Sparkles, User, Users, ShieldCheck
+  Menu, X, ArrowRight, ChevronDown, LogOut, Compass,
+  LayoutDashboard, Ticket, Settings, Sparkles, User, Users
 } from 'lucide-react';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { BrandLogo } from './BrandLogo';
@@ -9,6 +9,7 @@ import { MagneticButton } from './MagneticButton';
 
 export const Navbar = ({
   currentView,
+  consumer = false,
   onViewChange,
   onOpenAuth,
   currentUser,
@@ -19,6 +20,8 @@ export const Navbar = ({
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const header = useRef(null);
   const menuRef = useRef(null);
 
   const isHostAccount = currentUser?.role === 'HOST';
@@ -28,6 +31,7 @@ export const Navbar = ({
     ? [
         { id: 'landing', label: 'Home' },
         { id: 'discover', label: 'Discover' },
+        { id: 'community', label: 'Community' },
         { id: 'become-host', label: 'Become a Host' }
       ]
     : isHost
@@ -54,16 +58,28 @@ export const Navbar = ({
   }, [currentView]);
 
   useEffect(() => {
+    const escape = e => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setMobileOpen(false);
+      }
+    };
     const handleClickOutside = (e) => {
+      if (!header.current?.contains(e.target)) setMobileOpen(false);
       if (menuRef.current && !menuRef.current.contains(e.target)) {
         setMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('keydown', escape);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
   }, []);
 
-  const navigate = (view) => {
+  const navigate = (view, tab) => {
+    setMobileOpen(false);
     setMenuOpen(false);
     if (view === 'become-host') {
       onOpenAuth?.({
@@ -73,12 +89,14 @@ export const Navbar = ({
       });
       return;
     }
-    onViewChange(view);
+    onViewChange(view, tab);
   };
 
-  const isLanding = currentView === 'landing';
+  const weekendNav = currentView === 'landing' || (consumer && !isHost);
+  const showMobileNav = weekendNav || (currentUser && !isHost);
+  const initials = currentUser?.name?.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
   const hasSandHeader =
-    isLanding ||
+    weekendNav ||
     ((currentView === 'dashboard' ||
       currentView === 'host-experiences' ||
       currentView === 'manage-sessions' ||
@@ -100,15 +118,15 @@ export const Navbar = ({
         : 'bg-[#FAF9F6] border-b border-[#1A1816]/[0.08]';
 
   return (
-    <header className={`sticky top-0 z-50 transition-colors duration-200 ${headerSurface}`}>
+    <header ref={header} data-scrolled={isScrolled} className={`${weekendNav ? "we-nav" : ""} sticky top-0 z-50 transition-colors duration-200 ${headerSurface}`}>
       <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-12 h-[68px] flex items-center justify-between gap-4">
         {/* Left: Brand Wordmark */}
-        <div
+        <button aria-label="Weekend home"
           onClick={() => navigate(isHost ? 'dashboard' : 'landing')}
-          className="cursor-pointer shrink-0"
+          className={weekendNav ? "we-brand" : "cursor-pointer shrink-0"}
         >
           <BrandLogo variant="default" size="nav" showSubtitle={false} />
-        </div>
+        </button>
 
         {/* Center: Role-Aware Pill Capsule with Spring Pill Glide */}
         <LayoutGroup id="navbar-tabs">
@@ -121,6 +139,7 @@ export const Navbar = ({
               return (
                 <button
                   key={tab.id}
+                  aria-current={isActive ? "page" : undefined}
                   type="button"
                   onClick={() => navigate(tab.id)}
                   className={`relative px-4 py-1.5 rounded-full text-xs sm:text-[13px] transition-colors duration-150 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
@@ -129,7 +148,7 @@ export const Navbar = ({
                       : 'text-[#1A1816]/65 hover:text-[#1A1816] font-semibold'
                   }`}
                 >
-                  {isActive && (
+                  {isActive && !weekendNav && (
                     <motion.span
                       layoutId="navbar-tab-pill-glide"
                       transition={{ type: 'spring', stiffness: 450, damping: 32, mass: 0.75 }}
@@ -159,14 +178,14 @@ export const Navbar = ({
               <button
                 type="button"
                 onClick={() => onOpenAuth?.({ mode: 'signin', role: 'USER' })}
-                className="px-4 py-2 rounded-full bg-white/85 hover:bg-white border border-[#1A1816]/10 text-[#1A1816] text-xs font-bold transition-colors cursor-pointer"
+                className="we-login px-4 py-2 rounded-full bg-white/85 hover:bg-white border border-[#1A1816]/10 text-[#1A1816] text-xs font-bold transition-colors cursor-pointer"
               >
                 Log in
               </button>
               <MagneticButton
                 type="button"
                 onClick={() => onOpenAuth?.({ mode: 'signup', role: 'USER' })}
-                className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
+                className="we-start group inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer"
               >
                 <span>Get Started</span>
                 <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8] group-hover:translate-x-0.5 transition-transform duration-150" />
@@ -176,7 +195,7 @@ export const Navbar = ({
             <div className="relative" ref={menuRef}>
               <button
                 type="button"
-                onClick={() => setMenuOpen((prev) => !prev)}
+                onClick={() => { setMobileOpen(false); setMenuOpen(prev => !prev); }}
                 className="flex items-center gap-2 py-1 pl-1 pr-3 rounded-full bg-white/85 hover:bg-white border border-[#1A1816]/10 transition-colors duration-150 focus:outline-none cursor-pointer"
                 aria-expanded={menuOpen}
                 aria-label="Account menu"
@@ -186,7 +205,9 @@ export const Navbar = ({
                     isHost ? 'bg-[#00A8C6] text-white' : 'bg-[#1A1816] text-[#FAF9F6]'
                   }`}
                 >
-                  {currentUser.avatarInitials || 'PD'}
+                  {currentUser.avatarUrl
+                      ? <img src={currentUser.avatarUrl} className="w-full h-full rounded-full object-cover" alt="" />
+                      : initials || <User size={16} />}
                 </div>
                 <span className="hidden sm:inline text-xs font-semibold text-[#1A1816] max-w-[120px] truncate">
                   {currentUser.name}
@@ -214,38 +235,14 @@ export const Navbar = ({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 mt-2 w-64 bg-white rounded-[22px] border border-[#1A1816]/10 shadow-[0_12px_32px_-8px_rgba(26,24,22,0.12)] p-2 z-50"
+                    className="we-account absolute right-0 mt-3 w-[300px] max-w-[calc(100vw-40px)] bg-white rounded-[22px] border border-[#1A1816]/10 shadow-[0_16px_48px_-12px_rgba(26,24,22,0.22)] p-2 z-50"
                   >
-                    {/* User Info Header */}
-                    <div className="px-3 py-2.5 border-b border-[#EFECE6]">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#1A1816] truncate">
-                          {currentUser.name}
-                        </span>
-                        <div className="flex items-center gap-1 shrink-0">
-                          {currentUser.isVerified && (
-                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#00A8C6]/15 text-[#007B91] text-[10px] font-bold">
-                              <ShieldCheck className="w-3 h-3" />
-                              Verified
-                            </span>
-                          )}
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                              isHost
-                                ? 'bg-[#00A8C6]/15 text-[#00A8C6]'
-                                : 'bg-[#EFECE6] text-[#5C564E]'
-                            }`}
-                          >
-                            {isHost ? 'HOST' : 'GUEST'}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="text-[11px] text-[#5C564E] block truncate mt-0.5">
-                        {currentUser.email || 'Signed in'}
+                    <div className="we-account-person">
+                      <div>{currentUser.avatarUrl ? <img src={currentUser.avatarUrl} alt="" /> : initials || <User />}</div>
+                      <span><strong>{currentUser.name}</strong>
+                        <small>{currentUser.email || currentUser.phone || (isHost ? 'Host' : 'Guest')}</small>
                       </span>
                     </div>
-
-                    {/* Role-Specific Menu Items */}
                     {isHost ? (
                       <div className="py-1.5 space-y-0.5">
                         <button
@@ -309,39 +306,16 @@ export const Navbar = ({
                         </button>
                       </div>
                     ) : (
-                      <div className="py-1.5 space-y-0.5">
-                        <button
-                          type="button"
-                          onClick={() => navigate('discover')}
-                          className="lg:hidden w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#1A1816] hover:bg-[#F7E7C8]/60 flex items-center gap-2.5 transition-colors cursor-pointer"
-                        >
-                          <Compass className="w-3.5 h-3.5 text-[#00A8C6]" />
-                          Discover Experiences
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigate('community')}
-                          className="lg:hidden w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#1A1816] hover:bg-[#F7E7C8]/60 flex items-center gap-2.5 transition-colors cursor-pointer"
-                        >
-                          <Users className="w-3.5 h-3.5 text-[#00A8C6]" />
-                          Community Clubs
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigate('passes')}
-                          className="w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#1A1816] hover:bg-[#F7E7C8]/60 flex items-center gap-2.5 transition-colors cursor-pointer"
-                        >
-                          <Ticket className="w-3.5 h-3.5 text-[#00A8C6]" />
-                          My Passes
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigate('profile')}
-                          className="w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#1A1816] hover:bg-[#F7E7C8]/60 flex items-center gap-2.5 transition-colors cursor-pointer"
-                        >
-                          <User className="w-3.5 h-3.5 text-[#00A8C6]" />
-                          My Profile
-                        </button>
+                      <div className="we-account-links">
+                        {[
+                          ['profile', User, 'My Profile'],
+                          ['circle', Users, 'My Circle'],
+                          ['settings', Settings, 'Login & Security']
+                        ].map(([tab, Icon, label]) => (
+                          <button type="button" key={tab} onClick={() => navigate('profile', tab)}>
+                            <Icon size={18} />{label}<ArrowRight size={16} />
+                          </button>
+                        ))}
                         {isHostAccount && (
                           <button
                             type="button"
@@ -377,8 +351,20 @@ export const Navbar = ({
               </AnimatePresence>
             </div>
           )}
+          {showMobileNav && (
+            <button className="lg:hidden w-11 h-11 grid place-items-center" aria-expanded={mobileOpen}
+              aria-label="Navigation menu" onClick={() => { setMenuOpen(false); setMobileOpen(!mobileOpen); }}>
+              {mobileOpen ? <X /> : <Menu />}
+            </button>
+          )}
         </div>
       </div>
+      {showMobileNav && mobileOpen && (
+        <div className="we-menu lg:hidden bg-[#fff5df] !px-5">
+          {navTabs.map(tab => <button key={tab.id} onClick={() => navigate(tab.id)}>{tab.label}</button>)}
+          {!currentUser && <button onClick={() => { setMobileOpen(false); onOpenAuth?.({ mode: 'signin', role: 'USER' }); }}>Log in</button>}
+        </div>
+      )}
     </header>
   );
 };
