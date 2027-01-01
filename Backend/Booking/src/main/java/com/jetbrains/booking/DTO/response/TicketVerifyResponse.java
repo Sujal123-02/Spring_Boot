@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -22,6 +23,7 @@ public class TicketVerifyResponse {
     private UUID bookingId;
     private UUID sessionId;
     private UUID activityId;
+    private List<Attendee> attendees;
     private UUID userId;
     private String guestName;
     private String experienceTitle;

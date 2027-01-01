@@ -11,12 +11,29 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
 @Embeddable
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class BookingCoGuest {
+
+
+    @Column(name = "participant_id")
+    private UUID participantId;
+
+    @Column(name = "checked_in_at")
+    private Instant checkedInAt;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "refund_due", precision = 12, scale = 2)
+    private BigDecimal refundDue;
 
     @NotBlank(message = "Co-traveller full name is required")
     @Size(max = 100, message = "Co-traveller name cannot exceed 100 characters")

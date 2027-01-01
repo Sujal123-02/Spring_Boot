@@ -3,6 +3,7 @@ package com.jetbrains.booking.Controller;
 import com.jetbrains.booking.DTO.request.CreateBookingRequest;
 import com.jetbrains.booking.DTO.request.UpdateBookingRequest;
 import com.jetbrains.booking.DTO.response.BookingResponse;
+import com.jetbrains.booking.DTO.response.SessionInsightsResponse;
 import com.jetbrains.booking.Service.BookingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -50,6 +51,11 @@ public class BookingController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/session/{sessionId}/insights")
+    public ResponseEntity<SessionInsightsResponse> getSessionInsights(@PathVariable UUID sessionId) {
+        return ResponseEntity.ok(bookingService.getSessionInsights(sessionId));
+    }
+
     @GetMapping
     public ResponseEntity<List<BookingResponse>> getAllBookings() {
         log.info("Get all bookings request");
@@ -71,5 +77,13 @@ public class BookingController {
         log.info("Cancel booking request: {}", bookingId);
         bookingService.cancelBooking(bookingId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{bookingId}/cancel")
+    public ResponseEntity<BookingResponse> cancelBookingPasses(
+            @PathVariable UUID bookingId,
+            @RequestParam(defaultValue = "0") int cancelCount) {
+        log.info("Partial/full cancel booking request: bookingId={}, cancelCount={}", bookingId, cancelCount);
+        return ResponseEntity.ok(bookingService.cancelBookingPasses(bookingId, cancelCount));
     }
 }

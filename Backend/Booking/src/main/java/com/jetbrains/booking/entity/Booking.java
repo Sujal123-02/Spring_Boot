@@ -1,6 +1,7 @@
 package com.jetbrains.booking.entity;
 
 import com.jetbrains.booking.enums.BookingStatus;
+import com.jetbrains.booking.enums.IntroductionPreference;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -71,6 +72,19 @@ public class Booking {
     @CollectionTable(name = "booking_co_guests", joinColumns = @JoinColumn(name = "booking_id"))
     @Builder.Default
     private List<BookingCoGuest> coGuests = new ArrayList<>();
+
+    @Enumerated(EnumType.STRING)
+    @Column(name="introduction_preference")
+    private IntroductionPreference introductionPreference;
+
+    @Column(name = "emergency_contact", length = 30)
+    private String emergencyContact;
+
+    @Column(name = "special_note", length = 250)
+    private String specialNote;
+
+    @Column(name = "price_per_person", precision = 12, scale = 2)
+    private BigDecimal pricePerPerson;
 
     @CreationTimestamp
     @Column(name = "created_at")

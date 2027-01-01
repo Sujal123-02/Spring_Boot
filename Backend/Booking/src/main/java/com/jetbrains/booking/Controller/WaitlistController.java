@@ -10,7 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -28,11 +27,11 @@ public class WaitlistController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping("/session/{sessionId}")
-    public ResponseEntity<List<WaitlistResponse>> getWaitlistBySession(@PathVariable UUID sessionId) {
-        log.info("Get waitlist for session: {}", sessionId);
-        List<WaitlistResponse> response = waitlistService.getWaitlistBySession(sessionId);
-        return ResponseEntity.ok(response);
+    @GetMapping("/session/{sessionId}/user/{userId}")
+    public ResponseEntity<WaitlistResponse> getMyWaitlist(
+            @PathVariable UUID sessionId,
+            @PathVariable UUID userId) {
+        return ResponseEntity.ok(waitlistService.getMyWaitlist(sessionId, userId));
     }
 
     @DeleteMapping("/{waitlistId}")

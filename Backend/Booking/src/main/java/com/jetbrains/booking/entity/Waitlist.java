@@ -1,11 +1,7 @@
 package com.jetbrains.booking.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.jetbrains.booking.enums.WaitlistStatus;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -31,6 +27,23 @@ public class Waitlist {
     @Column(name = "waitlist_id")
     private UUID waitlistId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status")
+    private WaitlistStatus status=WaitlistStatus.WAITING;
+
+    @Column(name = "offered_at")
+    private Instant offeredAt;
+
+    @Column(name = "offer_expires_at")
+    private Instant offerExpiresAt;
+
+    @Column(name = "booking_id")
+    private UUID bookingId;
+
+    @Column(name="active_key",unique = true,length=80)
+    private String activeKey;
+
+
     @NotNull(message = "Session ID is mandatory")
     @Column(name = "session_id")
     private UUID sessionId;
@@ -39,9 +52,7 @@ public class Waitlist {
     @Column(name = "user_id")
     private UUID userId;
 
-    @NotNull(message = "Position is required")
-    @Column(name = "position")
-    private Integer position;
+
 
     @CreationTimestamp
     @Column(name = "created_at")

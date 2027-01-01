@@ -1,6 +1,7 @@
 package com.jetbrains.booking.DTO.response;
 
 import com.jetbrains.booking.entity.BookingCoGuest;
+import com.jetbrains.booking.enums.IntroductionPreference;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,6 +23,8 @@ public class BookingResponse {
     private UUID userId;
     private UUID paymentId;
     private String bookingStatus;
+    private IntroductionPreference introductionPreference;
+    private BigDecimal pricePerPerson;
     private String seatNumber;
     private Integer guestCount;
     private List<BookingCoGuest> coGuests;

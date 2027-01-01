@@ -17,6 +17,8 @@ public class BookingMapper {
                 .seatNumber(booking.getSeatNumber())
                 .guestCount(booking.getGuestCount() != null ? booking.getGuestCount() : 1)
                 .coGuests(booking.getCoGuests())
+                .introductionPreference(booking.getIntroductionPreference())
+                .pricePerPerson(booking.getPricePerPerson())
                 .amount(booking.getAmount())
                 .createdAt(booking.getCreatedAt())
                 .bookedAt(booking.getBookedAt())

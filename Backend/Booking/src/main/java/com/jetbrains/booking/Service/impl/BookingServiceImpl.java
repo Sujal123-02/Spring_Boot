@@ -3,13 +3,17 @@ package com.jetbrains.booking.Service.impl;
 import com.jetbrains.booking.DTO.request.CreateBookingRequest;
 import com.jetbrains.booking.DTO.request.UpdateBookingRequest;
 import com.jetbrains.booking.DTO.response.BookingResponse;
+import com.jetbrains.booking.DTO.response.SessionInsightsResponse;
 import com.jetbrains.booking.Exception.BookingNotFoundException;
 import com.jetbrains.booking.Mapper.BookingMapper;
 import com.jetbrains.booking.Repository.BookingRepository;
 import com.jetbrains.booking.Service.BookingService;
+import com.jetbrains.booking.Service.WaitlistService;
 import com.jetbrains.booking.entity.Booking;
 import com.jetbrains.booking.entity.BookingCoGuest;
+import com.jetbrains.booking.entity.Waitlist;
 import com.jetbrains.booking.enums.BookingStatus;
+import com.jetbrains.booking.enums.WaitlistStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,9 +30,12 @@ import com.jetbrains.booking.client.ExperienceSessionClient;
 import com.jetbrains.booking.client.IdentityUserClient;
 import com.jetbrains.booking.client.PaymentClient;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -45,6 +52,7 @@ public class BookingServiceImpl implements BookingService {
     private final IdentityUserClient identityUserClient;
     private final PaymentClient paymentClient;
     private final CommunityAccessClient communityAccessClient;
+    private final WaitlistService waitlistService;
 
     @Override
     public BookingResponse createBooking(CreateBookingRequest request) {
@@ -57,13 +65,11 @@ public class BookingServiceImpl implements BookingService {
                 ? request.getGuestCount()
                 : 1;
 
-        // Clean & validate RedBus-style co-traveller count against ticket count (primary user = 1)
         List<BookingCoGuest> cleanCoGuests = new ArrayList<>();
         if (request.getCoGuests() != null && !request.getCoGuests().isEmpty()) {
             if (ticketCount == 1) {
                 throw new IllegalArgumentException(
-                        "Co-travellers can only be added when booking more than 1 ticket."
-                );
+                        "Co-travellers can only be added when booking more than 1 ticket.");
             }
             for (BookingCoGuest cg : request.getCoGuests()) {
                 if (cg == null || cg.getFullName() == null || cg.getFullName().isBlank()) {
@@ -83,8 +89,7 @@ public class BookingServiceImpl implements BookingService {
             if (cleanCoGuests.size() > ticketCount - 1) {
                 throw new IllegalArgumentException(
                         "You can add at most " + (ticketCount - 1)
-                                + " co-traveller(s) for " + ticketCount + " ticket(s)."
-                );
+                                + " co-traveller(s) for " + ticketCount + " ticket(s).");
             }
         }
 
@@ -92,11 +97,9 @@ public class BookingServiceImpl implements BookingService {
                 || session.getAvailableSeats() == null
                 || session.getAvailableSeats() < ticketCount) {
             throw new IllegalStateException(
-                    "Session is not open or does not have " + ticketCount + " available seat(s)."
-            );
+                    "Session is not open or does not have " + ticketCount + " available seat(s).");
         }
 
-        // Enforce exclusive Members-Only booking gate via Experience + CommunityService
         if (session.getExperienceId() != null) {
             ExperienceDto experience = experienceSessionClient.getExperienceById(session.getExperienceId());
             if (experience != null && "MEMBERS".equalsIgnoreCase(experience.getVisibility())) {
@@ -114,7 +117,8 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Atomically reserve all requested seats in ExperienceService (9005)
+        Waitlist priorityOffer = waitlistService.validateBookingAccess(request.getSessionId(), request.getUserId());
+
         experienceSessionClient.reserveSeats(request.getSessionId(), ticketCount);
 
         Booking saved;
@@ -133,25 +137,30 @@ public class BookingServiceImpl implements BookingService {
 
             saved = bookingRepository.save(booking);
 
-            // Initiate payment record in PaymentService (9006)
             payment = paymentClient.createPayment(
                     PaymentRequestDto.builder()
                             .bookingId(saved.getBookingId())
                             .amount(saved.getAmount())
                             .provider("RAZORPAY")
-                            .build()
-            );
+                            .build());
         } catch (RuntimeException ex) {
             try {
                 experienceSessionClient.releaseSeats(request.getSessionId(), ticketCount);
             } catch (Exception releaseEx) {
-                log.error("Failed to release {} seat(s) for session {} after booking error", ticketCount, request.getSessionId(), releaseEx);
+                log.error("Failed to release {} seat(s) for session {} after booking error", ticketCount,
+                        request.getSessionId(), releaseEx);
             }
             throw ex;
         }
 
         saved.setPaymentId(payment.getPaymentId());
         saved = bookingRepository.save(saved);
+
+        if (priorityOffer != null) {
+            priorityOffer.setStatus(WaitlistStatus.ACCEPTED);
+            priorityOffer.setBookingId(saved.getBookingId());
+            priorityOffer.setActiveKey(null);
+        }
 
         return bookingMapper.toResponse(saved);
     }
@@ -198,7 +207,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     public BookingResponse updateBooking(UUID bookingId, UpdateBookingRequest request) {
         log.info("Updating booking: {}", bookingId);
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.lockByID(bookingId)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
 
         if (request.getBookingStatus() != null) {
@@ -221,8 +230,13 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public void cancelBooking(UUID bookingId) {
-        log.info("Cancelling booking: {}", bookingId);
-        Booking booking = bookingRepository.findById(bookingId)
+        cancelBookingPasses(bookingId, 0);
+    }
+
+    @Override
+    public BookingResponse cancelBookingPasses(UUID bookingId, int cancelCount) {
+        log.info("Cancelling booking: {} (cancelCount={})", bookingId, cancelCount);
+        Booking booking = bookingRepository.lockByID(bookingId)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
 
         if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
@@ -243,21 +257,116 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        if (booking.getPaymentId() != null) {
-            paymentClient.requestRefund(
-                    booking.getPaymentId(),
-                    new RefundRequestDto(booking.getAmount(), "Cancelled by user"));
-        }
-
-        booking.setBookingStatus(BookingStatus.CANCELLED);
-        booking.setCancelAt(Instant.now());
-        booking.setExpireAt(null);
-        bookingRepository.save(booking);
-
-        int seatsToRelease = (booking.getGuestCount() != null && booking.getGuestCount() > 0)
+        int currentGuests = (booking.getGuestCount() != null && booking.getGuestCount() > 0)
                 ? booking.getGuestCount()
                 : 1;
-        experienceSessionClient.releaseSeats(booking.getSessionId(), seatsToRelease);
+        int seatsToCancel = (cancelCount <= 0 || cancelCount >= currentGuests)
+                ? currentGuests
+                : cancelCount;
+        boolean isFullCancel = seatsToCancel >= currentGuests;
+
+        BigDecimal totalAmount = booking.getAmount() != null ? booking.getAmount() : BigDecimal.ZERO;
+        BigDecimal refundAmount = isFullCancel
+                ? totalAmount
+                : totalAmount.divide(BigDecimal.valueOf(currentGuests), 2, RoundingMode.HALF_UP)
+                        .multiply(BigDecimal.valueOf(seatsToCancel));
+
+        if (booking.getPaymentId() != null && refundAmount.compareTo(BigDecimal.ZERO) > 0) {
+            String reason = isFullCancel
+                    ? "Cancelled by user"
+                    : "Partial cancellation (" + seatsToCancel + " of " + currentGuests + " passes)";
+            paymentClient.requestRefund(
+                    booking.getPaymentId(),
+                    new RefundRequestDto(refundAmount, reason));
+        }
+
+        if (isFullCancel) {
+            booking.setBookingStatus(BookingStatus.CANCELLED);
+            booking.setCancelAt(Instant.now());
+            booking.setExpireAt(null);
+        } else {
+            int remainingGuests = currentGuests - seatsToCancel;
+            booking.setGuestCount(remainingGuests);
+            booking.setAmount(totalAmount.subtract(refundAmount).max(BigDecimal.ZERO));
+            int maxCoGuests = Math.max(0, remainingGuests - 1);
+            if (booking.getCoGuests() != null && booking.getCoGuests().size() > maxCoGuests) {
+                booking.getCoGuests().subList(maxCoGuests, booking.getCoGuests().size()).clear();
+            }
+        }
+
+        Booking saved = bookingRepository.save(booking);
+        experienceSessionClient.releaseSeats(booking.getSessionId(), seatsToCancel);
+
+        // Immediately notify the first person on the waitlist instead of waiting for the scheduler tick
+        try {
+            waitlistService.processWaitlist(booking.getSessionId());
+        } catch (Exception ex) {
+            log.warn("Immediate waitlist promotion after cancel failed for session {}: {}",
+                    booking.getSessionId(), ex.getMessage());
+        }
+
+        return bookingMapper.toResponse(saved);
+    }
+
+    @Override
+    public List<UUID> getExpiredBookingIds(Instant now) {
+        List<Booking> expiredBookings = bookingRepository.findByBookingStatusAndExpireAtBefore(BookingStatus.PENDING,
+                now);
+        return expiredBookings.stream().map(Booking::getBookingId).toList();
+    }
+
+    @Override
+    public void expirePending(UUID bookingId) {
+        Booking booking = getLockedBooking(bookingId);
+
+        if (booking.getBookingStatus() != BookingStatus.PENDING) {
+            return;
+        }
+
+        if (booking.getExpireAt() == null || booking.getExpireAt().isAfter(Instant.now())) {
+            return;
+        }
+
+        // Verify payment status before releasing seats so paid bookings aren't dropped
+        if (booking.getPaymentId() != null) {
+            PaymentResponseDto payment = paymentClient.getPaymentByBookingId(bookingId);
+            if (payment == null
+                    || !bookingId.equals(payment.getBookingId())
+                    || !booking.getPaymentId().equals(payment.getPaymentId())
+                    || payment.getAmount() == null
+                    || booking.getAmount().compareTo(payment.getAmount()) != 0) {
+                throw new IllegalStateException("Payment information could not be verified");
+            }
+
+            if ("SUCCESS".equalsIgnoreCase(payment.getPaymentStatus())) {
+                log.warn("Booking {} has a successful payment and requires reconciliation.", bookingId);
+                return;
+            }
+        }
+
+        int seatCount = (booking.getGuestCount() != null && booking.getGuestCount() > 0)
+                ? booking.getGuestCount()
+                : 1;
+
+        booking.setBookingStatus(BookingStatus.EXPIRED);
+        experienceSessionClient.releaseSeats(booking.getSessionId(), seatCount);
+        log.info("Booking {} expired. Released {} seat(s).", bookingId, seatCount);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SessionInsightsResponse getSessionInsights(UUID sessionId) {
+        return bookingRepository.insights(sessionId);
+    }
+
+    @Override
+    public Booking getLockedBooking(UUID bookingId) {
+        return bookingRepository.lockByID(bookingId)
+
+                .orElseThrow(
+
+                        () -> new BookingNotFoundException(
+                                bookingId));
     }
 
 }

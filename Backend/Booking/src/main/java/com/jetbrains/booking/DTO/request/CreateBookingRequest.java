@@ -1,9 +1,11 @@
 package com.jetbrains.booking.DTO.request;
 
 import com.jetbrains.booking.entity.BookingCoGuest;
+import com.jetbrains.booking.enums.IntroductionPreference;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,11 +29,21 @@ public class CreateBookingRequest {
 
     private String seatNumber;
 
+    private IntroductionPreference introductionPreference;
+
+    @Size(max = 30)
+    private String emergencyContact;
+
+    @Size(max = 250)
+    private String specialNote;
+
+    private UUID waitlistId;
+
     @Min(value = 1, message = "At least 1 ticket is required")
     private Integer guestCount;
 
     private List<@Valid BookingCoGuest> coGuests;
 
-    @NotNull(message = "Amount is required")
+
     private BigDecimal amount;
 }
