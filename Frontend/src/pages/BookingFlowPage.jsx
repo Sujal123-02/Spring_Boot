@@ -98,10 +98,15 @@ export const BookingFlowPage = ({
     return () => clearInterval(timer);
   }, [step, secondsLeft]);
 
-  const handleRestartHold = () => {
-    setFormError('');
-    setSecondsLeft(HOLD_DURATION_SECONDS);
-  };
+  // Automatically return to the previous experience page when checkout expires (no fake timer restart)
+  useEffect(() => {
+    if (step !== 1 || secondsLeft > 0) return undefined;
+    showToast?.('Your checkout time expired. Please select a session to try again.', 'error');
+    const timeout = setTimeout(() => {
+      onBack?.();
+    }, 150);
+    return () => clearTimeout(timeout);
+  }, [step, secondsLeft, onBack, showToast]);
 
   // Keep co-guest slots strictly synced with guestCount - 1 (only when booking > 1 ticket)
   useEffect(() => {
@@ -417,7 +422,8 @@ export const BookingFlowPage = ({
   const handlePay = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (isHoldExpired) {
-      setFormError('Your checkout window expired. Please try again to reserve your spot.');
+      setFormError('Your checkout time expired. Returning to the experience page.');
+      onBack?.();
       return;
     }
     if (!validateCheckoutForm()) return;
@@ -1092,21 +1098,16 @@ export const BookingFlowPage = ({
 
                   {/* Full-Width Primary CTA Pill (locks gracefully if 5-min hold expires) */}
                   {isHoldExpired ? (
-                    <div className="rounded-[24px] bg-[#F7E7C8] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <p className="text-sm font-extrabold text-[#1A1816]">
-                          Your checkout window expired
-                        </p>
-                        <p className="text-xs text-[#5C564E] leading-relaxed">
-                          Unpaid holds auto-release so other guests can book fairly. Re-check availability to lock a fresh 5-minute hold.
-                        </p>
-                      </div>
+                    <div className="rounded-[24px] bg-[#F7E7C8] p-5 flex items-center justify-between gap-4">
+                      <p className="text-sm font-semibold text-[#1A1816]">
+                        Checkout time expired. Taking you back to the experience...
+                      </p>
                       <button
                         type="button"
-                        onClick={handleRestartHold}
-                        className="px-5 py-3 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                        onClick={() => onBack?.()}
+                        className="px-5 py-2.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0"
                       >
-                        Restart 5-Min Hold
+                        Go Back
                       </button>
                     </div>
                   ) : (
