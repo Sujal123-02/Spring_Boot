@@ -2,6 +2,7 @@ package org.example.paymentservice.Services;
 
 import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
+import com.razorpay.Refund;
 import com.razorpay.Utils;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
@@ -80,6 +81,19 @@ public class RazorpayService {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    // Initiate Razorpay Refund for a captured payment
+    public String refundPayment(String razorpayPaymentId, BigDecimal amount) throws Exception {
+        int amountInPaise = amount
+                .multiply(BigDecimal.valueOf(100))
+                .intValueExact();
+
+        JSONObject refundRequest = new JSONObject();
+        refundRequest.put("amount", amountInPaise);
+
+        Refund refund = razorpayClient.payments.refund(razorpayPaymentId, refundRequest);
+        return refund.get("id");
     }
 
     // Get Razorpay Key Secret
