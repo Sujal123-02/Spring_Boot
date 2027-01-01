@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Mail,
   Phone,
-  ShieldCheck,
   ArrowRight,
   LogOut,
   Pencil,
@@ -10,23 +9,23 @@ import {
   X,
   Ticket,
   Bookmark,
-  Flame,
+  ChevronRight,
+  Compass,
   AlertCircle,
   Trash2,
   Camera,
   MapPin,
-  Calendar,
   User as UserIcon,
   Settings as SettingsIcon,
-  CheckCircle2,
-  Circle,
   AlertTriangle,
   Users,
   Plus,
   Clock
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useWishlist } from '../context/WishlistContext';
+import { bookingApi } from '../server';
+import { isUuid } from '../lib/backendSync';
+import './weekend-profile.css';
 import { InputOTP } from '../components/watermelon/InputOTP';
 
 const NAME_REGEX = /^[A-Za-z][A-Za-z\s'-]{0,49}$/;
@@ -49,18 +48,71 @@ const splitFullName = (fullName = '') => {
   return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
 };
 
-const formatMemberSince = (createdAt) => {
-  const date = createdAt ? new Date(createdAt) : new Date();
-  if (Number.isNaN(date.getTime())) return 'Dec 2026';
-  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-};
+const profileSections = [
+  ['profile', UserIcon, 'My Profile'],
+  ['circle', Users, 'My Circle'],
+  ['settings', SettingsIcon, 'Login & Security']
+];
+
+function NextPlan({ user, experiences, onOpenPasses, onOpenDiscover, onSelectExperience }) {
+  const [result, setResult] = useState(null);
+  const owner = user?.token && isUuid(user.id) ? user.id : null;
+
+  useEffect(() => {
+    if (!owner) return;
+    let cancelled = false;
+    bookingApi.getByUserId(owner).then(rows => {
+      if (!cancelled && Array.isArray(rows)) setResult({ owner, rows });
+    }).catch(() => {
+      // Keep the navigation available if bookings cannot be loaded.
+      if (!cancelled) setResult(null);
+    });
+    return () => { cancelled = true; };
+  }, [owner]);
+
+  const confirmed = new Set(result?.owner === owner && owner
+    ? result.rows.filter(b => b.userId === owner && b.sessionId && b.bookingStatus === 'CONFIRMED').map(b => b.sessionId)
+    : []);
+  const plans = [];
+  for (const exp of experiences) {
+    for (const session of exp.sessions || []) {
+      if (!confirmed.has(session.id) || !session.startDateTime || !exp.title) continue;
+      const stamp = session.startDateTime;
+      const time = Date.parse(/(Z|[+-]\d\d:?\d\d)$/i.test(stamp) ? stamp : stamp + '+05:30');
+      if (time > Date.now()) plans.push({ exp, time });
+    }
+  }
+  const next = plans.sort((a, b) => a.time - b.time)[0];
+
+  return (
+    <aside className="wp-plans">
+      <div className="wp-ticket">
+        <Ticket aria-hidden="true" className="wp-outline" strokeWidth={1.1} />
+        <div><Ticket size={21} />{next ? 'Next up' : 'Weekend plans'}</div>
+        <h2>{next ? next.exp.title : 'Your passes'}</h2>
+        <p>{next ? new Date(next.time).toLocaleString('en-IN', {
+          timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short',
+          hour: 'numeric', minute: '2-digit'
+        }) : 'Find your bookings and open your digital passes.'}</p>
+        <button onClick={() => onOpenPasses('upcoming')}>Upcoming passes <ArrowRight size={18} /></button>
+      </div>
+      <div className="wp-links">
+        {next && <button onClick={() => onSelectExperience(next.exp)}><Compass />Experience details<ChevronRight /></button>}
+        <button onClick={() => onOpenPasses('saved')}><Bookmark />Saved experiences<ChevronRight /></button>
+        <button onClick={() => onOpenPasses('past')}><Clock />Past weekends<ChevronRight /></button>
+        {!next && <button onClick={onOpenDiscover}><Compass />Discover experiences<ChevronRight /></button>}
+      </div>
+    </aside>
+  );
+}
 
 export const ProfileSettingsPage = ({
   experiences = [],
   onSelectExperience,
   onBecomeHost,
   onSwitchToHost,
-  onSwitchToGuest,
+  activeTab,
+  setActiveTab,
   onOpenPasses,
   onOpenDiscover,
   onLogout,
@@ -68,7 +120,7 @@ export const ProfileSettingsPage = ({
 }) => {
   const {
     user,
-    passes,
+    circleStatus,
     savedGuests,
     saveCircleGuest,
     removeCircleGuest,
@@ -80,20 +132,14 @@ export const ProfileSettingsPage = ({
     fetchHostProfile
   } = useAuth();
 
-  const { wishlistIds, toggleWishlist } = useWishlist();
   const isHost = user?.role === 'HOST';
   const fileInputRef = useRef(null);
-  const contactPanelRef = useRef(null);
-
-  const [activeTab, setActiveTab] = useState('profile');
-  const [checklistDismissed, setChecklistDismissed] = useState(false);
 
   // Social Profile Edit State
   const [editingProfile, setEditingProfile] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [age, setAge] = useState('');
-  const [bio, setBio] = useState('');
   const [homeHub, setHomeHub] = useState('');
   const [profileError, setProfileError] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -129,9 +175,8 @@ export const ProfileSettingsPage = ({
     setFirstName(parsed.firstName);
     setLastName(parsed.lastName);
     setAge(user?.age !== null && user?.age !== undefined && user?.age !== '' ? String(user.age) : '');
-    setBio(user?.bio || '');
     setHomeHub(user?.homeHub || '');
-  }, [user?.name, user?.age, user?.bio, user?.homeHub]);
+  }, [user?.name, user?.age, user?.homeHub]);
 
   useEffect(() => {
     if (contactOtpStep !== 'otp' || resendTimer <= 0) return;
@@ -140,49 +185,6 @@ export const ProfileSettingsPage = ({
     }, 1000);
     return () => clearInterval(timer);
   }, [contactOtpStep, resendTimer]);
-
-  const savedExperiences = experiences.filter((exp) => wishlistIds.includes(exp.id));
-  const savedPreview = savedExperiences.slice(0, 2);
-  const trendingExperiences = experiences.slice(0, 2);
-  const upcomingPasses = passes.filter((p) => !p.isPast);
-  const pastPasses = passes.filter((p) => p.isPast);
-  const nextPass = upcomingPasses[0] || null;
-
-  // Trust & Completion checklist
-  const completionItems = [
-    {
-      id: 'photo',
-      label: 'Add a photo',
-      done: Boolean(user?.avatarUrl),
-      onClick: () => fileInputRef.current?.click()
-    },
-    {
-      id: 'city',
-      label: 'Pick your city',
-      done: Boolean(user?.homeHub),
-      onClick: () => {
-        setActiveTab('profile');
-        setEditingProfile(true);
-      }
-    },
-    {
-      id: 'bio',
-      label: 'Add a short bio',
-      done: Boolean(user?.bio?.trim()),
-      onClick: () => {
-        setActiveTab('profile');
-        setEditingProfile(true);
-      }
-    },
-    {
-      id: 'email',
-      label: 'Verify email',
-      done: Boolean(user?.email),
-      onClick: () => jumpToVerifyContact('email')
-    }
-  ];
-  const completedCount = completionItems.filter((item) => item.done).length;
-  const completionPercent = Math.round((completedCount / completionItems.length) * 100);
 
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
@@ -198,7 +200,7 @@ export const ProfileSettingsPage = ({
     const reader = new FileReader();
     reader.onload = () => {
       updateSocialProfile({ avatarUrl: String(reader.result || '') });
-      showToast?.('Profile photo updated.');
+      showToast?.('Photo updated in this browser.');
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -226,11 +228,10 @@ export const ProfileSettingsPage = ({
         firstName: f,
         lastName: l,
         age: parsedAge,
-        bio: bio.trim(),
         homeHub
       });
       setEditingProfile(false);
-      showToast?.('Profile updated.');
+      showToast?.(circleStatus === 'local' ? 'Profile saved in this browser.' : 'Profile updated.');
     } catch (err) {
       setProfileError(err?.message || 'Could not update your profile.');
     } finally {
@@ -245,15 +246,6 @@ export const ProfileSettingsPage = ({
     setContactOtp('');
     setContactError('');
     setResendTimer(0);
-  };
-
-  const jumpToVerifyContact = (field) => {
-    setActiveTab('settings');
-    openContactVerification(field);
-    setTimeout(() => {
-      contactPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      contactPanelRef.current?.querySelector('input')?.focus();
-    }, 60);
   };
 
   const handleSendContactOtp = async (e) => {
@@ -430,309 +422,86 @@ export const ProfileSettingsPage = ({
   const inputClass =
     'w-full bg-white border border-[#1A1816]/15 focus:border-[#1A1816] rounded-xl px-3.5 py-2.5 text-sm text-[#1A1816] font-medium focus:outline-none transition-colors';
 
-  const renderExperienceCard = (exp, { isSavedCard }) => {
-    const nextSession =
-      exp.sessions?.find((s) => s.status === 'OPEN' && s.availableSpots > 0) || exp.sessions?.[0];
-    return (
-      <div
-        key={exp.id}
-        className="bg-white border border-[#1A1816]/8 rounded-[24px] overflow-hidden flex flex-col justify-between"
-      >
-        <div className="flex gap-3.5 p-4">
-          <img
-            src={exp.images?.[0] || '/media/exp-boardgames.jpg'}
-            alt={exp.title}
-            className="w-20 h-20 rounded-2xl object-cover shrink-0 bg-[#EFECE6]"
-          />
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#00A8C6]">
-                {exp.location?.city || 'Pune'} · ₹{exp.price}
-              </span>
-              {isSavedCard && (
-                <button
-                  type="button"
-                  onClick={() => toggleWishlist(exp.id)}
-                  title="Remove from saved"
-                  className="text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-            <h3 className="text-sm font-extrabold text-[#1A1816] line-clamp-2 leading-snug">
-              {exp.title}
-            </h3>
-            {nextSession && (
-              <p className="text-[11px] text-[#5C564E] flex items-center gap-1 truncate">
-                <Calendar className="w-3 h-3 text-[#00A8C6] shrink-0" />
-                <span className="truncate">
-                  {nextSession.date} · {nextSession.startTime}
-                </span>
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="px-4 pb-4 pt-0">
-          <button
-            type="button"
-            onClick={() => onSelectExperience?.(exp)}
-            className="w-full py-2.5 px-4 rounded-full bg-[#1A1816] hover:bg-[#00A8C6] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <span>View &amp; Book</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-    );
+  const email = user?.email?.trim();
+  const mobile = user?.phone?.replace(/\D/g, '');
+  const localPhoto = user?.avatarUrl?.startsWith('data:');
+  const [showContact, setShowContact] = useState(false);
+  const startEditing = (field = 'firstName') => {
+    setProfileError('');
+    setActiveTab('profile');
+    setEditingProfile(true);
+    requestAnimationFrame(() => document.getElementById('weekend-' + field)?.focus());
   };
 
   return (
-    <div className="w-full px-4 sm:px-6 py-8 space-y-6">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handlePhotoUpload}
-      />
-
-      {/* 1. Full-Width Top: Hero Card (Always Guest Mode on ProfileSettingsPage) */}
-      <div className="rounded-[28px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 bg-[#F7E7C8] text-[#1A1816]">
-        <div className="flex items-center gap-5">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            title="Upload profile photo"
-            className="relative w-[108px] h-[108px] rounded-2xl overflow-hidden flex items-center justify-center font-hero-display text-4xl font-extrabold shrink-0 group cursor-pointer shadow-sm bg-[#1A1816] text-white"
-          >
-            {user?.avatarUrl ? (
-              <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
-            ) : (
-              <span>{user?.avatarInitials || 'WM'}</span>
-            )}
-            <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <Camera className="w-6 h-6 text-white" />
-            </span>
-          </button>
-
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white text-[#1A1816]">
-                GUEST
-              </span>
-              {user?.isVerified && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#00A8C6] text-white">
-                  ✓ Verified
-                </span>
-              )}
-            </div>
-
-            <h1 className="font-hero-display text-2xl sm:text-3xl font-extrabold leading-tight">
-              {user?.name || 'Weekend Member'}
-            </h1>
-
-            <p className="text-xs sm:text-sm font-medium flex flex-wrap items-center gap-1.5 text-[#5C564E]">
-              <MapPin className="w-3.5 h-3.5 text-[#00A8C6]" />
-              <span>{user?.homeHub || 'Pune & Mumbai'}</span>
-              <span>•</span>
-              <span>Member since {formatMemberSince(user?.createdAt)}</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 self-start sm:self-center">
-          {isHost ? (
-            <button
-              type="button"
-              onClick={onSwitchToHost}
-              className="text-xs font-bold underline underline-offset-4 text-[#1A1816] hover:text-[#007B91] cursor-pointer whitespace-nowrap"
-            >
-              Switch to Host Mode →
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleBecomeHostClick}
-              className="text-xs font-bold text-[#5C564E] hover:text-[#1A1816] underline underline-offset-4 cursor-pointer whitespace-nowrap"
-            >
-              Become a Host →
-            </button>
-          )}
-        </div>
+    <div className="wp-profile">
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+      <div className="wp-cover" aria-hidden="true">
+        <img src="/media/exp-trek.jpg" alt="" />
+        <svg viewBox="0 0 450 175" fill="none">
+          <path d="M0 167Q131 68 197 106C278 148 233 46 204 77S265 148 356 75" stroke="currentColor" strokeDasharray="6 6" strokeWidth="2" />
+          <g transform="translate(365 77) rotate(12)" stroke="currentColor" strokeWidth="2">
+            <circle r="60"/><circle r="54" strokeDasharray="1 3"/>
+            <path d="M-27 0L-11-18L0-7L10-14L28 0M-33 5H33M-18 11H14M-7 16H6"/>
+            <circle cx="8" cy="-26" r="6" fill="currentColor"/>
+            <text y="35" textAnchor="middle" fill="currentColor" stroke="none">weekend.</text>
+          </g>
+        </svg>
       </div>
-
-      {/* 2. Full-Width Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#1A1816]/10 pb-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('profile')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-            activeTab === 'profile'
-              ? 'bg-[#1A1816] text-white'
-              : 'text-[#5C564E] hover:text-[#1A1816] hover:bg-[#EFECE6]/70'
-          }`}
-        >
-          <UserIcon className="w-4 h-4" />
-          <span>Profile</span>
+      <div className="wp-identity">
+        <button className="wp-avatar" aria-label="Change photo on this browser" title="Change photo on this browser" onClick={() => fileInputRef.current?.click()}>
+          {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : buildGuestInitials(user?.name)}
+          <span><Camera size={18} /></span>
         </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('circle')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-            activeTab === 'circle'
-              ? 'bg-[#1A1816] text-white'
-              : 'text-[#5C564E] hover:text-[#1A1816] hover:bg-[#EFECE6]/70'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>My Circle</span>
-          {savedGuests.length > 0 && (
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                activeTab === 'circle'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-[#F7E7C8] text-[#1A1816]'
-              }`}
-            >
-              {savedGuests.length}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('settings')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-            activeTab === 'settings'
-              ? 'bg-[#1A1816] text-white'
-              : 'text-[#5C564E] hover:text-[#1A1816] hover:bg-[#EFECE6]/70'
-          }`}
-        >
-          <SettingsIcon className="w-4 h-4" />
-          <span>Login &amp; Security</span>
-        </button>
+        <div>
+          <h1>{user?.name}</h1>
+          <p>{user?.homeHub && <><MapPin size={15} />{user.homeHub}<span>·</span></>}
+            {circleStatus === 'local' ? 'Saved on this device' : 'Guest profile'}
+          </p>
+        </div>
+        <button className="wp-edit" onClick={() => startEditing()}><Pencil size={16} /> Edit profile</button>
       </div>
+      <nav className="wp-tabs" aria-label="Profile sections">
+        {profileSections.map(([id, Icon, label]) => (
+          <button key={id} aria-current={activeTab === id ? 'page' : undefined}
+            onClick={() => setActiveTab(id)}><Icon size={18} />{label}</button>
+        ))}
+      </nav>
 
       {activeTab === 'profile' ? (
-        <div className="space-y-6">
-          {/* 3. Full-Width Conditional Completion Banner (hides at 100% or dismissed) */}
-          {!checklistDismissed && completedCount < completionItems.length && (
-            <div className="bg-white border border-[#1A1816]/10 rounded-[24px] p-5 space-y-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-extrabold text-[#1A1816]">
-                      Complete your Weekend profile
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F7E7C8] text-[#1A1816]">
-                      {completionPercent}%
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#5C564E] mt-0.5">
-                    Hosts running small-group cohorts love knowing who is joining the circle.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setChecklistDismissed(true)}
-                  aria-label="Dismiss profile checklist"
-                  className="p-1.5 rounded-full hover:bg-[#EFECE6] text-[#5C564E] cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="w-full h-1.5 bg-[#EFECE6] rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-[#00A8C6] transition-all duration-300"
-                  style={{ width: `${completionPercent}%` }}
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {completionItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={item.done}
-                    onClick={item.onClick}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-                      item.done
-                        ? 'bg-[#EFECE6]/60 border-transparent text-[#5C564E] line-through'
-                        : 'bg-[#FAF9F6] border-[#1A1816]/15 hover:border-[#00A8C6] text-[#1A1816] cursor-pointer'
-                    }`}
-                  >
-                    {item.done ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#00A8C6]" />
-                    ) : (
-                      <Circle className="w-3.5 h-3.5 text-[#5C564E]" />
-                    )}
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 4. Asymmetric 1/3 - 2/3 Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:items-start">
-            {/* Left Column (4 cols): Sticky About You */}
-            <aside className="lg:col-span-4 lg:sticky lg:top-24 order-2 lg:order-1">
-              <div className="bg-white border border-[#1A1816]/8 rounded-[28px] p-6 space-y-5">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-lg font-extrabold text-[#1A1816]">
-                      About You
-                    </h2>
-                    <p className="text-[11px] text-[#5C564E]">
-                      Shared with hosts when you RSVP
-                    </p>
-                  </div>
-                  {!editingProfile && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileError('');
-                        setEditingProfile(true);
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#1A1816]/15 hover:border-[#1A1816] text-xs font-bold text-[#1A1816] cursor-pointer"
-                    >
-                      <Pencil className="w-3 h-3" />
-                      <span>Edit</span>
-                    </button>
-                  )}
-                </div>
-
-                {editingProfile ? (
+        <div className="wp-overview">
+          <section className="wp-about">
+            <h2>{editingProfile ? 'Edit profile' : 'Personal details'}</h2>
+            {localPhoto && <p className="wp-note">This photo is saved in your browser only.</p>}
+            {editingProfile ? (
                   <form onSubmit={handleSaveProfile} className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2  gap-3">
                       <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                        <label htmlFor="weekend-firstName" className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
                           First Name
                         </label>
                         <input
                           type="text"
-                          value={firstName}
+                          id="weekend-firstName" value={firstName}
                           onChange={(e) => setFirstName(e.target.value)}
                           className={inputClass}
                           placeholder="First name"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                        <label htmlFor="weekend-lastName" className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
                           Last Name
                         </label>
                         <input
                           type="text"
-                          value={lastName}
+                          id="weekend-lastName" value={lastName}
                           onChange={(e) => setLastName(e.target.value)}
                           className={inputClass}
                           placeholder="Last name"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                        <label htmlFor="weekend-age" className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
                           Age
                         </label>
                         <input
@@ -740,7 +509,7 @@ export const ProfileSettingsPage = ({
                           inputMode="numeric"
                           min={1}
                           max={120}
-                          value={age}
+                          id="weekend-age" value={age}
                           onChange={(e) => setAge(e.target.value.replace(/\D/g, '').slice(0, 3))}
                           className={inputClass}
                           placeholder="e.g. 26"
@@ -750,14 +519,14 @@ export const ProfileSettingsPage = ({
 
                     <div>
                       <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1.5">
-                        Home Hub
+                        Home city
                       </label>
                       <div className="flex flex-wrap gap-2">
                         {HOME_HUBS.map((city) => (
                           <button
                             key={city}
                             type="button"
-                            onClick={() => setHomeHub(city)}
+                            id={city === HOME_HUBS[0] ? 'weekend-city' : undefined} aria-pressed={homeHub === city} onClick={() => setHomeHub(city)}
                             className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
                               homeHub === city
                                 ? 'bg-[#1A1816] text-white border-[#1A1816]'
@@ -770,19 +539,6 @@ export const ProfileSettingsPage = ({
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
-                        Short Bio ({bio.length}/200)
-                      </label>
-                      <textarea
-                        rows={3}
-                        maxLength={200}
-                        value={bio}
-                        onChange={(e) => setBio(e.target.value)}
-                        placeholder="e.g. Product designer into strategy board games, filter coffee, and Sunday treks."
-                        className={inputClass}
-                      />
-                    </div>
 
                     {profileError && (
                       <p className="text-xs font-semibold text-[#C53030] flex items-center gap-1.5">
@@ -799,7 +555,6 @@ export const ProfileSettingsPage = ({
                           setFirstName(parsed.firstName);
                           setLastName(parsed.lastName);
                           setAge(user?.age !== null && user?.age !== undefined && user?.age !== '' ? String(user.age) : '');
-                          setBio(user?.bio || '');
                           setHomeHub(user?.homeHub || '');
                           setProfileError('');
                           setEditingProfile(false);
@@ -818,264 +573,58 @@ export const ProfileSettingsPage = ({
                       </button>
                     </div>
                   </form>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="bg-[#FAF9F6] rounded-2xl p-3.5 space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
-                        Bio
-                      </span>
-                      <p className="text-xs sm:text-sm text-[#1A1816] leading-relaxed">
-                        {user?.bio || (
-                          <span className="text-[#5C564E]">
-                            Tell hosts what brings you to Weekend.
-                          </span>
-                        )}
-                      </p>
+            ) : (
+              <>
+                <dl>
+                  <div><dt>Full name</dt><dd>{user?.name}</dd></div>
+                  <div><dt>Home city</dt><dd>{user?.homeHub || <button onClick={() => startEditing("city")}>Choose a city <Plus size={16} /></button>}</dd></div>
+                  <div><dt>Age</dt><dd>{user?.age || <button onClick={() => startEditing("age")}>Add age <Plus size={16} /></button>}</dd></div>
+                </dl>
+                {circleStatus !== 'local' && (
+                  <div className="wp-contact">
+                    <div>
+                      <h3>Contact details</h3>
+                      {(email || mobile) && <button aria-pressed={showContact} onClick={() => setShowContact(v => !v)}>
+                        {showContact ? 'Hide details' : 'Show details'}
+                      </button>}
                     </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="bg-[#FAF9F6] rounded-2xl p-3.5 space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
-                          Home Hub
-                        </span>
-                        <p className="text-sm font-bold text-[#1A1816]">
-                          {user?.homeHub || (
-                            <span className="text-[#5C564E] font-medium">Not selected yet</span>
-                          )}
-                        </p>
-                      </div>
-
-                      <div className="bg-[#FAF9F6] rounded-2xl p-3.5 space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
-                          Age
-                        </span>
-                        <p className="text-sm font-bold text-[#1A1816]">
-                          {user?.age ? (
-                            `${user.age} yrs`
-                          ) : (
-                            <span className="text-[#5C564E] font-medium">Not added yet</span>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Trust & Verification Badges */}
-                    <div className="pt-3 border-t border-[#EFECE6] space-y-2.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E] block">
-                        Trust &amp; Verification
-                      </span>
-                      <div className="flex flex-col gap-2 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-[#1A1816] font-medium">
-                            {user?.email ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[#00A8C6]" />
-                            ) : (
-                              <Circle className="w-3.5 h-3.5 text-[#5C564E]" />
-                            )}
-                            <span>{user?.email ? 'Email verified' : 'Email not verified'}</span>
-                          </span>
-                          {!user?.email && (
-                            <button
-                              type="button"
-                              onClick={() => jumpToVerifyContact('email')}
-                              className="text-[11px] font-bold text-[#00A8C6] hover:underline cursor-pointer"
-                            >
-                              Verify →
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-[#1A1816] font-medium">
-                            {user?.phone ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[#00A8C6]" />
-                            ) : (
-                              <Circle className="w-3.5 h-3.5 text-[#5C564E]" />
-                            )}
-                            <span>{user?.phone ? 'Mobile verified' : 'Mobile not verified'}</span>
-                          </span>
-                          {!user?.phone && (
-                            <button
-                              type="button"
-                              onClick={() => jumpToVerifyContact('phone')}
-                              className="text-[11px] font-bold text-[#00A8C6] hover:underline cursor-pointer"
-                            >
-                              Verify →
-                            </button>
-                          )}
-                        </div>
-
-                        <span className="inline-flex items-center gap-1.5 text-[#1A1816] font-medium">
-                          <ShieldCheck
-                            className={`w-3.5 h-3.5 ${
-                              user?.isVerified ? 'text-[#00A8C6]' : 'text-[#5C564E]'
-                            }`}
-                          />
-                          <span>
-                            {user?.isVerified
-                              ? `ID Verified (${user.verifiedSuffix || 'Aadhaar'})`
-                              : 'ID verified at checkout'}
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </aside>
-
-            {/* Right Column (8 cols): Lightweight Previews linking to /my-passes */}
-            <main className="lg:col-span-8 space-y-6 order-1 lg:order-2">
-              {/* 1. Next Up (Max 1 Pass, or slim 1-line banner if 0) */}
-              <section className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-lg font-extrabold text-[#1A1816] flex items-center gap-2">
-                    <Ticket className="w-4 h-4 text-[#00A8C6]" />
-                    <span>Next Up</span>
-                  </h2>
-                  {upcomingPasses.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenPasses?.('upcoming')}
-                      className="text-xs font-bold text-[#00A8C6] hover:underline cursor-pointer"
-                    >
-                      View all passes →
+                    <button onClick={() => setActiveTab('settings')}>
+                      <Mail />{email ? showContact ? email : email[0] + '•••' + email.slice(email.lastIndexOf('@')) : 'Add email'}<ChevronRight />
                     </button>
-                  )}
-                </div>
-
-                {nextPass ? (
-                  <div className="bg-[#F7E7C8] border border-[#1A1816]/8 rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-4 min-w-0">
-                      <img
-                        src={nextPass.coverImage || '/media/exp-boardgames.jpg'}
-                        alt={nextPass.experienceTitle}
-                        className="w-16 h-16 rounded-2xl object-cover shrink-0 bg-[#EFECE6]"
-                      />
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded-full bg-white text-[#1A1816] text-[10px] font-extrabold uppercase tracking-wider">
-                            ADMIT {nextPass.guestCount || 1}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full bg-[#00A8C6] text-white text-[10px] font-bold">
-                            Confirmed
-                          </span>
-                        </div>
-                        <h3 className="text-sm font-extrabold text-[#1A1816] truncate">
-                          {nextPass.experienceTitle}
-                        </h3>
-                        <p className="text-xs text-[#5C564E] flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1">
-                            <Calendar className="w-3 h-3 text-[#00A8C6]" />
-                            {nextPass.date}
-                          </span>
-                          {nextPass.time && (
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="w-3 h-3 text-[#00A8C6]" />
-                              {nextPass.time}
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => onOpenPasses?.('upcoming')}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold shrink-0 cursor-pointer self-start sm:self-center"
-                    >
-                      <span>Open Pass</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#F7E7C8]" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="bg-white border border-[#1A1816]/8 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-xs sm:text-sm font-medium text-[#5C564E]">
-                      No upcoming passes yet — grab a spot for this Saturday or Sunday.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={onOpenDiscover}
-                      className="text-xs font-bold text-[#00A8C6] hover:underline cursor-pointer shrink-0"
-                    >
-                      Find your first weekend plan →
+                    <button onClick={() => setActiveTab('settings')}>
+                      <Phone />{mobile ? showContact ? user.phone : '•••••• ' + mobile.slice(-4) : 'Add mobile number'}<ChevronRight />
                     </button>
                   </div>
                 )}
-              </section>
-
-              {/* 2. Saved Preview (Max 2 Cards, or Trending this weekend when empty) */}
-              <section className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-lg font-extrabold text-[#1A1816] flex items-center gap-2">
-                    {savedExperiences.length > 0 ? (
-                      <>
-                        <Bookmark className="w-4 h-4 text-[#00A8C6]" />
-                        <span>Saved Preview</span>
-                      </>
-                    ) : (
-                      <>
-                        <Flame className="w-4 h-4 text-[#00A8C6]" />
-                        <span>Trending this weekend</span>
-                      </>
-                    )}
-                  </h2>
-
-                  {savedExperiences.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenPasses?.('saved')}
-                      className="text-xs font-bold text-[#00A8C6] hover:underline cursor-pointer"
-                    >
-                      View all ({savedExperiences.length}) →
-                    </button>
-                  )}
-                </div>
-
-                {savedExperiences.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {savedPreview.map((exp) => renderExperienceCard(exp, { isSavedCard: true }))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {trendingExperiences.map((exp) => renderExperienceCard(exp, { isSavedCard: false }))}
-                  </div>
-                )}
-              </section>
-
-              {/* 3. Activity Snapshot (links to /my-passes?tab=past) */}
-              <button
-                type="button"
-                onClick={() => onOpenPasses?.('past')}
-                className="w-full bg-white hover:bg-[#FAF9F6] border border-[#1A1816]/8 rounded-2xl px-5 py-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-              >
-                <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold text-[#1A1816]">
-                  <span>{pastPasses.length} {pastPasses.length === 1 ? 'Weekend' : 'Weekends'} Attended</span>
-                  <span className="text-[#5C564E]">•</span>
-                  <span>{savedExperiences.length} Saved</span>
-                </div>
-                <span className="text-xs font-bold text-[#00A8C6] shrink-0">
-                  Past weekends →
-                </span>
-              </button>
-            </main>
-          </div>
+                <button className="wp-circle-link" onClick={() => setActiveTab('circle')}>
+                  <Users size={22} />
+                  <span><strong>My Circle</strong>
+                    <small>{circleStatus === 'ready' && savedGuests.length
+                      ? savedGuests.length + (savedGuests.length === 1 ? ' saved guest' : ' saved guests')
+                      : 'Manage the people you book with.'}</small>
+                  </span>
+                  <ArrowRight size={20} />
+                </button>
+              </>
+            )}
+          </section>
+          <NextPlan {...{ user, experiences, onOpenPasses, onOpenDiscover, onSelectExperience }} />
         </div>
       ) : activeTab === 'circle' ? (
         /* My Circle Tab */
-        <div className="space-y-6">
+        <div className="wp-circle space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="font-display text-xl font-extrabold text-[#1A1816]">
                 My Circle
               </h2>
               <p className="text-xs sm:text-sm text-[#5C564E]">
-                Save friends you often book with for 1-click checkout.
+                {circleStatus === 'local' ? 'Guests are saved in this browser only.' : 'Save guest details to fill them in faster when you book.'}
               </p>
             </div>
             <button
               type="button"
-              onClick={openAddGuestModal}
+              disabled={['loading', 'error'].includes(circleStatus)} onClick={openAddGuestModal}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1A1816] hover:bg-[#00A8C6] text-white text-xs font-bold transition-colors cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
@@ -1083,7 +632,9 @@ export const ProfileSettingsPage = ({
             </button>
           </div>
 
-          {savedGuests.length > 0 ? (
+          {circleStatus === 'loading' ? <p role="status">Loading your circle…</p>
+            : circleStatus === 'error' ? <p role="alert">We couldn’t load your guests. Refresh to try again.</p>
+            : savedGuests.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {savedGuests.map((guest) => (
                 <div
@@ -1154,7 +705,7 @@ export const ProfileSettingsPage = ({
                   Your circle is empty
                 </h3>
                 <p className="text-xs text-[#5C564E]">
-                  Add friends or partners you regularly attend Weekend circles with so you can add them at checkout in one click.
+                  Add someone you often bring along. You can select them the next time you book.
                 </p>
               </div>
               <button
@@ -1170,7 +721,7 @@ export const ProfileSettingsPage = ({
         </div>
       ) : (
         /* Login & Security Tab (8 / 4 asymmetric layout) */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:items-start">
+        <div className="wp-settings grid grid-cols-1 lg:grid-cols-12 gap-6 lg:items-start">
           {/* Left (8 cols): Contact & Verification + Danger Zone */}
           <div className="lg:col-span-8 space-y-6">
             <div className="bg-white border border-[#1A1816]/8 rounded-[28px] p-6 sm:p-8 space-y-6">
@@ -1227,7 +778,7 @@ export const ProfileSettingsPage = ({
 
               {verifyingField && (
                 <div
-                  ref={contactPanelRef}
+
                   className="bg-[#FAF9F6] border border-[#00A8C6]/35 rounded-2xl p-5 space-y-4"
                 >
                   <div className="flex items-center justify-between">
@@ -1337,7 +888,7 @@ export const ProfileSettingsPage = ({
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#C53030]">
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>KEEP OUT</span>
+                  <span>Account deactivation</span>
                 </div>
                 <p className="text-xs text-[#5C564E]">
                   Deactivating your account signs you out and disables your Weekend profile.
@@ -1360,22 +911,6 @@ export const ProfileSettingsPage = ({
 
           {/* Right (4 cols): Contextual Trust & Session Cards */}
           <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
-            {/* Right Card 1: Trust & Privacy */}
-            <div className="bg-white border border-[#1A1816]/8 rounded-[28px] p-6 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-[#1A1816]">
-                <ShieldCheck className="w-4 h-4 text-[#00A8C6]" />
-                <span>Trust &amp; Privacy</span>
-              </div>
-              <p className="text-xs font-semibold text-[#1A1816]">
-                {user?.isVerified
-                  ? `Identity Verified (${user.verifiedSuffix || 'DigiLocker / Aadhaar'})`
-                  : 'Identity Verification available at booking checkout'}
-              </p>
-              <p className="text-xs text-[#5C564E] leading-relaxed">
-                Your phone number and email are kept private and are only shared with a host after you book a pass.
-              </p>
-            </div>
-
             {/* Right Card 2: Session & Hosting */}
             <div className="bg-white border border-[#1A1816]/8 rounded-[28px] p-6 space-y-4">
               <div className="space-y-1">

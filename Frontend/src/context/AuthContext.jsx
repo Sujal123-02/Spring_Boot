@@ -13,11 +13,14 @@ const buildInitials = (name = '') => {
 };
 
 const normalizeUser = (rawUser) => {
-  if (!rawUser) return null;
+  if (!rawUser || !rawUser.id) return null;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(rawUser.id).trim())) {
+    return null;
+  }
   const role = rawUser.role === 'HOST' || rawUser.role === 'ORGANIZER' ? 'HOST' : 'USER';
   const name = rawUser.name || 'Weekend Member';
   return {
-    id: rawUser.id || (role === 'HOST' ? 'host-1' : 'user-101'),
+    id: String(rawUser.id).trim(),
     name,
     email: rawUser.email ?? '',
     phone: rawUser.phone ?? '',
@@ -36,14 +39,6 @@ const normalizeUser = (rawUser) => {
   };
 };
 
-const DEFAULT_USER = normalizeUser({
-  id: 'user-101',
-  name: 'Parth Deshmukh',
-  email: 'deshmukhparth080@gmail.com',
-  phone: '+91 98221 44021',
-  role: 'USER'
-});
-
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
@@ -52,7 +47,12 @@ export const AuthProvider = ({ children }) => {
     try {
       const saved = window.localStorage.getItem(AUTH_STORAGE_KEY);
       if (!saved || saved === 'null') return null;
-      return normalizeUser(JSON.parse(saved));
+      const parsed = normalizeUser(JSON.parse(saved));
+      if (!parsed) {
+        window.localStorage.removeItem(AUTH_STORAGE_KEY);
+        return null;
+      }
+      return parsed;
     } catch {
       // ignore storage errors
     }
@@ -81,13 +81,15 @@ export const AuthProvider = ({ children }) => {
     return ['exp-1', 'exp-bg'];
   });
 
-  const [savedGuests, setSavedGuests] = useState(() => {
+  // Keep browser-only profiles separate from authenticated guest lists.
+  const [localGuests, setLocalGuests] = useState(() => {
     if (typeof window === 'undefined') return [];
     try {
-      const saved = window.localStorage.getItem(SAVED_GUESTS_STORAGE_KEY);
+      const saved = window.localStorage.getItem(SAVED_GUESTS_STORAGE_KEY + '_local')
+        ?? window.localStorage.getItem(SAVED_GUESTS_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        return Array.isArray(parsed) ? parsed : [];
+        return Array.isArray(parsed) ? parsed.filter(g => String(g?.id).startsWith('guest-')) : [];
       }
     } catch {
       // ignore storage errors
@@ -127,11 +129,11 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.localStorage.setItem(SAVED_GUESTS_STORAGE_KEY, JSON.stringify(savedGuests));
+      window.localStorage.setItem(SAVED_GUESTS_STORAGE_KEY + '_local', JSON.stringify(localGuests));
     } catch {
       // ignore storage errors
     }
-  }, [savedGuests]);
+  }, [localGuests]);
 
   const authenticateWithBackend = async ({ mode, name, email, password, role }) => {
     const endpoint = mode === 'signup' ? '/api/auth/register' : '/api/auth/login';
@@ -178,16 +180,7 @@ export const AuthProvider = ({ children }) => {
           .replace(/\b\w/g, (c) => c.toUpperCase())
         : 'Parth Deshmukh');
 
-    const localUser = normalizeUser({
-      id: role === 'HOST' ? 'host-1' : 'user-101',
-      name: fallbackName,
-      email: email?.trim() || 'deshmukhparth080@gmail.com',
-      phone: '+91 98221 44021',
-      role
-    });
-    setUser(localUser);
-    setAuthNotice('');
-    return localUser;
+    throw new Error('Authentication requires the live identity-service (port 9001).');
   };
 
   const identityApiBase = API_URLS.identity;
@@ -246,16 +239,7 @@ export const AuthProvider = ({ children }) => {
           .replace(/\b\w/g, (c) => c.toUpperCase())
         : 'Weekend Member');
 
-    const localUser = normalizeUser({
-      id: role === 'HOST' ? 'host-1' : 'user-101',
-      name: fallbackName,
-      email: channel === 'EMAIL' ? target : '',
-      phone: channel === 'SMS' ? `+91 ${target}` : '',
-      role
-    });
-    setUser(localUser);
-    setAuthNotice('');
-    return localUser;
+    throw new Error('OTP verification requires the live identity-service (port 9001).');
   };
 
   const authenticateWithGoogle = async () => {
@@ -318,18 +302,8 @@ export const AuthProvider = ({ children }) => {
     });
   };
 
-  const loginAsDemo = (role) => {
-    const normalizedRole = role === 'HOST' ? 'HOST' : 'USER';
-    const demoUser = normalizeUser({
-      id: normalizedRole === 'HOST' ? 'host-1' : 'user-101',
-      name: 'Parth Deshmukh',
-      email: normalizedRole === 'HOST' ? 'host@weekend.club' : 'deshmukhparth080@gmail.com',
-      phone: '+91 98221 44021',
-      role: normalizedRole
-    });
-    setUser(demoUser);
-    setAuthNotice('');
-    return demoUser;
+  const loginAsDemo = () => {
+    throw new Error('Demo preview login is disabled. Please sign in with your real email or phone OTP.');
   };
 
   const switchRole = (nextRole) => {
@@ -367,13 +341,12 @@ export const AuthProvider = ({ children }) => {
     setAuthNotice('');
   };
 
-  const updateProfile = async ({ firstName, lastName, email, mobileNumber, bio, homeHub, age, avatarUrl }) => {
+  const updateProfile = async ({ firstName, lastName, email, mobileNumber, homeHub, age, avatarUrl }) => {
     if (!user) throw new Error('Please sign in first.');
     const trimmedFirst = String(firstName || '').trim();
     const trimmedLast = String(lastName || '').trim();
     const nextEmail = email !== undefined ? (email ? String(email).trim().toLowerCase() : null) : (user.email || null);
     const nextMobile = mobileNumber !== undefined ? (mobileNumber ? String(mobileNumber).trim() : null) : (user.phone || null);
-    const nextBio = bio !== undefined ? String(bio).trim() : user.bio;
     const nextHomeHub = homeHub !== undefined ? String(homeHub).trim() : user.homeHub;
     const parsedAge =
       age === undefined
@@ -389,8 +362,7 @@ export const AuthProvider = ({ children }) => {
         firstName: trimmedFirst,
         lastName: trimmedLast,
         email: nextEmail,
-        mobileNumber: nextMobile,
-        bio: nextBio
+        mobileNumber: nextMobile
       };
       if (nextHomeHub) payload.homeHub = nextHomeHub;
       if (nextAge !== null) payload.age = nextAge;
@@ -406,7 +378,6 @@ export const AuthProvider = ({ children }) => {
         name: fullName || user.name,
         email: data?.email ?? nextEmail ?? '',
         phone: data?.mobileNumber ?? nextMobile ?? '',
-        bio: data?.bio ?? nextBio ?? '',
         homeHub: data?.homeHub ?? nextHomeHub ?? '',
         age: data?.age ?? nextAge ?? '',
         avatarUrl: data?.avatarUrl ?? nextAvatarUrl ?? ''
@@ -421,7 +392,6 @@ export const AuthProvider = ({ children }) => {
       name: fullName || user.name,
       email: nextEmail ?? '',
       phone: nextMobile ?? '',
-      bio: nextBio ?? '',
       homeHub: nextHomeHub ?? '',
       age: nextAge ?? '',
       avatarUrl: nextAvatarUrl ?? ''
@@ -639,23 +609,32 @@ export const AuthProvider = ({ children }) => {
     };
   };
 
+  const remoteCircle = Boolean(identityApiBase && user?.token && isUuid(user?.id));
+  const [circle, setCircle] = useState(null);
+  const currentCircle = circle?.owner === user?.id ? circle : null;
+  const savedGuests = remoteCircle ? currentCircle?.guests || [] : localGuests;
+  const circleStatus = remoteCircle ? currentCircle?.status || 'loading' : 'local';
+  const setSavedGuests = (change) => {
+    if (!remoteCircle) return setLocalGuests(change);
+    setCircle(prev => prev?.owner === user.id ? { ...prev, guests: change(prev.guests) } : prev);
+  };
+
   useEffect(() => {
-    if (!identityApiBase || !user?.token || !isUuid(user?.id)) return;
+    if (!remoteCircle) {
+      setCircle(null);
+      return;
+    }
     let cancelled = false;
-    savedGuestApi
-      .listByUser(user.id, user.token)
-      .then((list) => {
-        if (!cancelled && Array.isArray(list)) {
-          setSavedGuests(list.map(mapBackendGuest));
-        }
+    savedGuestApi.listByUser(user.id, user.token)
+      .then(list => {
+        if (!Array.isArray(list)) throw new Error('Unexpected guest list');
+        if (!cancelled) setCircle({ owner: user.id, status: 'ready', guests: list.map(mapBackendGuest) });
       })
       .catch(() => {
-        // Keep cached guests if backend is unavailable
+        if (!cancelled) setCircle({ owner: user.id, status: 'error', guests: [] });
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id, user?.token, identityApiBase]);
+    return () => { cancelled = true; };
+  }, [user?.id, user?.token, remoteCircle]);
 
   const saveCircleGuest = async (guestInput) => {
     const cleanName = String(guestInput.fullName || '').trim();
@@ -718,6 +697,7 @@ export const AuthProvider = ({ children }) => {
         passes,
         savedExperienceIds,
         savedGuests,
+        circleStatus,
         authNotice,
         setAuthNotice,
         authenticateWithBackend,

@@ -15,7 +15,6 @@ import {
   Landmark
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { MOCK_ORGANIZER_DATA, EXPERIENCES } from '../data/mockData';
 import { bookingApi, checkInApi, communityApi, organizerApi } from '../server';
 import { isUuid, toBackendUuid } from '../lib/backendSync';
 import { CustomSelect } from '../components/CustomSelect';
@@ -151,7 +150,7 @@ export const OrganizerDashboardPage = ({
         (exp) => exp.organizerId === hostOrganizerId || exp.host?.id === hostOrganizerId
       );
     }
-    const source = experiences && experiences.length > 0 ? experiences : EXPERIENCES;
+    const source = experiences || [];
     if (!hostOrganizerId) return source;
     const owned = source.filter(
       (exp) => exp.organizerId === hostOrganizerId || exp.host?.id === hostOrganizerId
@@ -194,15 +193,8 @@ export const OrganizerDashboardPage = ({
       }
     });
 
-    const usingMock = !isUuid(currentUser?.id) && liveHostSessions.length === 0;
-    const base = usingMock
-      ? MOCK_ORGANIZER_DATA.activeSessions.map((s) => ({
-          ...s,
-          experienceId: 'exp-mock-1',
-          image: '/media/exp-trek.jpg',
-          city: 'Pune'
-        }))
-      : liveHostSessions;
+    const usingMock = false;
+    const base = liveHostSessions;
 
     const enriched = base
       .map((s, idx) => ({
@@ -264,35 +256,8 @@ export const OrganizerDashboardPage = ({
         setRecentActivity([]);
         return undefined;
       }
-      setCheckedCountBySession({
-        'sess-1': MOCK_ORGANIZER_DATA.attendeesList.filter((a) => a.checkedIn).length
-      });
-      setRecentActivity([
-        {
-          id: 'act-1',
-          initials: 'RM',
-          text: 'Rohan Mehta booked 2 passes · Sunrise Bouldering & Chemex Lab',
-          timeAgo: '14m ago'
-        },
-        {
-          id: 'act-2',
-          initials: 'PS',
-          text: 'Priya Sharma checked in at ARAI Hills Trailhead',
-          timeAgo: '32m ago'
-        },
-        {
-          id: 'act-3',
-          initials: 'SJ',
-          text: 'Sneha Joshi joined waitlist · Sunrise Bouldering',
-          timeAgo: '1h ago'
-        },
-        {
-          id: 'act-4',
-          initials: 'PD',
-          text: 'Parth Deshmukh booked 1 pass · Sunrise Bouldering',
-          timeAgo: '3h ago'
-        }
-      ]);
+      setCheckedCountBySession({});
+      setRecentActivity([]);
       return undefined;
     }
 
@@ -374,7 +339,7 @@ export const OrganizerDashboardPage = ({
     };
   }, [hostUuid]);
 
-  const hostDisplayName = currentUser?.name || MOCK_ORGANIZER_DATA.hostName;
+  const hostDisplayName = currentUser?.name || hostProfile?.organizerName || 'Host';
   const hostFirstName = hostDisplayName.split(' ')[0];
   const studioName = hostProfile?.organizerName || hostDisplayName;
 
@@ -443,12 +408,11 @@ export const OrganizerDashboardPage = ({
   );
   const netEarnings = Math.round(grossEarnings * (1 - PLATFORM_FEE_RATE));
 
-  const nextCohort =
-    sessionsList[0] || (!isUuid(currentUser?.id) ? MOCK_ORGANIZER_DATA.activeSessions[0] : null);
+  const nextCohort = sessionsList[0] || null;
   const nextCohortGross = (nextCohort?.registeredCount || 0) * (nextCohort?.price || 0);
   const nextCohortNet = Math.round(nextCohortGross * (1 - PLATFORM_FEE_RATE));
 
-  const waitlistList = isUsingMockFallback ? MOCK_ORGANIZER_DATA.waitlist : [];
+  const waitlistList = [];
   const waitlistCount = waitlistList.length;
 
   // Needs Attention nudges (max 3 compact rows)

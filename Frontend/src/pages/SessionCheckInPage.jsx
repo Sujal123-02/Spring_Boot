@@ -13,7 +13,6 @@ import {
   Users,
   X
 } from 'lucide-react';
-import { EXPERIENCES, MOCK_ORGANIZER_DATA } from '../data/mockData';
 import { bookingApi, checkInApi, organizerApi } from '../server';
 import { isUuid, isNetworkOfflineError, toBackendUuid } from '../lib/backendSync';
 import { BrandLogo } from '../components/BrandLogo';
@@ -47,7 +46,7 @@ export const SessionCheckInPage = ({
   showToast
 }) => {
   const [hostOrganizerId, setHostOrganizerId] = useState(null);
-  const [attendees, setAttendees] = useState(MOCK_ORGANIZER_DATA.attendeesList);
+  const [attendees, setAttendees] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'checked_in' | 'awaiting'
   const [copiedId, setCopiedId] = useState(null);
@@ -73,7 +72,7 @@ export const SessionCheckInPage = ({
   }, [currentUser?.id, currentUser?.token]);
 
   const sessionsList = useMemo(() => {
-    const source = experiences && experiences.length > 0 ? experiences : EXPERIENCES;
+    const source = experiences || [];
     const owned =
       hostOrganizerId &&
       source.some((exp) => exp.organizerId === hostOrganizerId || exp.host?.id === hostOrganizerId)
@@ -105,7 +104,7 @@ export const SessionCheckInPage = ({
       });
     });
 
-    const base = live.length > 0 ? live : MOCK_ORGANIZER_DATA.activeSessions;
+    const base = live;
     return base.map((s, idx) => ({
       ...s,
       bucketLabel: classifySessionBucket(s, idx)
@@ -115,7 +114,8 @@ export const SessionCheckInPage = ({
   const activeSession = useMemo(() => {
     const matched = sessionsList.find((s) => s.id === sessionId);
     if (matched) return matched;
-    const first = sessionsList[0] || MOCK_ORGANIZER_DATA.activeSessions[0];
+    const first = sessionsList[0];
+    if (!first) return null;
     return {
       ...first,
       id: sessionId || first.id,
@@ -125,7 +125,7 @@ export const SessionCheckInPage = ({
 
   const loadSessionAttendees = async (targetSessionId) => {
     if (!isUuid(targetSessionId)) {
-      setAttendees(MOCK_ORGANIZER_DATA.attendeesList);
+      setAttendees([]);
       return;
     }
     try {
@@ -296,6 +296,26 @@ export const SessionCheckInPage = ({
     if (statusFilter === 'awaiting') return !a.checkedIn;
     return true;
   });
+
+  if (!activeSession) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F6] flex flex-col items-center justify-center p-8 text-center">
+        <BrandLogo />
+        <h2 className="mt-6 text-2xl font-extrabold text-[#1A1816]">No sessions scheduled yet</h2>
+        <p className="mt-2 text-sm text-[#5C564E] max-w-md">
+          Schedule a session for one of your experiences to start checking in attendees.
+        </p>
+        <button
+          type="button"
+          onClick={onBackToSessions}
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#1A1816] text-white px-6 py-3 text-sm font-bold cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Sessions
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FAF9F6]">

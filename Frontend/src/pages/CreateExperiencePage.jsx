@@ -9,7 +9,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { MorphingButton } from '../components/watermelon/MorphingButton';
 import { CarouselSlider } from '../components/watermelon/CarouselSlider';
 import { TiltCard3D } from '../components/TiltCard3D';
-import { CATEGORIES } from '../data/mockData';
+import { CATEGORIES } from '../constants/categories';
 import { experienceApi, organizerApi, venueApi, venueImageApi } from '../server';
 import {
   isUuid,

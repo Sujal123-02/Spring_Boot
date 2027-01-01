@@ -11,7 +11,6 @@ import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
 import { useAuth } from '../context/AuthContext';
 import { communityApi } from '../server';
 import { toBackendUuid, isNetworkOfflineError } from '../lib/backendSync';
-import { EXPERIENCES } from '../data/mockData';
 
 const BOARD_TAGS = ['Going Solo', 'Carpool', 'Question', 'Gear Swap'];
 const MOMENTS_STORAGE_PREFIX = 'weekend_club_moments_v1_';
@@ -289,7 +288,7 @@ const loadCustomMoments = (slug) => {
 
 export const ClubDetailPage = ({
   clubSlug,
-  experiences = EXPERIENCES,
+  experiences = [],
   onBack,
   onSelectExperience,
   onBookSession,
@@ -644,7 +643,7 @@ export const ClubDetailPage = ({
       ) ||
       experiences.find((exp) => exp.location?.city?.toLowerCase() === club.city.toLowerCase()) ||
       experiences[0] ||
-      EXPERIENCES[0]
+      null
     );
   }, [club, experiences]);
 
@@ -796,9 +795,9 @@ export const ClubDetailPage = ({
   const gridMoments = fieldNotes.slice(1);
 
   return (
-    <div className="w-full bg-[#FAF9F6] pb-16">
+    <div className="wc-club pb-16">
       {/* FULL-WIDTH EDITORIAL CLUB HERO */}
-      <section className="w-full bg-[#F7E7C8] border-b border-[#1A1816]/10">
+      <section className="wc-intro">
         <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 pt-6 pb-8 space-y-6">
           <div className="flex items-center justify-between gap-3">
             <button
@@ -813,7 +812,7 @@ export const ClubDetailPage = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
             <div className="lg:col-span-5">
-              <div className="relative aspect-[16/10] rounded-[28px] overflow-hidden bg-[#1A1816]">
+              <div className="wc-club-photo relative aspect-[16/10] rounded-[28px] overflow-hidden bg-[#1A1816]">
                 <img
                   src={club.image}
                   alt={club.name}
@@ -823,9 +822,6 @@ export const ClubDetailPage = ({
                   <span className="px-3 py-1 rounded-full bg-white text-[#1A1816] text-[11px] font-bold">
                     {club.city}
                   </span>
-                  <span className="px-3 py-1 rounded-full bg-[#1A1816]/85 text-white text-[11px] font-bold inline-flex items-center gap-1.5">
-                    <span>Open Join</span>
-                  </span>
                 </div>
               </div>
             </div>
@@ -833,7 +829,7 @@ export const ClubDetailPage = ({
             <div className="lg:col-span-7 space-y-5">
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5C564E]">
-                  <span className="inline-flex items-center gap-1.5 text-[#00A8C6]">
+                  <span className="inline-flex items-center gap-1.5 text-[#006778]">
                     <Calendar className="w-3.5 h-3.5" />
                     {club.cadence}
                   </span>

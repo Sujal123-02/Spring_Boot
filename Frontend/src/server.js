@@ -210,6 +210,11 @@ export const savedGuestApi = {
 };
 
 export const organizerApi = {
+  getAll: (token) =>
+    api.get(API_URLS.organizer, '/organizer', {
+      token,
+      fallbackError: 'Failed to load organizers.',
+    }),
   getByUserId: (userId, token) =>
     api.get(API_URLS.organizer, `/organizer/user/${userId}`, {
       token,
@@ -359,10 +364,14 @@ export const bookingApi = {
   getByUserId: (userId) => api.get(API_URLS.booking, `/api/bookings/user/${userId}`),
   getBySessionId: (sessionId) =>
     api.get(API_URLS.booking, `/api/bookings/session/${sessionId}`),
+  getSessionInsights: (sessionId) =>
+    api.get(API_URLS.booking, `/api/bookings/session/${sessionId}/insights`),
   create: (payload) => api.post(API_URLS.booking, '/api/bookings', payload),
   update: (bookingId, payload) =>
     api.put(API_URLS.booking, `/api/bookings/${bookingId}`, payload),
   cancel: (bookingId) => api.delete(API_URLS.booking, `/api/bookings/${bookingId}`),
+  cancelPartial: (bookingId, cancelCount) =>
+    api.post(API_URLS.booking, `/api/bookings/${bookingId}/cancel?cancelCount=${cancelCount}`),
 };
 
 export const checkInApi = {
@@ -391,8 +400,8 @@ export const ticketApi = {
 };
 
 export const waitlistApi = {
-  getBySession: (sessionId) =>
-    api.get(API_URLS.booking, `/api/waitlist/session/${sessionId}`),
+  getMyWaitlist: (sessionId, userId) =>
+    api.get(API_URLS.booking, `/api/waitlist/session/${sessionId}/user/${userId}`),
   join: (payload) => api.post(API_URLS.booking, '/api/waitlist', payload),
   remove: (waitlistId) => api.delete(API_URLS.booking, `/api/waitlist/${waitlistId}`),
 };

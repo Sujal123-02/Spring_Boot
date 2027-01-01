@@ -19,13 +19,17 @@ import { StaffCheckInPage } from './pages/StaffCheckInPage';
 import { HostSignupPage } from './pages/HostSignupPage';
 import { CommunityPage } from './pages/CommunityPage';
 import { ClubDetailPage } from './pages/ClubDetailPage';
-import { EXPERIENCES } from './data/mockData';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Sparkles, ArrowRight } from 'lucide-react';
 import { pageVariants } from './lib/motion';
 import { PageBackdrop } from './components/PageBackdrop';
+import './pages/weekend-consumer.css';
 import { useAuth } from './context/AuthContext';
-import { loadLiveExperiences } from './lib/backendSync';
+import {
+  loadLiveExperiences,
+  getCachedLiveExperiences,
+  saveCachedLiveExperiences,
+} from './lib/backendSync';
 
 const HOST_ONLY_VIEWS = [
   'dashboard',
@@ -35,9 +39,20 @@ const HOST_ONLY_VIEWS = [
   'session-checkin',
   'host-polls'
 ];
-const AUTH_REQUIRED_VIEWS = [...HOST_ONLY_VIEWS, 'passes', 'profile', 'host-signup', 'host-status'];
+const AUTH_REQUIRED_VIEWS = [
+  ...HOST_ONLY_VIEWS,
+  'discover',
+  'detail',
+  'booking',
+  'community',
+  'club-detail',
+  'passes',
+  'profile',
+  'host-signup',
+  'host-status'
+];
 
-const resolveRouteState = (pathname, search = '', list = EXPERIENCES) => {
+const resolveRouteState = (pathname, search = '', list = []) => {
   const path = (pathname || '/').replace(/\/+$/, '') || '/';
   const params = new URLSearchParams(search || '');
   const roleParam = params.get('role');
@@ -190,7 +205,8 @@ const getPathForView = (
 
 export function App() {
   const { user: currentUser, setAuthNotice, switchRole, logoutUser } = useAuth();
-  const [experiences, setExperiences] = useState(EXPERIENCES);
+  const initialCachedExperiences = React.useMemo(() => getCachedLiveExperiences(), []);
+  const [experiences, setExperiences] = useState(() => initialCachedExperiences || []);
 
   // Keep frontend session seat counts in sync after booking (-guestCount) or cancellation (+guestCount)
   const adjustSessionSeats = (experienceId, sessionId, delta) => {
@@ -207,13 +223,15 @@ export function App() {
         status: nextAvail === 0 ? 'FULL' : 'OPEN'
       };
     };
-    setExperiences((prev) =>
-      prev.map((exp) =>
+    setExperiences((prev) => {
+      const updated = prev.map((exp) =>
         exp.id === experienceId && Array.isArray(exp.sessions)
           ? { ...exp, sessions: exp.sessions.map(patchSession) }
           : exp
-      )
-    );
+      );
+      saveCachedLiveExperiences(updated);
+      return updated;
+    });
     setSelectedExperience((prev) =>
       prev && prev.id === experienceId && Array.isArray(prev.sessions)
         ? { ...prev, sessions: prev.sessions.map(patchSession) }
@@ -225,7 +243,7 @@ export function App() {
   const initialRoute = resolveRouteState(
     typeof window !== 'undefined' ? window.location.pathname : '/',
     typeof window !== 'undefined' ? window.location.search : '',
-    EXPERIENCES
+    initialCachedExperiences || []
   );
 
   // Enforce logged-out route guard immediately on initial mount
@@ -242,17 +260,30 @@ export function App() {
     isInitialHostRestricted ? 'HOST' : initialRoute.authRole || 'USER'
   );
 
-  const [selectedExperience, setSelectedExperience] = useState(initialRoute.exp || EXPERIENCES[0]);
+  const [selectedExperience, setSelectedExperience] = useState(
+    initialRoute.exp || (initialCachedExperiences && initialCachedExperiences[0]) || null
+  );
   const [selectedSession, setSelectedSession] = useState(() => {
-    const exp = initialRoute.exp || EXPERIENCES[0];
-    return exp.sessions && exp.sessions.length > 0 ? exp.sessions[0] : null;
+    const exp = initialRoute.exp || (initialCachedExperiences && initialCachedExperiences[0]) || null;
+    return exp?.sessions && exp.sessions.length > 0 ? exp.sessions[0] : null;
   });
   const [selectedGuestCount, setSelectedGuestCount] = useState(1);
   const [selectedPass, setSelectedPass] = useState(null);
   const [pendingBooking, setPendingBooking] = useState(null);
+  const [pendingNavigation, setPendingNavigation] = useState(() =>
+    isInitialAuthRestricted && !isInitialHostRestricted
+      ? {
+          view: initialRoute.view,
+          exp: initialRoute.exp || null,
+          category: initialRoute.category || 'all',
+          clubSlug: initialRoute.clubSlug || null,
+        }
+      : null
+  );
   const [discoverCategory, setDiscoverCategory] = useState(initialRoute.category || 'all');
   const [selectedClubSlug, setSelectedClubSlug] = useState(initialRoute.clubSlug || null);
   const [passesInitialTab, setPassesInitialTab] = useState(initialRoute.tab || 'upcoming');
+  const [guestProfileTab, setGuestProfileTab] = useState('profile');
   const [hostProfileInitialTab, setHostProfileInitialTab] = useState('studio');
   const [dashboardInitialTab, setDashboardInitialTab] = useState(
     initialRoute.view === 'dashboard' ? initialRoute.tab || 'overview' : 'overview'
@@ -292,33 +323,70 @@ export function App() {
     if (isInitialHostRestricted) {
       setAuthNotice('Sign in with a Host account to access Host Studio');
     } else if (isInitialAuthRestricted) {
-      setAuthNotice('Please sign in to access your Weekend passes and profile.');
+      const msgMap = {
+        discover: 'Sign in to explore all weekend experiences.',
+        detail: 'Sign in to view experience details and book your spot.',
+        booking: 'Sign in to complete your booking.',
+        community: 'Sign in to explore local clubs and communities.',
+        'club-detail': 'Sign in to view this club and join upcoming plans.',
+      };
+      setAuthNotice(msgMap[initialRoute.view] || 'Please sign in to access your Weekend passes and profile.');
     }
-  }, [isInitialHostRestricted, isInitialAuthRestricted, setAuthNotice]);
+  }, [isInitialHostRestricted, isInitialAuthRestricted, initialRoute.view, setAuthNotice]);
 
   // Sync live experiences & sessions from Experience microservice (port 9005)
   useEffect(() => {
     let active = true;
-    loadLiveExperiences()
-      .then((merged) => {
-        if (!active || !Array.isArray(merged) || merged.length === 0) return;
-        setExperiences(merged);
-        if (typeof window !== 'undefined' && window.location.pathname.startsWith('/experience/')) {
-          const urlId = decodeURIComponent(window.location.pathname.replace('/experience/', ''));
-          const matched = merged.find((item) => item.id === urlId);
-          if (matched) {
-            setSelectedExperience(matched);
-            setSelectedSession(
-              matched.sessions && matched.sessions.length > 0 ? matched.sessions[0] : null
-            );
+    let retryTimer = null;
+
+    const syncLive = (attempt = 0) => {
+      loadLiveExperiences()
+        .then((merged) => {
+          if (!active || !Array.isArray(merged) || merged.length === 0) return;
+          setExperiences(merged);
+          saveCachedLiveExperiences(merged);
+          const pickBestSession = (item) =>
+            (item?.sessions || []).find((s) => s.status !== 'SOLD_OUT' && (s.availableSpots ?? 0) > 0) ||
+            (item?.sessions && item.sessions.length > 0 ? item.sessions[0] : null);
+
+          // Upgrade selectedExperience/selectedSession seamlessly if user was on a mock item or direct URL
+          setSelectedExperience((prevExp) => {
+            const urlId =
+              typeof window !== 'undefined' && window.location.pathname.startsWith('/experience/')
+                ? decodeURIComponent(window.location.pathname.replace('/experience/', ''))
+                : null;
+            const prevTitle = String(prevExp?.title || '').trim().toLowerCase();
+            const matched =
+              (urlId && merged.find((item) => item.id === urlId)) ||
+              (prevExp?.id && merged.find((item) => item.id === prevExp.id)) ||
+              (prevTitle && merged.find((item) => String(item.title || '').trim().toLowerCase() === prevTitle));
+            if (matched) {
+              setSelectedSession((prevSess) => {
+                const isPrevUuid =
+                  typeof prevSess?.id === 'string' &&
+                  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(prevSess.id.trim());
+                if (isPrevUuid && matched.sessions?.some((s) => s.id === prevSess.id)) {
+                  return matched.sessions.find((s) => s.id === prevSess.id);
+                }
+                return pickBestSession(matched);
+              });
+              return matched;
+            }
+            return prevExp || pickBestSession(merged[0]) && merged[0] || null;
+          });
+        })
+        .catch(() => {
+          // Retry once or twice so a slow Railway cold start never leaves Discover stuck on Example cards
+          if (active && attempt < 2) {
+            retryTimer = window.setTimeout(() => syncLive(attempt + 1), 2500);
           }
-        }
-      })
-      .catch(() => {
-        // Backend offline locally — keep initial EXPERIENCES fallback cleanly
-      });
+        });
+    };
+
+    syncLive(0);
     return () => {
       active = false;
+      if (retryTimer) window.clearTimeout(retryTimer);
     };
   }, []);
 
@@ -374,7 +442,20 @@ export function App() {
         return;
       }
       if (!currentUser && AUTH_REQUIRED_VIEWS.includes(next.view)) {
-        setAuthNotice('Please sign in to access your Weekend passes and profile.');
+        const noticeMap = {
+          discover: 'Sign in to explore all weekend experiences.',
+          detail: 'Sign in to view experience details and book your spot.',
+          booking: 'Sign in to complete your booking.',
+          community: 'Sign in to explore local clubs and communities.',
+          'club-detail': 'Sign in to view this club and join upcoming plans.',
+        };
+        setPendingNavigation({
+          view: next.view,
+          exp: next.exp || null,
+          category: next.category || 'all',
+          clubSlug: next.clubSlug || null,
+        });
+        setAuthNotice(noticeMap[next.view] || 'Please sign in to access your Weekend passes and profile.');
         setAuthMode('signin');
         setAuthRole('USER');
         setCurrentView('auth');
@@ -483,10 +564,17 @@ export function App() {
       return;
     }
     if (!currentUser && AUTH_REQUIRED_VIEWS.includes(view)) {
+      const noticeMap = {
+        discover: 'Sign in to explore all weekend experiences.',
+        detail: 'Sign in to view experience details and book your spot.',
+        community: 'Sign in to explore local clubs and communities.',
+        'club-detail': 'Sign in to view this club and join upcoming plans.',
+      };
+      setPendingNavigation({ view, exp: null, category: tab === 'overview' ? discoverCategory : 'all', clubSlug: null });
       openAuthView({
         mode: 'signin',
         role: 'USER',
-        notice: 'Please sign in to access your Weekend passes and profile.'
+        notice: noticeMap[view] || 'Please sign in to access your Weekend passes and profile.'
       });
       return;
     }
@@ -498,6 +586,7 @@ export function App() {
       setDashboardInitialTab('overview');
     }
     if (view === 'profile') {
+      setGuestProfileTab(['circle', 'settings'].includes(tab) ? tab : 'profile');
       setHostProfileInitialTab(
         ['studio', 'venues', 'payouts', 'security'].includes(tab) ? tab : 'studio'
       );
@@ -522,12 +611,31 @@ export function App() {
   const handleOpenClub = (clubOrSlug) => {
     const slug = typeof clubOrSlug === 'string' ? clubOrSlug : clubOrSlug?.slug || clubOrSlug?.id;
     if (!slug) return;
+    if (!currentUser) {
+      setPendingNavigation({ view: 'club-detail', clubSlug: slug, exp: null, category: 'all' });
+      openAuthView({
+        mode: 'signin',
+        role: 'USER',
+        notice: 'Sign in to view this club and join upcoming plans.'
+      });
+      return;
+    }
     setSelectedClubSlug(slug);
     setCurrentView('club-detail');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectExperience = (exp) => {
+    if (!exp) return;
+    if (!currentUser) {
+      setPendingNavigation({ view: 'detail', exp, category: 'all', clubSlug: null });
+      openAuthView({
+        mode: 'signin',
+        role: 'USER',
+        notice: `Sign in to view "${exp.title}" and book your spot.`
+      });
+      return;
+    }
     setSelectedExperience(exp);
     setSelectedSession(exp.sessions && exp.sessions.length > 0 ? exp.sessions[0] : null);
     setCurrentView('detail');
@@ -567,6 +675,7 @@ export function App() {
     );
     if (userData.role === 'HOST') {
       setPendingBooking(null);
+      setPendingNavigation(null);
       persistMode('host');
       setDashboardInitialTab('overview');
       setCurrentView('dashboard');
@@ -576,7 +685,28 @@ export function App() {
       setSelectedSession(pendingBooking.session);
       setSelectedGuestCount(pendingBooking.count || 1);
       setPendingBooking(null);
+      setPendingNavigation(null);
       setCurrentView('booking');
+    } else if (pendingNavigation) {
+      const target = pendingNavigation;
+      setPendingNavigation(null);
+      persistMode('guest');
+      if (target.view === 'detail' && (target.exp || selectedExperience)) {
+        const chosen = target.exp || selectedExperience;
+        setSelectedExperience(chosen);
+        setSelectedSession(chosen.sessions && chosen.sessions.length > 0 ? chosen.sessions[0] : null);
+        setCurrentView('detail');
+      } else if (target.view === 'detail') {
+        setCurrentView('discover');
+      } else if (target.view === 'club-detail' && target.clubSlug) {
+        setSelectedClubSlug(target.clubSlug);
+        setCurrentView('club-detail');
+      } else if (target.view === 'discover') {
+        setDiscoverCategory(target.category || 'all');
+        setCurrentView('discover');
+      } else {
+        setCurrentView(target.view || 'discover');
+      }
     } else {
       persistMode('guest');
       setCurrentView('discover');
@@ -610,6 +740,8 @@ export function App() {
 
   const handleLogout = () => {
     logoutUser();
+    setPendingBooking(null);
+    setPendingNavigation(null);
     setActiveMode('guest');
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem('weekend_active_mode');
@@ -669,9 +801,20 @@ export function App() {
       case 'landing':
         return (
           <LandingPage
+            onOpenClub={handleOpenClub}
             onSelectExperience={handleSelectExperience}
             onSelectCategory={(catId) => {
-              setDiscoverCategory(catId || 'all');
+              const nextCat = catId || 'all';
+              setDiscoverCategory(nextCat);
+              if (!currentUser) {
+                setPendingNavigation({ view: 'discover', category: nextCat, exp: null, clubSlug: null });
+                openAuthView({
+                  mode: 'signin',
+                  role: 'USER',
+                  notice: 'Sign in to explore all weekend experiences.'
+                });
+                return;
+              }
               navigateToView('discover');
             }}
             onViewChange={(view) => navigateToView(view, 'overview')}
@@ -711,8 +854,27 @@ export function App() {
           />
         );
       case 'detail':
+        if (!selectedExperience) {
+          return (
+            <div className="min-h-[65vh] flex flex-col items-center justify-center px-6 py-24 text-center">
+              <div className="w-10 h-10 rounded-full border-4 border-[#EFECE6] border-t-[#0891B2] animate-spin mb-5" />
+              <h2 className="text-xl font-extrabold text-[#1A1816]">Loading experience...</h2>
+              <p className="mt-2 text-sm text-[#5C564E] max-w-md">
+                Getting session times ready for you...
+              </p>
+              <button
+                type="button"
+                onClick={() => navigateToView('discover')}
+                className="mt-6 px-6 py-2.5 rounded-full bg-[#1A1816] text-white text-sm font-bold cursor-pointer"
+              >
+                Browse Discover
+              </button>
+            </div>
+          );
+        }
         return (
           <ExperienceDetailPage
+            example={false}
             experience={selectedExperience}
             currentUser={currentUser}
             showToast={showToast}
@@ -722,6 +884,23 @@ export function App() {
           />
         );
       case 'booking':
+        if (!selectedExperience) {
+          return (
+            <div className="min-h-[65vh] flex flex-col items-center justify-center px-6 py-24 text-center">
+              <h2 className="text-xl font-extrabold text-[#1A1816]">Pick a session first</h2>
+              <p className="mt-2 text-sm text-[#5C564E] max-w-md">
+                Choose an experience and weekend slot before checking out.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigateToView('discover')}
+                className="mt-6 px-6 py-2.5 rounded-full bg-[#1A1816] text-white text-sm font-bold cursor-pointer"
+              >
+                Explore Discover
+              </button>
+            </div>
+          );
+        }
         return (
           <BookingFlowPage
             experience={selectedExperience}
@@ -809,6 +988,8 @@ export function App() {
           />
         ) : (
           <ProfileSettingsPage
+              activeTab={guestProfileTab}
+              setActiveTab={setGuestProfileTab}
             experiences={experiences}
             onSelectExperience={handleSelectExperience}
             onBecomeHost={() => navigateToView('host-signup')}
@@ -955,6 +1136,7 @@ export function App() {
     isCreateExperienceView ||
     isSessionCheckInView;
   const isLandingView = currentView === 'landing';
+  const isConsumerView = ['discover', 'community', 'club-detail'].includes(currentView);
   const isHostDashboardActive =
     (currentView === 'dashboard' ||
       currentView === 'host-experiences' ||
@@ -969,12 +1151,13 @@ export function App() {
 
   return (
     <div
+      data-weekend={isConsumerView ? currentView : undefined}
       className={`min-h-screen flex flex-col text-[#1A1816] relative selection:bg-[#0891B2] selection:text-white ${
         hasSandHeader ? 'bg-[#F7E7C8]' : 'bg-[#FAF9F6]'
       }`}
     >
       {/* Sunlit Editorial Craft Background System (Discover / Host) */}
-      {!isAuthView && !hasSandHeader && <PageBackdrop variant={backdropVariant} />}
+      {!isAuthView && !isConsumerView && !hasSandHeader && <PageBackdrop variant={backdropVariant} />}
 
       {/* Toast Notification — Positioned cleanly below sticky navbar */}
       <AnimatePresence>
@@ -1004,7 +1187,8 @@ export function App() {
       {!hideChrome && (
         <Navbar
           currentView={currentView}
-          onViewChange={(view) => navigateToView(view, 'overview')}
+          consumer={isConsumerView}
+          onViewChange={navigateToView}
           onOpenAuth={openAuthView}
           currentUser={currentUser}
           activeMode={effectiveMode}
@@ -1016,7 +1200,7 @@ export function App() {
 
       {/* Main Page Viewport — animated page transitions */}
       <main
-        className={`flex-1 ${
+        className={`flex-1 min-h-[65vh] ${
           hideChrome || isLandingView
             ? ''
             : currentView === 'detail' || currentView === 'booking'
@@ -1044,9 +1228,12 @@ export function App() {
       {/* Universal Footer (Hidden on Dedicated Auth & Host Onboarding Views) */}
       {!hideChrome && (
         <Footer
-          onViewChange={(view) => navigateToView(view, 'overview')}
+          home={isLandingView}
+          consumer={isConsumerView}
+          onViewChange={navigateToView}
           flushTop={
             hasSandHeader ||
+          isConsumerView ||
             currentView === 'create-experience' ||
             currentView === 'manage-sessions' ||
             currentView === 'booking'

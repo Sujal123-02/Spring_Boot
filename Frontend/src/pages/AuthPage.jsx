@@ -36,7 +36,7 @@ export const AuthPage = ({
   onLoginSuccess,
   onAuthRouteSync
 }) => {
-  const { authNotice, setAuthNotice, sendOtp, verifyOtp, authenticateWithGoogle, loginAsDemo } = useAuth();
+  const { authNotice, setAuthNotice, sendOtp, verifyOtp, authenticateWithGoogle } = useAuth();
   const prefersReducedMotion = useReducedMotion();
   const [authMode, setAuthMode] = useState(initialMode === 'signup' ? 'signup' : 'signin');
   const [noticeVisible, setNoticeVisible] = useState(false);
@@ -271,11 +271,6 @@ export const AuthPage = ({
     }
   };
 
-  const handleDemoLogin = (demoRole = 'USER') => {
-    const demoUser = loginAsDemo(demoRole);
-    onLoginSuccess?.(demoUser);
-  };
-
   const inputClass = (hasErr) =>
     `w-full bg-white border rounded-2xl px-4 py-3.5 text-sm text-[#1A1816] font-medium focus:outline-none transition-colors placeholder:text-[#5C564E]/60 ${hasErr
       ? 'border-[#C53030] bg-[#FFF5F5]'
@@ -299,11 +294,11 @@ export const AuthPage = ({
         : 'Sign in to discover gatherings and access your passes.';
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#FAF9F6] selection:bg-[#00A8C6] selection:text-white">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden w-full grid grid-cols-1 lg:grid-cols-12 bg-[#FAF9F6] selection:bg-[#00A8C6] selection:text-white">
       {/* ================================================================= */}
       {/* LEFT COLUMN (lg:col-span-6): REAL PHOTO REEL + COMPASS STAMP       */}
       {/* ================================================================= */}
-      <div className="hidden lg:flex lg:col-span-6 relative flex-col justify-between p-10 overflow-hidden bg-[#1A1816] text-white">
+      <div className="hidden lg:flex lg:col-span-6 lg:h-full relative flex-col justify-between p-8 xl:p-10 overflow-hidden bg-[#1A1816] text-white">
         {/* Full-Bleed Real Photography Crossfade */}
         <AnimatePresence mode="sync">
           <motion.img
@@ -420,9 +415,9 @@ export const AuthPage = ({
       {/* ================================================================= */}
       {/* RIGHT COLUMN (lg:col-span-6): INTERACTIVE COMPASS SWITCH FORM     */}
       {/* ================================================================= */}
-      <div className="lg:col-span-6 min-h-screen flex flex-col justify-between px-6 sm:px-12 py-8 bg-[#FAF9F6]">
+      <div className="lg:col-span-6 min-h-screen lg:min-h-0 lg:h-full flex flex-col justify-between px-6 sm:px-12 py-5 lg:py-6 bg-[#FAF9F6] lg:overflow-hidden">
         {/* Top Bar: Mobile-only logo + Back pill */}
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-4 shrink-0">
           <button type="button" onClick={onBack} className="lg:hidden cursor-pointer">
             <BrandLogo variant="default" size="sm" showSubtitle={false} />
           </button>
@@ -439,7 +434,7 @@ export const AuthPage = ({
         </div>
 
         {/* Centered Form Container */}
-        <div className="w-full max-w-[420px] mx-auto my-auto py-8">
+        <div className="w-full max-w-[420px] mx-auto my-auto py-3">
           <AnimatePresence>
             {authNotice && noticeVisible && (
               <motion.div
@@ -918,27 +913,6 @@ export const AuthPage = ({
               </>
             )}
           </p>
-
-          {/* Subtle Demo Access */}
-          <div className="border-t border-[#1A1816]/10 mt-6 pt-5 flex items-center justify-between gap-3">
-            <span className="text-xs text-[#5C564E]">Quick preview:</span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('USER')}
-                className="px-3.5 py-1.5 rounded-full border border-[#1A1816]/15 hover:border-[#1A1816]/35 text-xs font-medium text-[#5C564E] hover:text-[#1A1816] transition-colors cursor-pointer"
-              >
-                Demo Guest
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('HOST')}
-                className="px-3.5 py-1.5 rounded-full border border-[#00A8C6]/35 hover:border-[#00A8C6] text-xs font-medium text-[#007B91] hover:text-[#00A8C6] transition-colors cursor-pointer"
-              >
-                Demo Host
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Clean Bottom Footer */}

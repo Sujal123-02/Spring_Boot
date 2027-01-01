@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Clock, Users, MapPin, ShieldCheck, ArrowLeft,
   CheckCircle2, PackageCheck, Sparkles, Check, ArrowRight,
-  Minus, Plus, Calendar, Smile, HeartHandshake
+  Minus, Plus, Calendar
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { CarouselSlider } from '../components/watermelon/CarouselSlider';
@@ -10,7 +10,7 @@ import { SaveButton } from '../components/watermelon/SaveButton';
 import { CustomSelect } from '../components/CustomSelect';
 import { TiltCard3D } from '../components/TiltCard3D';
 import { useWishlist } from '../context/WishlistContext';
-import { sessionApi, waitlistApi } from '../server';
+import { bookingApi, sessionApi, waitlistApi } from '../server';
 import {
   isUuid,
   mapSessionFromBackend,
@@ -140,6 +140,7 @@ const buildPassSerial = (dateStr, guestCount) => {
 };
 
 export const ExperienceDetailPage = ({
+  example = false,
   experience,
   currentUser,
   showToast,
@@ -151,12 +152,24 @@ export const ExperienceDetailPage = ({
 
   const { isWishlisted, toggleWishlist } = useWishlist();
   const prefersReducedMotion = useReducedMotion();
-  const sessions = experience.sessions || [];
+  const rawSessions = experience.sessions || [];
+  const nowMs = Date.now();
+  const parseSessMs = (s) => {
+    const dt = s?.startDateTime ? Date.parse(/(Z|[+-]\d\d:?\d\d)$/i.test(s.startDateTime) ? s.startDateTime : s.startDateTime + '+05:30') : NaN;
+    return Number.isNaN(dt) ? 0 : dt;
+  };
+  const upcomingSessions = rawSessions.filter((s) => parseSessMs(s) >= nowMs).sort((a, b) => parseSessMs(a) - parseSessMs(b));
+  const sessions = upcomingSessions.length > 0
+    ? upcomingSessions
+    : [...rawSessions].sort((a, b) => parseSessMs(b) - parseSessMs(a));
   const defaultSession = sessions.find((s) => s.status === 'OPEN' && s.availableSpots > 0) || sessions[0] || null;
   const isSaved = isWishlisted(experience.id);
 
   const [selectedSession, setSelectedSession] = useState(defaultSession);
   const [guestCount, setGuestCount] = useState(1);
+  const [sessionInsights, setSessionInsights] = useState(null);
+  const [myWaitlist, setMyWaitlist] = useState(null);
+  const [waitlistBusy, setWaitlistBusy] = useState(false);
   const [isSelectOpen, setIsSelectOpen] = useState(false);
   const [infoTab, setInfoTab] = useState('highlights');
 
@@ -194,11 +207,13 @@ export const ExperienceDetailPage = ({
   });
 
   useEffect(() => {
-    const list = experience.sessions || [];
-    const firstOpen = list.find((s) => s.status === 'OPEN' && s.availableSpots > 0) || list[0] || null;
-    setSelectedSession(firstOpen);
-    setGuestCount(1);
-  }, [experience]);
+    setSelectedSession((prev) => {
+      if (prev?.id && sessions.some((s) => s.id === prev.id)) {
+        return sessions.find((s) => s.id === prev.id);
+      }
+      return sessions.find((s) => s.status === 'OPEN' && s.availableSpots > 0) || sessions[0] || null;
+    });
+  }, [experience.id, experience.sessions]);
 
   // Refresh live sessions from Experience microservice (9005) when viewing a backend experience
   useEffect(() => {
@@ -221,11 +236,52 @@ export const ExperienceDetailPage = ({
     };
   }, [experience?.id]);
 
+  // Fetch live session insights & user's latest waitlist status from BookingService
+  useEffect(() => {
+    if (!selectedSession?.id || !isUuid(selectedSession.id)) {
+      setSessionInsights(null);
+      setMyWaitlist(null);
+      return undefined;
+    }
+    let active = true;
+    bookingApi
+      .getSessionInsights(selectedSession.id)
+      .then((data) => {
+        if (active && data) setSessionInsights(data);
+      })
+      .catch(() => {
+        if (active) setSessionInsights(null);
+      });
+
+    if (currentUser?.id && isUuid(currentUser.id)) {
+      waitlistApi
+        .getMyWaitlist(selectedSession.id, currentUser.id)
+        .then((entry) => {
+          if (active) setMyWaitlist(entry || null);
+        })
+        .catch(() => {
+          if (active) setMyWaitlist(null);
+        });
+    } else {
+      setMyWaitlist(null);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [selectedSession?.id, currentUser?.id]);
+
   const isSelectedSoldOut =
     !selectedSession ||
+    selectedSession.status === 'FULL' ||
     selectedSession.status === 'SOLD_OUT' ||
     selectedSession.status === 'CLOSED' ||
     (typeof selectedSession.availableSpots === 'number' && selectedSession.availableSpots <= 0);
+
+  const hasActiveWaitlistOffer =
+    myWaitlist?.status === 'OFFERED' &&
+    (!myWaitlist.offerExpiresAt || new Date(myWaitlist.offerExpiresAt) > new Date());
+  const isAlreadyWaiting = myWaitlist?.status === 'WAITING' || hasActiveWaitlistOffer;
 
   const maxSpots = isSelectedSoldOut ? 1 : Math.min(selectedSession?.availableSpots || 6, 6);
 
@@ -240,16 +296,41 @@ export const ExperienceDetailPage = ({
   const gstAmount = Math.round(passSubtotal * 0.18);
   const grandTotal = passSubtotal + platformFee + gstAmount;
 
+  const handleLeaveWaitlist = async () => {
+    if (!myWaitlist?.waitlistId) return;
+    setWaitlistBusy(true);
+    try {
+      await waitlistApi.remove(myWaitlist.waitlistId);
+      setMyWaitlist((prev) => (prev ? { ...prev, status: 'DECLINED' } : null));
+      showToast?.('Removed from waitlist. Your spot has been passed along.');
+    } catch (err) {
+      showToast?.(err.message || 'Could not leave waitlist right now.');
+    } finally {
+      setWaitlistBusy(false);
+    }
+  };
+
   const handlePrimaryTicketAction = async () => {
+    if (hasActiveWaitlistOffer && !isSelectedSoldOut) {
+      onBookSession?.(experience, selectedSession, guestCount);
+      return;
+    }
+
     if (isSelectedSoldOut) {
+      if (isAlreadyWaiting) {
+        await handleLeaveWaitlist();
+        return;
+      }
       if (selectedSession?.id && isUuid(selectedSession.id)) {
+        setWaitlistBusy(true);
         try {
           const resp = await waitlistApi.join({
             sessionId: selectedSession.id,
-            userId: toBackendUuid(currentUser?.id, 'USER')
+            userId: currentUser?.id?.trim()
           });
+          setMyWaitlist(resp);
           showToast?.(
-            `Added to priority waitlist (Position #${resp?.position || 1}) for ${selectedSession?.date || experience.title}.`
+            `You're on the priority waitlist for ${selectedSession?.date || experience.title}. We'll email you the moment a spot opens.`
           );
           return;
         } catch (err) {
@@ -257,6 +338,8 @@ export const ExperienceDetailPage = ({
             showToast?.(err.message || 'Could not join waitlist right now.');
             return;
           }
+        } finally {
+          setWaitlistBusy(false);
         }
       }
       showToast?.(
@@ -278,24 +361,7 @@ export const ExperienceDetailPage = ({
 
   return (
     <div className="w-full bg-[#F4EFE6] min-h-screen pb-14">
-      {/* FULL-BLEED WARM SUNLIT SAND HERO BAND (Zero harsh white top!) */}
-      <section className="w-full bg-[#F7E7C8] relative overflow-hidden pt-5 sm:pt-7 pb-8 border-b border-[#1A1816]/8">
-        {/* Subtle sculptural W wave motif */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 560 220"
-          fill="none"
-          className="pointer-events-none select-none absolute -right-16 -top-6 w-[380px] sm:w-[500px] h-auto text-[#EAD3AD]"
-        >
-          <path
-            d="M20 42C68 170 116 200 168 84C214 -16 270 192 324 94C374 12 436 178 504 58"
-            stroke="currentColor"
-            strokeWidth="44"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-
+      <section className="wc-detail-head pt-5 sm:pt-7">
         <div className="relative z-10 w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 space-y-5">
           {/* Top Navigation */}
           <div className="flex items-center justify-between">
@@ -319,9 +385,10 @@ export const ExperienceDetailPage = ({
           </div>
 
           {/* Header & Title Section with Tactile 3D Category Emblem */}
-          <motion.div {...revealMotion(0)} className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <motion.div {...revealMotion(0)} className="flex flex-row items-center justify-between gap-6">
             <div className="space-y-3 min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#5C564E]">
+                {example && <span className="font-bold text-[#006778]">Example experience</span>}
                 <span className="px-3 py-1 rounded-full bg-[#1A1816] text-[#F7E7C8] font-bold uppercase tracking-wider text-[10px]">
                   {experience.categoryLabel}
                 </span>
@@ -352,17 +419,8 @@ export const ExperienceDetailPage = ({
                 </span>
               </div>
 
-              {/* Inclusive All-Ages Welcome + Vibe Check Pills */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0A5E6E] text-white text-xs font-bold">
-                  <Smile className="w-3.5 h-3.5 text-[#F7E7C8]" />
-                  All Ages &amp; Beginners Welcome
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[#1A1816] text-xs font-bold">
-                  <HeartHandshake className="w-3.5 h-3.5 text-[#0891B2]" />
-                  Solo, Friends &amp; Family Friendly
-                </span>
-                {Array.isArray(experience.vibeTags) && experience.vibeTags.slice(0, 2).map((tag) => (
+              <div className="flex flex-wrap items-center gap-2">
+                {Array.isArray(experience.vibeTags) && experience.vibeTags.filter(tag => !example || !String(tag).includes("%")).slice(0, 2).map((tag) => (
                   <span
                     key={tag}
                     className={`px-3 py-1 rounded-full text-xs font-bold ${accent.pillBg}`}
@@ -373,15 +431,11 @@ export const ExperienceDetailPage = ({
               </div>
             </div>
 
-            {/* Floating Pure 3D Cutout Object (No white box or border — floats straight on sand!) */}
             <motion.div
-              animate={prefersReducedMotion ? undefined : { y: [0, -8, 0], rotate: [0, 2.5, 0] }}
-              transition={
-                prefersReducedMotion
-                  ? undefined
-                  : { duration: 4.5, repeat: Infinity, ease: 'easeInOut' }
-              }
-              className="hidden sm:flex shrink-0 self-start lg:self-center mr-1 lg:mr-3"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10, rotate: -6 }}
+              animate={{ opacity: 1, y: 0, rotate: 0 }}
+              transition={{ duration: 0.45 }}
+              className="hidden md:flex shrink-0 mr-3"
             >
               <TiltCard3D maxTilt={16} sheen={false}>
                 <img
@@ -701,12 +755,12 @@ export const ExperienceDetailPage = ({
         {/* RIGHT COLUMN (lg:col-span-5): TACTILE 3D-TILT "WEEKEND PASS" TICKET */}
         <motion.div
           {...revealMotion(0.12)}
-          className="lg:col-span-5 lg:sticky lg:top-20 self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-scrollbar px-3 -mx-3 py-2 -my-2"
+          className="lg:col-span-5 lg:sticky lg:top-20 self-start px-2 -mx-2 py-1 -my-1"
         >
           <TiltCard3D maxTilt={4.5} sheen={true} disabled={isSelectOpen}>
             <div className="overflow-visible rounded-[28px] shadow-[0_24px_48px_-20px_rgba(26,24,22,0.22)]">
               {/* TICKET TOP HALF (Compact so CTA always sits above the fold) */}
-              <div className="bg-[#F7E7C8] rounded-t-[28px] p-5 sm:p-6 space-y-4">
+              <div className="bg-[#F7E7C8] rounded-t-[26px] p-4 sm:p-5 space-y-3">
                 {/* Top Meta Row */}
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#5C564E]">
@@ -718,7 +772,7 @@ export const ExperienceDetailPage = ({
                 </div>
 
                 {/* Price Display */}
-                <div className="flex items-baseline justify-between gap-2 pb-3.5 border-b border-[#1A1816]/12">
+                <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-[#1A1816]/12">
                   <div className="flex items-baseline gap-2">
                     <span className="font-hero-display text-3xl sm:text-4xl font-extrabold text-[#1A1816] leading-none">
                       ₹{experience.price}
@@ -741,6 +795,7 @@ export const ExperienceDetailPage = ({
                       {sessions.map((sess) => {
                         const isPicked = selectedSession?.id === sess.id;
                         const soldOut =
+                          sess.status === 'FULL' ||
                           sess.status === 'SOLD_OUT' ||
                           sess.status === 'CLOSED' ||
                           (typeof sess.availableSpots === 'number' && sess.availableSpots <= 0);
@@ -749,7 +804,7 @@ export const ExperienceDetailPage = ({
                             key={sess.id}
                             type="button"
                             onClick={() => setSelectedSession(sess)}
-                            className={`w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-all cursor-pointer ${
+                            className={`w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left transition-all cursor-pointer ${
                               isPicked
                                 ? 'bg-[#1A1816] text-white'
                                 : 'bg-white/85 hover:bg-white text-[#1A1816]'
@@ -798,6 +853,53 @@ export const ExperienceDetailPage = ({
                     </div>
                   )}
                 </div>
+
+                {/* Live Session Insights & Waitlist Priority Status */}
+                {(sessionInsights?.totalParticipants > 0 || isAlreadyWaiting) && (
+                  <div className="space-y-2 pt-1">
+                    {sessionInsights?.totalParticipants > 0 && (
+                      <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/80 px-3.5 py-2 text-[11px] font-bold text-[#1A1816]">
+                        <span>{sessionInsights.totalParticipants} joining</span>
+                        <span className="text-[#0891B2]">
+                          {sessionInsights.soloParticipants || 0} coming solo
+                        </span>
+                      </div>
+                    )}
+                    {hasActiveWaitlistOffer && (
+                      <div className="rounded-2xl bg-[#0891B2]/12 px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-bold text-[#0891B2]">
+                          Priority offer active
+                          {myWaitlist?.offerExpiresAt
+                            ? ` until ${new Date(myWaitlist.offerExpiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                            : ''}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={waitlistBusy}
+                          onClick={handleLeaveWaitlist}
+                          className="font-bold text-[#5C564E] hover:text-[#1A1816] underline cursor-pointer shrink-0"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    )}
+                    {myWaitlist?.status === 'WAITING' && !hasActiveWaitlistOffer && (
+                      <div className="rounded-2xl bg-white/80 px-3.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-bold text-[#1A1816]">
+                          You&apos;re on the waitlist
+                        </span>
+                        <button
+                          type="button"
+                          disabled={waitlistBusy}
+                          onClick={handleLeaveWaitlist}
+                          className="font-bold text-[#5C564E] hover:text-[#1A1816] underline cursor-pointer shrink-0"
+                        >
+                          Leave
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Live Seat Fill Meter + Friendly Animated Guest Stepper */}
                 {selectedSession && !isSelectedSoldOut && (
@@ -912,10 +1014,10 @@ export const ExperienceDetailPage = ({
               </div>
 
               {/* TICKET BOTTOM STUB */}
-              <div className="bg-[#F7E7C8] rounded-b-[28px] p-5 sm:p-6 pt-4 space-y-3.5">
+              <div className="bg-[#F7E7C8] rounded-b-[26px] p-4 sm:p-5 pt-3 space-y-2.5">
                 {/* Inset White Breakdown */}
                 {selectedSession && !isSelectedSoldOut && (
-                  <div className="bg-white/85 rounded-2xl p-3 text-xs space-y-1.5 select-none">
+                  <div className="bg-white/85 rounded-2xl p-2.5 text-xs space-y-1 select-none">
                     <div className="flex justify-between text-[#5C564E]">
                       <span>
                         {guestCount}× Weekend Pass (₹{experience.price} ea)
@@ -984,17 +1086,34 @@ export const ExperienceDetailPage = ({
                 {/* Primary CTA Pill Button */}
                 <button
                   type="button"
+                  disabled={waitlistBusy}
                   onClick={handlePrimaryTicketAction}
-                  className="group w-full py-3.5 px-6 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer"
+                  className={`group w-full py-3 px-5 rounded-full font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99] ${
+                    waitlistBusy
+                      ? 'bg-[#1A1816]/75 text-white cursor-wait'
+                      : isSelectedSoldOut && isAlreadyWaiting
+                        ? 'bg-[#0C5A68] hover:bg-[#0A4A56] text-white cursor-pointer'
+                        : 'bg-[#1A1816] hover:bg-[#2C2825] text-white cursor-pointer'
+                  }`}
                 >
                   <span>
-                    {isSelectedSoldOut
-                      ? 'Join Priority Waitlist'
-                      : !currentUser
-                        ? `Sign In to Claim Pass — ₹${grandTotal}`
-                        : `Claim Your Pass — ₹${grandTotal}`}
+                    {waitlistBusy
+                      ? isAlreadyWaiting
+                        ? 'Leaving Waitlist...'
+                        : 'Joining Waitlist...'
+                      : isSelectedSoldOut
+                        ? isAlreadyWaiting
+                          ? 'On Priority Waitlist · Leave'
+                          : 'Join Priority Waitlist'
+                        : hasActiveWaitlistOffer
+                          ? `Claim Waitlist Spot — ₹${grandTotal}`
+                          : !currentUser
+                            ? `Sign In to Claim Pass — ₹${grandTotal}`
+                            : `Claim Your Pass — ₹${grandTotal}`}
                   </span>
-                  <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
+                  {!waitlistBusy && (
+                    <ArrowRight className="w-4 h-4 text-[#F7E7C8] group-hover:translate-x-1 transition-transform duration-150" />
+                  )}
                 </button>
 
                 {/* Reassurance Micro-Copy */}
@@ -1003,7 +1122,7 @@ export const ExperienceDetailPage = ({
                   <span>
                     {!currentUser && !isSelectedSoldOut
                       ? 'Sign in required before checkout · Instant QR pass'
-                      : '5-min seat hold · Free cancel up to 24h prior'}
+                      : 'Free cancellation up to 24h before'}
                   </span>
                 </p>
               </div>

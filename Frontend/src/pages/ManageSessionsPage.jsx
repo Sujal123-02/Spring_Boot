@@ -15,7 +15,6 @@ import {
   Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { EXPERIENCES } from '../data/mockData';
 import { sessionApi, organizerApi } from '../server';
 import { CustomSelect } from '../components/CustomSelect';
 import { DatePickerField } from '../components/DatePickerField';
@@ -258,7 +257,7 @@ export const ManageSessionsPage = ({
         (exp) => exp.organizerId === hostOrganizerId || exp.host?.id === hostOrganizerId
       );
     }
-    return experiences && experiences.length > 0 ? experiences : EXPERIENCES;
+    return experiences || [];
   }, [experiences, hostOrganizerId, currentUser?.id]);
 
   const [filterExperienceId, setFilterExperienceId] = useState(initialExperienceId || 'all');

@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
 import { ContinuousTabs } from '../components/watermelon/ContinuousTabs';
-import { EXPERIENCES } from '../data/mockData';
 import { bookingApi, paymentApi } from '../server';
 import {
   isUuid,
@@ -16,7 +15,7 @@ import {
 } from '../lib/backendSync';
 
 export const MyPassesPage = ({
-  experiences = EXPERIENCES,
+  experiences = [],
   initialTab = 'upcoming',
   onTabChange,
   onExplore,
@@ -31,6 +30,14 @@ export const MyPassesPage = ({
   const [backendPasses, setBackendPasses] = useState([]);
   const [cancellingId, setCancellingId] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelCount, setCancelCount] = useState(1);
+
+  useEffect(() => {
+    if (cancelTarget) {
+      const total = Math.max(1, Number(cancelTarget.guests || cancelTarget.guestCount || 1));
+      setCancelCount(total);
+    }
+  }, [cancelTarget]);
 
   useEffect(() => {
     if (initialTab && ['upcoming', 'saved', 'past'].includes(initialTab)) {
@@ -69,6 +76,10 @@ export const MyPassesPage = ({
     passes.forEach((p) => {
       const k = p.bookingId || p.code;
       if (!k) return;
+      // For registered DB users, never mix in old localStorage-only passes that don't exist in MySQL
+      if (isUuid(user?.id) && (!p.bookingId || !isUuid(p.bookingId))) {
+        return;
+      }
       if (!byKey.has(k)) {
         byKey.set(k, p);
       } else {
@@ -91,7 +102,7 @@ export const MyPassesPage = ({
       }
     });
     return Array.from(byKey.values());
-  }, [backendPasses, passes]);
+  }, [backendPasses, passes, user?.id]);
 
   const getPassStartMs = (pass) => {
     if (pass?.startDateTime) {
@@ -123,15 +134,29 @@ export const MyPassesPage = ({
       setCancelTarget(null);
       return;
     }
+    const totalGuests = Math.max(1, Number(pass.guests || pass.guestCount || 1));
+    const seatsToCancel = Math.min(totalGuests, Math.max(1, Number(cancelCount) || totalGuests));
+    const isPartialCancel = seatsToCancel < totalGuests;
+    const totalPaidNum = Number(pass.totalPaid || 0);
+    const refundAmount = isPartialCancel
+      ? Number(((totalPaidNum / totalGuests) * seatsToCancel).toFixed(2))
+      : totalPaidNum;
+
     setCancellingId(targetId);
-    let refunded = !isPending && Boolean(pass.paymentId || pass.totalPaid);
+    let refunded = !isPending && Boolean(pass.paymentId || totalPaidNum);
     try {
       if (pass.bookingId && isUuid(pass.bookingId)) {
-        await bookingApi.cancel(pass.bookingId);
+        if (isPartialCancel) {
+          await bookingApi.cancelPartial(pass.bookingId, seatsToCancel);
+        } else {
+          await bookingApi.cancel(pass.bookingId);
+        }
       } else if (!isPending && pass.paymentId && isUuid(pass.paymentId)) {
         await paymentApi.requestRefund(pass.paymentId, {
-          amount: Number(pass.totalPaid || 0),
-          reason: 'Cancelled by user'
+          amount: refundAmount,
+          reason: isPartialCancel
+            ? `Partial cancellation (${seatsToCancel} of ${totalGuests} passes)`
+            : 'Cancelled by user'
         });
         refunded = true;
       }
@@ -141,6 +166,35 @@ export const MyPassesPage = ({
         setCancellingId(null);
         return;
       }
+    }
+
+    if (isPartialCancel) {
+      const remainingGuests = totalGuests - seatsToCancel;
+      const remainingPaid = Math.max(0, Number((totalPaidNum - refundAmount).toFixed(2)));
+      setBackendPasses((prev) =>
+        prev.map((p) =>
+          p.bookingId === pass.bookingId || p.code === pass.code
+            ? {
+                ...p,
+                guests: remainingGuests,
+                guestCount: remainingGuests,
+                totalPaid: remainingPaid,
+                coGuests: Array.isArray(p.coGuests)
+                  ? p.coGuests.slice(0, Math.max(0, remainingGuests - 1))
+                  : p.coGuests
+              }
+            : p
+        )
+      );
+      onBookingCancelled?.({ ...pass, cancelledSeats: seatsToCancel });
+      setCancellingId(null);
+      setCancelTarget(null);
+      showToast?.(
+        isPending
+          ? `Released ${seatsToCancel} of ${totalGuests} held spots.`
+          : `Cancelled ${seatsToCancel} of ${totalGuests} passes — ₹${refundAmount} refunded & ${seatsToCancel} spot${seatsToCancel > 1 ? 's' : ''} released.`
+      );
+      return;
     }
 
     // Move backend pass cleanly to CANCELLED archive so refund status stays visible
@@ -523,7 +577,13 @@ export const MyPassesPage = ({
         {cancelTarget && (() => {
           const isPending = String(cancelTarget.bookingStatus || '').toUpperCase() === 'PENDING';
           const isBusy = cancellingId === (cancelTarget.bookingId || cancelTarget.code);
-          const paid = cancelTarget.totalPaid ?? 0;
+          const paid = Number(cancelTarget.totalPaid ?? 0);
+          const totalGuests = Math.max(1, Number(cancelTarget.guests || cancelTarget.guestCount || 1));
+          const seatsToCancel = Math.min(totalGuests, Math.max(1, Number(cancelCount) || totalGuests));
+          const isPartialCancel = seatsToCancel < totalGuests;
+          const refundPreview = isPartialCancel
+            ? Number(((paid / totalGuests) * seatsToCancel).toFixed(2))
+            : paid;
 
           return (
             <motion.div
@@ -571,10 +631,54 @@ export const MyPassesPage = ({
                   </p>
                 </div>
 
+                {totalGuests > 1 && (
+                  <div className="rounded-2xl bg-[#EFECE6]/70 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-[#1A1816]">How many passes to cancel?</p>
+                        <p className="text-[11px] text-[#5C564E]">
+                          {totalGuests} passes booked · {totalGuests - seatsToCancel} will remain active
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isBusy || seatsToCancel <= 1}
+                          onClick={() => setCancelCount((c) => Math.max(1, c - 1))}
+                          className="w-8 h-8 rounded-full bg-white text-[#1A1816] font-extrabold text-sm hover:bg-[#F7E7C8] disabled:opacity-40 cursor-pointer"
+                        >
+                          −
+                        </button>
+                        <span className="w-6 text-center text-sm font-extrabold text-[#1A1816]">
+                          {seatsToCancel}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isBusy || seatsToCancel >= totalGuests}
+                          onClick={() => setCancelCount((c) => Math.min(totalGuests, c + 1))}
+                          className="w-8 h-8 rounded-full bg-white text-[#1A1816] font-extrabold text-sm hover:bg-[#F7E7C8] disabled:opacity-40 cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-end">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => setCancelCount(totalGuests)}
+                        className="text-[11px] font-bold text-[#0891B2] hover:underline cursor-pointer"
+                      >
+                        Cancel all ({totalGuests})
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {!isPending && (
                   <div className="rounded-2xl bg-[#EFECE6]/60 p-4 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between text-[#5C564E]">
-                      <span>Amount paid</span>
+                      <span>{isPartialCancel ? `Cancelling ${seatsToCancel} of ${totalGuests} passes` : 'Amount paid'}</span>
                       <span className="font-bold text-[#1A1816]">₹{paid}</span>
                     </div>
                     <div className="flex items-center justify-between text-[#5C564E]">
@@ -583,7 +687,7 @@ export const MyPassesPage = ({
                     </div>
                     <div className="pt-2.5 border-t border-[#1A1816]/10 flex items-center justify-between text-sm font-extrabold text-[#1A1816]">
                       <span>Estimated refund</span>
-                      <span className="text-[#0891B2]">₹{paid}</span>
+                      <span className="text-[#0891B2]">₹{refundPreview}</span>
                     </div>
                     <div className="flex items-center gap-1.5 pt-1 text-[11px] font-medium text-[#5C564E]">
                       <ShieldCheck className="w-3.5 h-3.5 text-[#0891B2] shrink-0" />
@@ -593,7 +697,9 @@ export const MyPassesPage = ({
                 )}
 
                 <p className="text-xs text-[#5C564E] leading-relaxed">
-                  Your reserved seat will be released immediately so other guests can book it.
+                  {isPartialCancel
+                    ? `Your ${seatsToCancel} cancelled spot${seatsToCancel > 1 ? 's' : ''} will be released immediately and the first person on the waitlist will be notified by email.`
+                    : 'Your reserved seat will be released immediately and the first person on the waitlist will be notified by email.'}
                 </p>
 
                 <div className="flex items-center gap-3 pt-1">
@@ -617,7 +723,15 @@ export const MyPassesPage = ({
                         <span>Processing...</span>
                       </>
                     ) : (
-                      <span>{isPending ? 'Release Hold' : 'Confirm Refund'}</span>
+                      <span>
+                        {isPending
+                          ? isPartialCancel
+                            ? `Release ${seatsToCancel}`
+                            : 'Release Hold'
+                          : isPartialCancel
+                            ? `Refund ₹${refundPreview}`
+                            : 'Confirm Refund'}
+                      </span>
                     )}
                   </button>
                 </div>

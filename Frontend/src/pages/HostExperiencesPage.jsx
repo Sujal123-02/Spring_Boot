@@ -15,7 +15,6 @@ import {
   Clock
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { EXPERIENCES } from '../data/mockData';
 import { experienceApi, organizerApi } from '../server';
 import {
   isUuid,
@@ -78,7 +77,7 @@ export const HostExperiencesPage = ({
         (exp) => exp.organizerId === hostOrganizerId || exp.host?.id === hostOrganizerId
       );
     }
-    const source = experiences && experiences.length > 0 ? experiences : EXPERIENCES;
+    const source = experiences || [];
     if (!hostOrganizerId) return source;
     const owned = source.filter(
       (exp) => exp.organizerId === hostOrganizerId || exp.host?.id === hostOrganizerId

@@ -6,7 +6,6 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { communityApi } from '../server';
 import { isUuid, toBackendUuid, isNetworkOfflineError } from '../lib/backendSync';
-import { EXPERIENCES } from '../data/mockData';
 
 const mapClubFromBackend = (c) => ({
   id: c.clubId,
@@ -104,7 +103,7 @@ const AvatarStack = ({ initials = [], total = 0 }) => {
   );
 };
 
-export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAuth, showToast }) => {
+export const CommunityPage = ({ experiences = [], onOpenClub, onOpenAuth, showToast }) => {
   const { user } = useAuth();
   const activeUserUuid = user ? toBackendUuid(user?.id, user?.role || 'USER') : null;
 
@@ -116,6 +115,7 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
   const [fieldNotes, setFieldNotes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -143,7 +143,7 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
     return () => {
       active = false;
     };
-  }, [activeUserUuid]);
+  }, [activeUserUuid, retry]);
 
   const handleVote = async (pollId, optionId) => {
     if (!user || !activeUserUuid) {
@@ -258,50 +258,26 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
     [fieldNotes, cityFilter]
   );
 
-  const totalMembersCount = clubs.reduce((sum, c) => sum + (c.memberCount || 0), 0);
-  const totalRsvpsCount = clubs.reduce((sum, c) => sum + (c.rsvpCount || 0), 0);
+  const unavailable = loadError && !isLoading && !clubs.length;
 
   return (
-    <div className="w-full bg-[#FAF9F6]">
-      {/* 1. SEAMLESS FULL-BLEED WARM-SAND HERO */}
-      <section className="w-full bg-[#F7E7C8] relative overflow-hidden border-b border-[#1A1816]/10">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 560 280"
-          fill="none"
-          className="pointer-events-none select-none absolute -right-10 -bottom-10 w-[340px] sm:w-[480px] h-auto text-[#EED8B0]"
-        >
-          <path
-            d="M24 52C74 198 130 232 186 96C236 -20 294 220 350 108C402 10 464 204 532 68"
-            stroke="currentColor"
-            strokeWidth="56"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-
-        <div className="relative z-10 w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 pt-10 pb-10 space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-            <div className="lg:col-span-7 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[#5C564E]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#00A8C6] shrink-0" />
-                <span>COMMUNITY · PUNE &amp; MUMBAI</span>
-              </div>
-
-              <h1 className="font-hero-display text-5xl sm:text-6xl font-extrabold tracking-[-0.03em] leading-[1.02] text-[#1A1816]">
-                Find your weekend
-                <br />
-                regulars,{' '}
-                <span className="text-[#00A8C6]">every week.</span>
-              </h1>
+    <div className="wc-community">
+      <section className="wc-intro">
+        <div className="wc-wrap">
+          <div className="wc-heading">
+            <div>
+              <p className="wc-eyebrow">Weekend clubs · Pune &amp; Mumbai</p>
+              <h1>Find your <em>people.</em></h1>
+              <p className="wc-description">Join a local club, vote on the next outing and meet up again.</p>
             </div>
-
-            <div className="lg:col-span-5 flex flex-col lg:items-end justify-end space-y-4">
-              <p className="text-sm sm:text-base font-medium text-[#1A1816]/85 leading-relaxed max-w-md lg:text-right">
-                Explore host-led local clubs, unlock members-only drops, coordinate carpools, and vote on Thursday routes.
-              </p>
-
-              <div className="inline-flex items-center gap-1.5 bg-white rounded-full p-1.5 self-start lg:self-end shrink-0">
+            <div className="wc-prints" aria-hidden="true">
+              <img src="/media/exp-trek.jpg" alt="" />
+              <img src="/media/exp-coffee-walk.jpg" alt="" />
+            </div>
+          </div>
+          {!unavailable && (
+          <div className="wc-club-filters">
+            <div className="wc-city" role="group" aria-label="Choose city">
                 {['All', 'Pune', 'Mumbai'].map((city) => {
                   const isActive = cityFilter === city;
                   const count =
@@ -311,6 +287,7 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
                   return (
                     <button
                       key={city}
+                    aria-pressed={isActive}
                       type="button"
                       onClick={() => setCityFilter(city)}
                       className={`px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
@@ -324,72 +301,41 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
                   );
                 })}
               </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2">
             <div className="relative w-full md:max-w-md">
               <Search className="w-4 h-4 text-[#5C564E] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search clubs, neighborhoods, or hosts..."
+                aria-label="Search clubs"
+                placeholder="Search clubs, neighbourhoods or hosts"
                 className="w-full pl-11 pr-4 py-3 rounded-full bg-white text-xs sm:text-sm font-medium text-[#1A1816] placeholder:text-[#5C564E]/75 focus:outline-none focus:ring-2 focus:ring-[#1A1816]/20"
               />
             </div>
-
-            {isLoading ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {[1, 2, 3, 4].map((i) => (
-                  <span key={i} className="h-7 w-24 rounded-full bg-white/70 animate-pulse" />
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#1A1816]">
-                <span className="px-3.5 py-1.5 rounded-full bg-white/85">
-                  {clubs.length} Local Clubs
-                </span>
-                <span className="px-3.5 py-1.5 rounded-full bg-white/85">
-                  {totalMembersCount} Regulars
-                </span>
-                <span className="px-3.5 py-1.5 rounded-full bg-white/85">
-                  {totalRsvpsCount} Pulling Up This Weekend
-                </span>
-                {polls.length > 0 && (
-                  <span className="px-3.5 py-1.5 rounded-full bg-white/85">
-                    {polls.length} Live {polls.length === 1 ? 'Poll' : 'Polls'}
-                  </span>
-                )}
-              </div>
-            )}
           </div>
+          )}
         </div>
       </section>
 
       {/* MAIN CONTENT BODY */}
-      <div className="w-full max-w-[1800px] mx-auto px-5 sm:px-8 lg:px-10 pt-10 pb-14 space-y-14">
-        {loadError && !isLoading && clubs.length === 0 && (
-          <div className="bg-[#F7E7C8] rounded-[28px] p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="font-hero-display text-xl font-extrabold text-[#1A1816]">
-                Could not reach Community Service.
-              </h2>
-              <p className="text-sm text-[#5C564E]">
-                Make sure the community service is running on port 9010, then retry.
-              </p>
+      <div className="wc-wrap wc-club-list">
+        {unavailable ? (
+          <div className="wc-unavailable" role="status">
+            <div>
+              <h2>We couldn’t load the clubs.</h2>
+              <p>Check your connection and try again.</p>
             </div>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={() => setRetry(n => n + 1)}
               className="px-6 py-3 rounded-full bg-[#1A1816] text-white text-xs font-bold cursor-pointer shrink-0"
             >
-              Retry Load
+              Try again
             </button>
           </div>
-        )}
-
-        {/* 2. YOUR JOINED & PENDING CLUBS */}
+        ) : (
+          <>
+        {user && (isLoading || approvedClubs.length > 0) && (
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
             <div>
@@ -397,7 +343,7 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
                 Your Clubs ({isLoading ? '–' : approvedClubs.length})
               </h2>
               <p className="text-xs sm:text-sm text-[#5C564E]">
-                Jump straight into your dedicated club pages for drops, carpools &amp; check-ins
+                Catch up on plans and check in with your clubs.
               </p>
             </div>
           </div>
@@ -414,16 +360,7 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
                 </div>
               ))}
             </div>
-          ) : approvedClubs.length === 0 ? (
-            <div className="bg-[#F7E7C8] rounded-[24px] px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <p className="text-sm font-semibold text-[#1A1816]">
-                You haven&apos;t joined a local club yet — open any club below to join in one click.
-              </p>
-              <span className="px-3.5 py-1.5 rounded-full bg-white text-xs font-bold text-[#1A1816] shrink-0">
-                0 Joined
-              </span>
-            </div>
-          ) : (
+            ) : (
             <div className="bg-[#EFECE6]/70 rounded-[28px] p-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {approvedClubs.map((club) => (
@@ -474,6 +411,7 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
             </div>
           )}
         </section>
+        )}
 
         {/* 3. THIS WEEKEND'S PULSE (LIVE CARPOOLS, GEAR SHARES & SOLO CHECK-INS) */}
         {(isLoading || visiblePulse.length > 0) && (
@@ -552,16 +490,13 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
         <section className="space-y-5">
           <div className="flex items-end justify-between gap-3 px-1">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C564E] block">
-                Discover Clubs
-              </span>
               <h2 className="font-hero-display text-2xl sm:text-3xl font-extrabold text-[#1A1816]">
-                Explore Local Clubs<span className="text-[#00A8C6]">.</span>
+                Local clubs
               </h2>
             </div>
             {!isLoading && (
               <span className="text-xs font-semibold text-[#5C564E]">
-                {visibleClubs.length} {visibleClubs.length === 1 ? 'club' : 'clubs'} in {cityFilter}
+                {visibleClubs.length} {visibleClubs.length === 1 ? 'club' : 'clubs'}{cityFilter !== 'All' && ` in ${cityFilter}`}
               </span>
             )}
           </div>
@@ -579,14 +514,10 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
                 </div>
               ))}
             </div>
-          ) : loadError && clubs.length === 0 ? (
-            <div className="bg-white rounded-[28px] p-8 text-center text-sm text-[#5C564E]">
-              Waiting for Community Service on port 9010.
-            </div>
           ) : visibleClubs.length === 0 ? (
             <div className="bg-white rounded-[28px] p-10 text-center space-y-4">
               <p className="text-sm text-[#5C564E]">
-                No clubs match &ldquo;{searchQuery}&rdquo; in {cityFilter}.
+                {searchQuery ? 'No clubs match your search.' : 'No clubs to show here yet.'}
               </p>
               <button
                 type="button"
@@ -606,10 +537,10 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
                 const nextDrop = getNextDropForClub(club);
 
                 return (
-                  <div
+                  <button type="button"
                     key={club.id}
                     onClick={() => onOpenClub?.(club)}
-                    className="bg-white rounded-[28px] overflow-hidden flex flex-col justify-between cursor-pointer group hover:-translate-y-0.5 transition-transform duration-200"
+                    className="wc-club-card text-left bg-white rounded-[28px] overflow-hidden flex flex-col justify-between cursor-pointer group hover:-translate-y-0.5 transition-transform duration-200"
                   >
                     <div>
                       <div className="relative h-60 w-full overflow-hidden bg-[#EFECE6]">
@@ -619,11 +550,6 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent pointer-events-none" />
-                        <div className="absolute top-3.5 left-3.5 flex flex-wrap gap-2">
-                          <span className="px-3 py-1 rounded-full bg-white text-[#1A1816] text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1">
-                            <span>Open Join</span>
-                          </span>
-                        </div>
                         <div className="absolute bottom-3.5 left-4 right-4 flex flex-wrap items-center gap-2">
                           <span className="px-3 py-1 rounded-full bg-white text-[#1A1816] text-[11px] font-bold">
                             {club.city}
@@ -703,11 +629,11 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F7E7C8] text-[#1A1816] text-xs font-bold">
-                          <span>Join Club</span>
+                        <span>View club</span>
                         </span>
                       )}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -716,7 +642,7 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
 
         {/* 5. BOLD BRAND-AQUA "VOTE NEXT WEEKEND'S DROP." SECTION (Hidden if no polls loaded) */}
         {(isLoading || visiblePolls.length > 0) && (
-          <section className="bg-[#00A8C6] rounded-[32px] p-7 sm:p-10 relative overflow-hidden space-y-6">
+          <section className="bg-[#1A1816] rounded-[32px] p-7 sm:p-10 relative overflow-hidden space-y-6">
             <svg
               aria-hidden="true"
               viewBox="0 0 600 280"
@@ -736,13 +662,13 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F7E7C8]">
                   <Sparkles className="w-3.5 h-3.5" />
-                  Shape Next Weekend
+                  Club polls
                 </span>
                 <h2 className="font-hero-display text-2xl sm:text-4xl font-extrabold text-white">
-                  Vote Next Weekend&apos;s Drop.
+                  What’s next?
                 </h2>
                 <p className="text-xs sm:text-sm text-white/85">
-                  Host-curated routes — top-voted picks lock in every Thursday.
+                  Vote for the plan you’d like to join.
                 </p>
               </div>
 
@@ -930,6 +856,8 @@ export const CommunityPage = ({ experiences = EXPERIENCES, onOpenClub, onOpenAut
               </div>
             )}
           </section>
+        )}
+          </>
         )}
       </div>
     </div>

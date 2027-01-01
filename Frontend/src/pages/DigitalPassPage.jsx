@@ -215,11 +215,6 @@ export const DigitalPassPage = ({ pass, onBack, showToast }) => {
                       {copied ? <Check className="w-3.5 h-3.5 text-[#0891B2]" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
-                  {bookingId && (
-                    <p className="font-mono text-[10px] text-[#5C564E] break-all">
-                      ID: {bookingId}
-                    </p>
-                  )}
                 </div>
 
                 <div className="p-4 rounded-2xl bg-[#FAF9F6] border border-[#E5DDD0] space-y-1">

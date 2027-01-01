@@ -2,11 +2,42 @@ import {
   experienceApi,
   sessionApi,
   bookingApi,
+  venueApi,
+  organizerApi,
 } from '../server';
-import { EXPERIENCES, CATEGORIES } from '../data/mockData';
+import { CATEGORIES } from '../constants/categories';
 
 const EXP_META_STORAGE_KEY = 'weekend_experience_meta_v1';
 const USER_UUID_STORAGE_KEY = 'weekend_user_uuid_map_v1';
+const LIVE_EXP_CACHE_KEY = 'weekend_live_experiences_cache_v2';
+const LIVE_EXP_CACHE_TTL_MS = 5 * 60 * 1000;
+
+export function getCachedLiveExperiences() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(LIVE_EXP_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.data) || parsed.data.length === 0) return null;
+    if (Date.now() - (parsed.savedAt || 0) > LIVE_EXP_CACHE_TTL_MS) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedLiveExperiences(list) {
+  if (typeof window === 'undefined' || !Array.isArray(list)) return;
+  if (!list.some((item) => item?.isBackend && isUuid(item?.id))) return;
+  try {
+    window.sessionStorage.setItem(
+      LIVE_EXP_CACHE_KEY,
+      JSON.stringify({ savedAt: Date.now(), data: list })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 const DEFAULT_HOST_UUID = '11111111-1111-4111-8111-111111111111';
 const DEFAULT_GUEST_UUID = '22222222-2222-4222-8222-222222222222';
@@ -55,31 +86,12 @@ export function generateUuid() {
 }
 
 /**
- * Maps local string IDs (e.g. 'user-101', 'host-1') to stable valid UUIDs
- * so Spring Boot endpoints requiring UUIDs never reject them.
+ * Returns a valid trimmed backend UUID only.
+ * Never fabricates fake placeholder UUIDs (like 22222222-...) that cause 404 upstream errors.
  */
-export function toBackendUuid(rawId, role = 'USER') {
+export function toBackendUuid(rawId) {
   if (isUuid(rawId)) return rawId.trim();
-
-  const key = String(rawId || (role === 'HOST' ? 'host-1' : 'user-101'));
-  if (key === 'host-1') return DEFAULT_HOST_UUID;
-  if (key === 'user-101') return DEFAULT_GUEST_UUID;
-
-  if (typeof window !== 'undefined') {
-    try {
-      const rawMap = window.localStorage.getItem(USER_UUID_STORAGE_KEY);
-      const map = rawMap ? JSON.parse(rawMap) : {};
-      if (map[key] && isUuid(map[key])) return map[key];
-      const nextUuid = generateUuid();
-      map[key] = nextUuid;
-      window.localStorage.setItem(USER_UUID_STORAGE_KEY, JSON.stringify(map));
-      return nextUuid;
-    } catch {
-      // ignore storage errors
-    }
-  }
-
-  return role === 'HOST' ? DEFAULT_HOST_UUID : DEFAULT_GUEST_UUID;
+  return null;
 }
 
 export function isNetworkOfflineError(err) {
@@ -284,7 +296,7 @@ function guessCategorySlug(categoryName = '') {
   return matched ? matched.id : 'outdoors';
 }
 
-export function mapExperienceFromBackend(expResp, sessions = [], savedMeta = {}) {
+export function mapExperienceFromBackend(expResp, sessions = [], savedMeta = {}, venue = null, organizer = null) {
   const id = expResp.experienceId || expResp.id;
   const backendCategorySlug = toUiCategorySlug(expResp.category);
   const categorySlug = backendCategorySlug || savedMeta.category || guessCategorySlug(expResp.categoryLabel || expResp.categoryName || '');
@@ -328,6 +340,57 @@ export function mapExperienceFromBackend(expResp, sessions = [], savedMeta = {})
     mergedImages.push('/media/exp-trek.jpg');
   }
 
+  const venueLat = venue?.latitude != null ? Number(venue.latitude) : null;
+  const venueLng = venue?.longitude != null ? Number(venue.longitude) : null;
+  const realLocation = venue
+    ? {
+        venueId: venue.venueId,
+        venueName: venue.venueName || 'Partner Venue',
+        address: venue.address || venue.city || '',
+        city: venue.city || 'Pune',
+        venueType: venue.venueType || null,
+        totalCapacity: venue.totalCapacity || null,
+        coordinates:
+          Number.isFinite(venueLat) && Number.isFinite(venueLng)
+            ? { lat: venueLat, lng: venueLng }
+            : { lat: venue.city?.toLowerCase() === 'mumbai' ? 19.076 : 18.5204, lng: venue.city?.toLowerCase() === 'mumbai' ? 72.8777 : 73.8567 },
+        amenities: Array.isArray(venue.amenities) ? venue.amenities : [],
+      }
+    : savedMeta.location || {
+        venueName: 'Venue pending',
+        address: '',
+        city: 'Pune',
+        coordinates: { lat: 18.5204, lng: 73.8567 },
+        amenities: [],
+      };
+
+  const isOrgVerified = String(organizer?.verificationStatus || '').toUpperCase() === 'VERIFIED';
+  const realHost = organizer
+    ? {
+        id: organizer.organizerId || expResp.organizerId,
+        userId: organizer.userId || null,
+        name: organizer.organizerName || 'Weekend Host',
+        title: organizer.city ? `Host in ${organizer.city}` : 'Weekend Host',
+        avatar: organizer.logoUrl && /^\/media\//.test(organizer.logoUrl)
+          ? organizer.logoUrl
+          : '/media/host-community.jpg',
+        bio: organizer.description || '',
+        isVerified: isOrgVerified,
+        badge: isOrgVerified ? 'Verified Host' : 'Local Host',
+        city: organizer.city || realLocation.city,
+      }
+    : savedMeta.host || {
+        id: expResp.organizerId || DEFAULT_HOST_UUID,
+        name: 'Weekend Host',
+        title: 'Local Host',
+        avatar: '/media/host-community.jpg',
+        bio: '',
+        isVerified: false,
+        badge: 'Local Host',
+      };
+
+  const maxCap = venue?.totalCapacity || sessions[0]?.totalCapacity || 12;
+
   return {
     id,
     organizerId: expResp.organizerId,
@@ -337,44 +400,29 @@ export function mapExperienceFromBackend(expResp, sessions = [], savedMeta = {})
     category: categorySlug,
     customCategory,
     categoryLabel: categoryName,
-    rating: savedMeta.rating || 4.9,
-    reviewCount: savedMeta.reviewCount || 1,
-    price: savedMeta.price || firstSessionPrice || 799,
-    duration: savedMeta.duration || '3.0 Hours',
-    groupSize: savedMeta.groupSize || `Max ${sessions[0]?.totalCapacity || 12} people`,
+    rating: savedMeta.rating ?? null,
+    reviewCount: savedMeta.reviewCount ?? 0,
+    price: firstSessionPrice ?? savedMeta.price ?? 0,
+    duration: savedMeta.duration || (sessions[0]?.startDateTime && sessions[0]?.endDateTime
+      ? `${Math.max(1, Math.round(((parseLocalDateTime(sessions[0].endDateTime) - parseLocalDateTime(sessions[0].startDateTime)) / 3600000) * 10) / 10)} Hours`
+      : '3.0 Hours'),
+    groupSize: `Max ${maxCap} people`,
     difficulty: savedMeta.difficulty || 'All Levels',
     visibility: expResp.visibility || savedMeta.visibility || 'PUBLIC',
     approvalStatus: expResp.approvalStatus || 'APPROVED',
     status: expResp.status || 'PUBLISHED',
     urgencyBadge: (backendVibeTags && backendVibeTags[0]) || savedMeta.urgencyBadge || 'Pull up solo',
-    vibeTags: backendVibeTags || savedMeta.vibeTags || ['Pull up solo', 'Zero gatekeeping'],
-    included: backendIncluded || savedMeta.included || savedMeta.location?.amenities || [],
-    location: savedMeta.location || {
-      venueName: 'Weekend Partner Venue',
-      address: 'Pune',
-      city: 'Pune',
-      coordinates: { lat: 18.5284, lng: 73.8188 },
-      amenities: ['Verified Venue'],
-    },
-    host: savedMeta.host || {
-      id: expResp.organizerId || DEFAULT_HOST_UUID,
-      name: 'Verified Local Host',
-      title: 'Weekend Founding Host',
-      avatar: '/media/host-community.jpg',
-      bio: 'Local creator hosting curated small-group weekend experiences.',
-      isVerified: true,
-      badge: 'Verified Host',
-    },
+    vibeTags: backendVibeTags || [],
+    included: backendIncluded || [],
+    location: realLocation,
+    host: realHost,
     coverImage: expResp.coverImage || mergedImages[0],
     galleryImages: backendGallery.length > 0 ? backendGallery : mergedImages.slice(1),
     images: mergedImages,
-    sessions: sessions.length > 0 ? sessions : savedMeta.sessions || [],
-    description: expResp.description || savedMeta.description || '',
-    itinerary: backendItinerary || savedMeta.itinerary || [],
-    requirements: backendRequirements || savedMeta.requirements || [
-      'Comfortable attire',
-      'Arrive 10 minutes before session start',
-    ],
+    sessions,
+    description: expResp.description || '',
+    itinerary: backendItinerary || [],
+    requirements: backendRequirements || [],
     reviews: savedMeta.reviews || [],
     isBackend: true,
   };
@@ -385,55 +433,44 @@ export function getDefaultVenueUuid() {
 }
 
 export async function loadLiveExperiences() {
-  const [expListRaw, sessListRaw] = await Promise.all([
+  const [expListRaw, sessListRaw, venueListRaw, orgListRaw] = await Promise.all([
     experienceApi.getAll(),
     sessionApi.getAll().catch(() => []),
+    venueApi.getAll().catch(() => []),
+    organizerApi.getAll().catch(() => []),
   ]);
 
   const expList = Array.isArray(expListRaw) ? expListRaw : [];
   const sessList = Array.isArray(sessListRaw) ? sessListRaw : [];
+  const venueList = Array.isArray(venueListRaw) ? venueListRaw : [];
+  const orgList = Array.isArray(orgListRaw) ? orgListRaw : [];
   const metaMap = getExperienceMetaMap();
 
-  const mockByTitle = new Map(
-    EXPERIENCES.map((m) => [String(m.title || '').trim().toLowerCase(), m])
+  const venueById = new Map(
+    venueList.filter((v) => v?.venueId).map((v) => [String(v.venueId).toLowerCase(), v])
+  );
+  const orgById = new Map(
+    orgList.filter((o) => o?.organizerId).map((o) => [String(o.organizerId).toLowerCase(), o])
   );
 
   const sessionsByExpId = new Map();
   sessList.forEach((rawSess) => {
     const mapped = mapSessionFromBackend(rawSess);
     if (!mapped?.experienceId) return;
-    const prev = sessionsByExpId.get(mapped.experienceId) || [];
+    const key = String(mapped.experienceId).toLowerCase();
+    const prev = sessionsByExpId.get(key) || [];
     prev.push(mapped);
-    sessionsByExpId.set(mapped.experienceId, prev);
+    sessionsByExpId.set(key, prev);
   });
 
-  const backendExperiences = expList.map((rawExp) => {
+  return expList.map((rawExp) => {
     const id = rawExp.experienceId || rawExp.id;
-    const titleKey = String(rawExp.title || '').trim().toLowerCase();
-    const mockTemplate = mockByTitle.get(titleKey) || {};
-    const mergedMeta = {
-      ...mockTemplate,
-      ...(metaMap[id] || {}),
-    };
-    const sessions = sessionsByExpId.get(id) || [];
-    return mapExperienceFromBackend(rawExp, sessions, mergedMeta);
+    const idKey = String(id || '').toLowerCase();
+    const venue = rawExp.venueId ? venueById.get(String(rawExp.venueId).toLowerCase()) || null : null;
+    const organizer = rawExp.organizerId ? orgById.get(String(rawExp.organizerId).toLowerCase()) || null : null;
+    const sessions = sessionsByExpId.get(idKey) || [];
+    return mapExperienceFromBackend(rawExp, sessions, metaMap[id] || {}, venue, organizer);
   });
-
-  const seenIds = new Set(backendExperiences.map((e) => e.id));
-  const seenTitles = new Set(
-    backendExperiences.map((e) => String(e.title || '').trim().toLowerCase())
-  );
-
-  const merged = [
-    ...backendExperiences,
-    ...EXPERIENCES.filter(
-      (mockExp) =>
-        !seenIds.has(mockExp.id) &&
-        !seenTitles.has(String(mockExp.title || '').trim().toLowerCase())
-    ),
-  ];
-
-  return merged;
 }
 
 export function mapBookingToPass(

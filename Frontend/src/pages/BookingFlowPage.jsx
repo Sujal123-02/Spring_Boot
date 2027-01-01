@@ -302,32 +302,45 @@ export const BookingFlowPage = ({
         }
       }
 
-      if (session?.id && isUuid(session.id)) {
-        if (!resolvedUserId) {
-          setFormError(
-            'Your current account is a preview profile. Please sign in with a registered Weekend account (matching your email) to create a live booking.'
-          );
-          setIsSubmitting(false);
-          return;
-        }
-        try {
-          const created = await bookingApi.create({
-            sessionId: session.id,
-            userId: resolvedUserId,
-            seatNumber: `PASS-${guestCount}`,
-            guestCount,
-            coGuests: buildNormalizedCoGuests(),
-            amount: total
-          });
-          createdBookingId = created?.bookingId || null;
-          backendPaymentId = created?.paymentId || null;
-        } catch (err) {
-          if (!isNetworkOfflineError(err)) {
-            setFormError(err.message || 'Could not complete booking on backend.');
-            setIsSubmitting(false);
-            return;
-          }
-        }
+      if (!session?.id || !isUuid(session.id)) {
+        setFormError(
+          'This session is no longer available. Please refresh and choose another time.'
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (!resolvedUserId) {
+        setFormError(
+          'Your current account is a preview profile. Please sign in with a registered Weekend account (matching your email) to create a live booking.'
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      try {
+        const created = await bookingApi.create({
+          sessionId: session.id,
+          userId: resolvedUserId,
+          seatNumber: `PASS-${guestCount}`,
+          guestCount,
+          coGuests: buildNormalizedCoGuests(),
+          amount: total
+        });
+        createdBookingId = created?.bookingId || null;
+        backendPaymentId = created?.paymentId || null;
+      } catch (err) {
+        setFormError(
+          err.message || 'Could not save booking to the database. Please make sure Booking service (port 9004) is running.'
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (!createdBookingId) {
+        setFormError('Booking service did not return a booking ID. Please try again.');
+        setIsSubmitting(false);
+        return;
       }
 
       // Try creating a live Razorpay order on PaymentService (9006)
@@ -404,7 +417,7 @@ export const BookingFlowPage = ({
   const handlePay = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (isHoldExpired) {
-      setFormError('Your 5-minute seat hold expired. Please restart the hold to continue.');
+      setFormError('Your checkout window expired. Please try again to reserve your spot.');
       return;
     }
     if (!validateCheckoutForm()) return;
@@ -577,8 +590,8 @@ export const BookingFlowPage = ({
                     />
                     <span>
                       {isHoldExpired
-                        ? 'Seat hold expired'
-                        : `Seat held for ${formatTimer(secondsLeft)}`}
+                        ? 'Checkout expired'
+                        : `Complete checkout in ${formatTimer(secondsLeft)}`}
                     </span>
                   </div>
                   {!isHoldExpired && (
@@ -1082,7 +1095,7 @@ export const BookingFlowPage = ({
                     <div className="rounded-[24px] bg-[#F7E7C8] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="space-y-1">
                         <p className="text-sm font-extrabold text-[#1A1816]">
-                          Your 5-minute seat hold expired
+                          Your checkout window expired
                         </p>
                         <p className="text-xs text-[#5C564E] leading-relaxed">
                           Unpaid holds auto-release so other guests can book fairly. Re-check availability to lock a fresh 5-minute hold.
