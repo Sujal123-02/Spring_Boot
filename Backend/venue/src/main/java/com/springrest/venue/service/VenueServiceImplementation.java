@@ -17,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -39,17 +41,20 @@ public class VenueServiceImplementation implements VenueService {
         venueResponse.setDescription(venue.getDescription());
         venueResponse.setVenueType(venue.getVenueType());
         venueResponse.setContactNumber(venue.getContactNumber());
-        venueResponse.setEmail(venue.getEmail());
+        // venueResponse.setEmail(venue.getEmail());
         venueResponse.setAddress(venue.getAddress());
         venueResponse.setCity(venue.getCity());
-        venueResponse.setState(venue.getState());
-        venueResponse.setPincode(venue.getPincode());
+        // venueResponse.setState(venue.getState());
+        // venueResponse.setPincode(venue.getPincode());
         venueResponse.setLatitude(venue.getLatitude());
         venueResponse.setLongitude(venue.getLongitude());
         venueResponse.setTotalCapacity(venue.getTotalCapacity());
-        venueResponse.setVerificationStatus(venue.getVerificationStatus());
-        venueResponse.setRejectedReason(venue.getRejectedReason());
+        // venueResponse.setVerificationStatus(venue.getVerificationStatus());
+        // venueResponse.setRejectedReason(venue.getRejectedReason());
         venueResponse.setVenueStatus(venue.getVenueStatus());
+        venueResponse.setAmenities(
+                venue.getAmenities() != null ? new ArrayList<>(venue.getAmenities()) : new ArrayList<>()
+        );
         venueResponse.setCreatedAt(venue.getCreatedAt());
         venueResponse.setUpdatedAt(venue.getUpdatedAt());
         return venueResponse;
@@ -98,19 +103,19 @@ public class VenueServiceImplementation implements VenueService {
             throw new IllegalArgumentException("Venue Type cannot be null");
         }
 
-        String contactNumber =  createVenueRequest.getContactNumber();
+        String contactNumber = createVenueRequest.getContactNumber();
         if (contactNumber == null || contactNumber.isBlank()) {
-            throw new IllegalArgumentException("Contact Number cannot be blank");
+            venue.setContactNumber(null);
         } else {
             venue.setContactNumber(contactNumber.trim());
         }
 
-        String email =  createVenueRequest.getEmail();
-        if (email == null || email.isBlank()) {
-            venue.setEmail(null);
-        } else {
-            venue.setEmail(email.trim().toLowerCase());
-        }
+        // String email = createVenueRequest.getEmail();
+        // if (email == null || email.isBlank()) {
+        //     venue.setEmail(null);
+        // } else {
+        //     venue.setEmail(email.trim().toLowerCase());
+        // }
 
         String address =  createVenueRequest.getAddress();
         if  (address == null || address.isBlank()) {
@@ -126,20 +131,20 @@ public class VenueServiceImplementation implements VenueService {
             venue.setCity(city.trim());
         }
 
-        String state =  createVenueRequest.getState();
-        if (state == null || state.isBlank()) {
-            throw new IllegalArgumentException("State cannot be blank");
-        }  else {
-            venue.setState(state.trim());
-        }
+        // String state = createVenueRequest.getState();
+        // if (state == null || state.isBlank()) {
+        //     throw new IllegalArgumentException("State cannot be blank");
+        // } else {
+        //     venue.setState(state.trim());
+        // }
 
-        String pincode =  createVenueRequest.getPincode();
-        if (pincode == null || pincode.isBlank()) {
-            throw new IllegalArgumentException("Pincode cannot be blank");
-        } else {
-            venue.setPincode(pincode.trim());
-        }
-        if (venueRepository.existsByOrganizerIdAndVenueNameIgnoreCaseAndPincode(organizerId, venueName.trim(), pincode.trim())) {
+        // String pincode = createVenueRequest.getPincode();
+        // if (pincode == null || pincode.isBlank()) {
+        //     throw new IllegalArgumentException("Pincode cannot be blank");
+        // } else {
+        //     venue.setPincode(pincode.trim());
+        // }
+        if (venueRepository.existsByOrganizerIdAndVenueNameIgnoreCaseAndCityIgnoreCase(organizerId, venueName.trim(), city.trim())) {
             throw new DuplicateVenueException("Venue already exists");
         }
 
@@ -167,6 +172,15 @@ public class VenueServiceImplementation implements VenueService {
             throw new IllegalArgumentException("Incorrect totalCapacity");
         }  else {
             venue.setTotalCapacity(totalCapacity);
+        }
+        if (createVenueRequest.getAmenities() != null) {
+            Set<String> cleanAmenities = new LinkedHashSet<>();
+            for (String item : createVenueRequest.getAmenities()) {
+                if (item != null && !item.isBlank()) {
+                    cleanAmenities.add(item.trim());
+                }
+            }
+            venue.setAmenities(cleanAmenities);
         }
         return venueToVenueResponse(venueRepository.saveAndFlush(venue));
     }
@@ -206,7 +220,7 @@ public class VenueServiceImplementation implements VenueService {
         List<Venue> Venues = venueRepository.findAllByOrganizerId(organizerId);
         List<VenueResponse> venueResponses = new ArrayList<>();
         for (Venue venue : Venues) {
-            if (venue.getVenueStatus()== VenueStatus.ACTIVE) {
+            if (venue.getVenueStatus() != VenueStatus.INACTIVE) {
                 venueResponses.add(venueToVenueResponse(venue));
             }
         }
@@ -222,11 +236,11 @@ public class VenueServiceImplementation implements VenueService {
         String description = updateVenueRequest.getDescription();
         VenueType venueType = updateVenueRequest.getVenueType();
         String contactNumber = updateVenueRequest.getContactNumber();
-        String email = updateVenueRequest.getEmail();
+        // String email = updateVenueRequest.getEmail();
         String address = updateVenueRequest.getAddress();
         String city = updateVenueRequest.getCity();
-        String state = updateVenueRequest.getState();
-        String pincode = updateVenueRequest.getPincode();
+        // String state = updateVenueRequest.getState();
+        // String pincode = updateVenueRequest.getPincode();
         BigDecimal latitude = updateVenueRequest.getLatitude();
         BigDecimal longitude = updateVenueRequest.getLongitude();
         Integer totalCapacity = updateVenueRequest.getTotalCapacity();
@@ -242,13 +256,13 @@ public class VenueServiceImplementation implements VenueService {
                 ? venueName.trim()
                 : venue.getVenueName();
 
-        String targetPincode = (pincode != null && !pincode.isBlank())
-                ? pincode.trim()
-                : venue.getPincode();
+        String targetCity = (city != null && !city.isBlank())
+                ? city.trim()
+                : venue.getCity();
 
-        if (!targetVenueName.equalsIgnoreCase(venue.getVenueName()) || !targetPincode.equals(venue.getPincode())) {
-            if (venueRepository.existsByOrganizerIdAndVenueNameIgnoreCaseAndPincode(
-                    venue.getOrganizerId(), targetVenueName, targetPincode)) {
+        if (!targetVenueName.equalsIgnoreCase(venue.getVenueName()) || !targetCity.equalsIgnoreCase(venue.getCity())) {
+            if (venueRepository.existsByOrganizerIdAndVenueNameIgnoreCaseAndCityIgnoreCase(
+                    venue.getOrganizerId(), targetVenueName, targetCity)) {
                 throw new DuplicateVenueException("Venue already exists");
             }
         }
@@ -257,21 +271,21 @@ public class VenueServiceImplementation implements VenueService {
             venue.setVenueName(venueName.trim());
         }
 
-        if (description != null && !description.isBlank() && !description.equals(venue.getDescription())) {
-            venue.setDescription(description.trim());
+        if (description != null) {
+            venue.setDescription(description.isBlank() ? null : description.trim());
         }
 
         if (venueType != null && !venueType.equals(venue.getVenueType())) {
             venue.setVenueType(venueType);
         }
 
-        if (contactNumber != null && !contactNumber.isBlank() && !contactNumber.equals(venue.getContactNumber())) {
-            venue.setContactNumber(contactNumber.trim());
+        if (contactNumber != null) {
+            venue.setContactNumber(contactNumber.isBlank() ? null : contactNumber.trim());
         }
 
-        if (email != null && !email.isBlank() && !email.equals(venue.getEmail())) {
-            venue.setEmail(email.trim().toLowerCase());
-        }
+        // if (email != null && !email.isBlank() && !email.equals(venue.getEmail())) {
+        //     venue.setEmail(email.trim().toLowerCase());
+        // }
 
         if (address != null && !address.isBlank() && !address.equals(venue.getAddress())) {
             venue.setAddress(address.trim());
@@ -281,13 +295,13 @@ public class VenueServiceImplementation implements VenueService {
             venue.setCity(city.trim());
         }
 
-        if (state != null && !state.isBlank() && !state.equals(venue.getState())) {
-            venue.setState(state.trim());
-        }
+        // if (state != null && !state.isBlank() && !state.equals(venue.getState())) {
+        //     venue.setState(state.trim());
+        // }
 
-        if (pincode != null && !pincode.isBlank() && !pincode.equals(venue.getPincode())) {
-            venue.setPincode(pincode.trim());
-        }
+        // if (pincode != null && !pincode.isBlank() && !pincode.equals(venue.getPincode())) {
+        //     venue.setPincode(pincode.trim());
+        // }
 
 
         BigDecimal MIN_LAT = BigDecimal.valueOf(-90);
@@ -319,9 +333,20 @@ public class VenueServiceImplementation implements VenueService {
             }
         }
 
+        if (updateVenueRequest.getAmenities() != null) {
+            Set<String> cleanAmenities = new LinkedHashSet<>();
+            for (String item : updateVenueRequest.getAmenities()) {
+                if (item != null && !item.isBlank()) {
+                    cleanAmenities.add(item.trim());
+                }
+            }
+            venue.setAmenities(cleanAmenities);
+        }
+
         return venueToVenueResponse(venueRepository.saveAndFlush(venue));
     }
 
+    /*
     @Transactional
     @Override
     public VenueResponse reviewVenue(UUID venueId, ReviewVenueRequest reviewVenueRequest) {
@@ -349,6 +374,7 @@ public class VenueServiceImplementation implements VenueService {
         venue.setVerificationStatus(verificationStatus);
         return venueToVenueResponse(venueRepository.saveAndFlush(venue));
     }
+    */
 
     @Transactional
     @Override

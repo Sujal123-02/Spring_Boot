@@ -17,12 +17,14 @@ export const CustomSelect = ({
   shape = 'field', // 'field' (rounded-2xl) | 'pill' (rounded-full)
   size = 'md', // 'sm' | 'md' | 'lg'
   align = 'left', // 'left' | 'right'
+  direction = 'auto', // 'auto' | 'up' | 'down'
   className = '',
   triggerClassName = '',
   menuClassName = '',
   ariaLabel
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [resolvedDirection, setResolvedDirection] = useState(direction === 'up' ? 'up' : 'down');
   const containerRef = useRef(null);
 
   const selectedOption = options.find((opt) => opt.value === value);
@@ -72,6 +74,25 @@ export const CustomSelect = ({
 
   const alignClass = align === 'right' ? 'right-0' : 'left-0';
 
+  const handleToggle = () => {
+    if (!isOpen) {
+      if (direction === 'up' || direction === 'down') {
+        setResolvedDirection(direction);
+      } else if (containerRef.current && typeof window !== 'undefined') {
+        const rect = containerRef.current.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        setResolvedDirection(spaceBelow < 290 && spaceAbove > spaceBelow ? 'up' : 'down');
+      } else {
+        setResolvedDirection('down');
+      }
+    }
+    setIsOpen((prev) => !prev);
+  };
+
+  const isUpward = resolvedDirection === 'up';
+  const positionClass = isUpward ? 'bottom-full mb-2' : 'top-full mt-2';
+
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <button
@@ -79,7 +100,7 @@ export const CustomSelect = ({
         aria-label={ariaLabel || placeholder}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={handleToggle}
         className={`w-full flex items-center justify-between gap-2.5 text-left text-[#1A1816] focus:outline-none transition-colors cursor-pointer ${shapeClass} ${variantClass} ${sizeClass} ${triggerClassName}`}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -107,11 +128,11 @@ export const CustomSelect = ({
         {isOpen && (
           <motion.div
             role="listbox"
-            initial={{ opacity: 0, y: -4 }}
+            initial={{ opacity: 0, y: isUpward ? 4 : -4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
+            exit={{ opacity: 0, y: isUpward ? 4 : -4 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className={`absolute ${alignClass} top-full w-full min-w-[210px] bg-white rounded-[22px] p-2 mt-2 border border-[#1A1816]/10 shadow-[0_12px_32px_-8px_rgba(26,24,22,0.12)] max-h-72 overflow-y-auto z-50 ${menuClassName}`}
+            className={`absolute ${alignClass} ${positionClass} w-full min-w-[210px] bg-white rounded-[22px] p-2 border border-[#1A1816]/10 shadow-[0_12px_32px_-8px_rgba(26,24,22,0.12)] max-h-72 overflow-y-auto z-50 ${menuClassName}`}
           >
             <div className="space-y-0.5">
               {options.map((opt) => {

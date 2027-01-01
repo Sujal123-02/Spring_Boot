@@ -59,6 +59,9 @@ public class User {
     @Column(length = 40)
     private String homeHub;
 
+    @Column(name = "age")
+    private Integer age;
+
     @Column(length = 500)
     private String avatarUrl;
 

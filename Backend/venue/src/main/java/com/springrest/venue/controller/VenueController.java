@@ -40,10 +40,10 @@ public class VenueController {
         return venueService.update(venueId, updateVenueRequest);
     }
 
-    @PatchMapping("/{venueId}/review")
-    public VenueResponse reviewVenue(@PathVariable UUID venueId, @RequestBody ReviewVenueRequest reviewVenueRequest) {
-        return venueService.reviewVenue(venueId, reviewVenueRequest);
-    }
+    // @PatchMapping("/{venueId}/review")
+    // public VenueResponse reviewVenue(@PathVariable UUID venueId, @RequestBody ReviewVenueRequest reviewVenueRequest) {
+    //     return venueService.reviewVenue(venueId, reviewVenueRequest);
+    // }
 
     @PatchMapping("/{venueId}/status")
     public  VenueResponse changeVenueStatus(@PathVariable UUID venueId, @RequestBody RequestChangeVenueStatus requestChangeVenueStatus) {

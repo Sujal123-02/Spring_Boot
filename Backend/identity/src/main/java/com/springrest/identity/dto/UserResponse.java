@@ -24,6 +24,7 @@ public class UserResponse {
     private boolean mobileVerified;
     private String bio;
     private String homeHub;
+    private Integer age;
     private String avatarUrl;
     private Role role;
     private UserStatus status;

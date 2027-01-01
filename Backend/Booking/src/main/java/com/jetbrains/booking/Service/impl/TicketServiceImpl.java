@@ -2,6 +2,7 @@ package com.jetbrains.booking.Service.impl;
 
 import com.jetbrains.booking.DTO.external.ExperienceDto;
 import com.jetbrains.booking.DTO.external.SessionDto;
+import com.jetbrains.booking.DTO.external.UserDto;
 import com.jetbrains.booking.DTO.request.CheckInRequest;
 import com.jetbrains.booking.DTO.request.TicketVerifyRequest;
 import com.jetbrains.booking.DTO.response.TicketResponse;
@@ -15,6 +16,7 @@ import com.jetbrains.booking.Service.CheckInService;
 import com.jetbrains.booking.Service.QRCodeService;
 import com.jetbrains.booking.Service.TicketService;
 import com.jetbrains.booking.client.ExperienceSessionClient;
+import com.jetbrains.booking.client.IdentityUserClient;
 import com.jetbrains.booking.entity.Booking;
 import com.jetbrains.booking.entity.Ticket;
 import com.jetbrains.booking.enums.AttendanceStatus;
@@ -43,6 +45,7 @@ public class TicketServiceImpl implements TicketService {
     private final TicketRepository ticketRepository;
     private final BookingRepository bookingRepository;
     private final ExperienceSessionClient experienceSessionClient;
+    private final IdentityUserClient identityUserClient;
     private final QRCodeService qrCodeService;
     private final CheckInService checkInService;
 
@@ -170,7 +173,177 @@ public class TicketServiceImpl implements TicketService {
                 .build());
 
         log.info("Ticket {} checked in for booking {}", ticket.getTicketId(), booking.getBookingId());
-        return buildVerifyResponse(true, "Check-in successful", ticket, booking);
+        return buildVerifyResponse(true, "VALID_MATCH", "Check-in successful", ticket, booking, null, null, null);
+    }
+
+    @Override
+    public TicketVerifyResponse scanAndCheckIn(TicketVerifyRequest request) {
+        String code;
+        try {
+            code = resolveVerificationCode(request);
+        } catch (IllegalArgumentException ex) {
+            return TicketVerifyResponse.builder()
+                    .valid(false)
+                    .outcome("INVALID")
+                    .message("Scan a QR code or enter a pass code")
+                    .build();
+        }
+
+        Optional<Ticket> ticketOpt = ticketRepository.findByQrTokenOrPassCodeIgnoreCase(code, code);
+        if (ticketOpt.isEmpty()) {
+            return TicketVerifyResponse.builder()
+                    .valid(false)
+                    .outcome("INVALID")
+                    .message("Invalid or cancelled pass")
+                    .build();
+        }
+
+        Ticket ticket = ticketOpt.get();
+        Optional<Booking> bookingOpt = bookingRepository.findById(ticket.getBookingId());
+        if (bookingOpt.isEmpty()) {
+            return TicketVerifyResponse.builder()
+                    .valid(false)
+                    .outcome("INVALID")
+                    .message("Invalid or cancelled pass")
+                    .build();
+        }
+        Booking booking = bookingOpt.get();
+
+        if (ticket.getOrganizerId() != null
+                && request.getOrganizerId() != null
+                && !ticket.getOrganizerId().equals(request.getOrganizerId())) {
+            return TicketVerifyResponse.builder()
+                    .valid(false)
+                    .outcome("INVALID")
+                    .message("Pass belongs to a different host")
+                    .build();
+        }
+
+        String guestName = resolveGuestName(ticket.getUserId());
+        SessionContext ctx = resolveSessionContext(booking.getSessionId(), ticket.getActivityId());
+
+        if (booking.getBookingStatus() != BookingStatus.CONFIRMED
+                || ticket.getTicketStatus() == TicketStatus.CANCELLED
+                || ticket.getTicketStatus() == TicketStatus.EXPIRED) {
+            return buildVerifyResponse(
+                    false,
+                    "INVALID",
+                    "Invalid or cancelled pass",
+                    ticket,
+                    booking,
+                    guestName,
+                    ctx.experienceTitle,
+                    ctx.sessionStartTime
+            );
+        }
+
+        if (ticket.getTicketStatus() == TicketStatus.USED) {
+            return buildVerifyResponse(
+                    false,
+                    "DUPLICATE",
+                    "Already checked in",
+                    ticket,
+                    booking,
+                    guestName,
+                    ctx.experienceTitle,
+                    ctx.sessionStartTime
+            );
+        }
+
+        if (request.getActiveSessionId() != null
+                && booking.getSessionId() != null
+                && !request.getActiveSessionId().equals(booking.getSessionId())) {
+            return buildVerifyResponse(
+                    false,
+                    "WRONG_SESSION",
+                    "Pass is for another session",
+                    ticket,
+                    booking,
+                    guestName,
+                    ctx.experienceTitle,
+                    ctx.sessionStartTime
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        int updatedRows = ticketRepository.markTicketUsedIfValid(code, now);
+        if (updatedRows == 0) {
+            return buildVerifyResponse(
+                    false,
+                    "DUPLICATE",
+                    "Already checked in",
+                    ticket,
+                    booking,
+                    guestName,
+                    ctx.experienceTitle,
+                    ctx.sessionStartTime
+            );
+        }
+
+        ticket.setTicketStatus(TicketStatus.USED);
+        ticket.setCheckedInAt(now);
+
+        checkInService.markCheckIn(CheckInRequest.builder()
+                .bookingId(booking.getBookingId())
+                .attendanceStatus(AttendanceStatus.CHECKED_IN)
+                .build());
+
+        log.info("QR scan checked in ticket {} for session {}", ticket.getTicketId(), booking.getSessionId());
+        return buildVerifyResponse(
+                true,
+                "VALID_MATCH",
+                "Checked in — " + (guestName != null ? guestName : "Guest"),
+                ticket,
+                booking,
+                guestName,
+                ctx.experienceTitle,
+                ctx.sessionStartTime
+        );
+    }
+
+    private String resolveGuestName(UUID userId) {
+        if (userId == null) return null;
+        try {
+            UserDto u = identityUserClient.getUserById(userId);
+            if (u != null) {
+                String full = ((u.getFirstName() != null ? u.getFirstName() : "") + " "
+                        + (u.getLastName() != null ? u.getLastName() : "")).trim();
+                return full.isEmpty() ? u.getEmail() : full;
+            }
+        } catch (Exception ex) {
+            log.debug("Could not resolve guest name for user {}: {}", userId, ex.getMessage());
+        }
+        return null;
+    }
+
+    private static class SessionContext {
+        String experienceTitle;
+        LocalDateTime sessionStartTime;
+    }
+
+    private SessionContext resolveSessionContext(UUID sessionId, UUID fallbackActivityId) {
+        SessionContext ctx = new SessionContext();
+        UUID expId = fallbackActivityId;
+        try {
+            if (sessionId != null) {
+                SessionDto sess = experienceSessionClient.getSessionById(sessionId);
+                if (sess != null) {
+                    ctx.sessionStartTime = sess.getStartDateTime();
+                    if (sess.getExperienceId() != null) {
+                        expId = sess.getExperienceId();
+                    }
+                }
+            }
+            if (expId != null) {
+                ExperienceDto exp = experienceSessionClient.getExperienceById(expId);
+                if (exp != null) {
+                    ctx.experienceTitle = exp.getTitle();
+                }
+            }
+        } catch (Exception ex) {
+            log.debug("Could not resolve session context {}: {}", sessionId, ex.getMessage());
+        }
+        return ctx;
     }
 
     @Override
@@ -234,13 +407,31 @@ public class TicketServiceImpl implements TicketService {
     }
 
     private TicketVerifyResponse buildVerifyResponse(boolean valid, String message, Ticket ticket, Booking booking) {
+        return buildVerifyResponse(valid, valid ? "VALID_MATCH" : "INVALID", message, ticket, booking, null, null, null);
+    }
+
+    private TicketVerifyResponse buildVerifyResponse(
+            boolean valid,
+            String outcome,
+            String message,
+            Ticket ticket,
+            Booking booking,
+            String guestName,
+            String experienceTitle,
+            LocalDateTime sessionStartTime
+    ) {
         return TicketVerifyResponse.builder()
                 .valid(valid)
+                .outcome(outcome)
                 .message(message)
                 .ticketId(ticket.getTicketId())
                 .bookingId(ticket.getBookingId())
+                .sessionId(booking.getSessionId())
                 .activityId(ticket.getActivityId())
                 .userId(ticket.getUserId())
+                .guestName(guestName)
+                .experienceTitle(experienceTitle)
+                .sessionStartTime(sessionStartTime)
                 .passCode(ticket.getPassCode())
                 .bookingStatus(booking.getBookingStatus())
                 .ticketStatus(ticket.getTicketStatus())

@@ -33,8 +33,9 @@ export const Navbar = ({
     : isHost
       ? [
           { id: 'dashboard', label: 'Host Studio' },
-          { id: 'create-experience', label: 'Create Experience' },
-          { id: 'manage-sessions', label: 'Manage Sessions' }
+          { id: 'host-experiences', label: 'Experiences' },
+          { id: 'manage-sessions', label: 'Sessions' },
+          { id: 'host-polls', label: 'Polls' }
         ]
       : [
           { id: 'landing', label: 'Home' },
@@ -76,7 +77,14 @@ export const Navbar = ({
   };
 
   const isLanding = currentView === 'landing';
-  const hasSandHeader = isLanding || (currentView === 'dashboard' && isHost) || currentView === 'community';
+  const hasSandHeader =
+    isLanding ||
+    ((currentView === 'dashboard' ||
+      currentView === 'host-experiences' ||
+      currentView === 'manage-sessions' ||
+      currentView === 'host-polls') &&
+      isHost) ||
+    currentView === 'community';
   const hasSolidSandHeader = currentView === 'booking' || currentView === 'detail';
 
   const headerSurface = hasSandHeader
@@ -137,6 +145,15 @@ export const Navbar = ({
 
         {/* Right: Role-Aware Account Controls */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {isHost && (
+            <button
+              type="button"
+              onClick={() => navigate('create-experience')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1816] hover:bg-[#2C2825] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>+ New Experience</span>
+            </button>
+          )}
           {!currentUser ? (
             <>
               <button
@@ -238,6 +255,38 @@ export const Navbar = ({
                         >
                           <LayoutDashboard className="w-3.5 h-3.5 text-[#00A8C6]" />
                           Host Studio
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate('host-experiences')}
+                          className="lg:hidden w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#1A1816] hover:bg-[#F7E7C8]/60 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[#00A8C6]" />
+                          Experiences
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate('manage-sessions')}
+                          className="lg:hidden w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#1A1816] hover:bg-[#F7E7C8]/60 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        >
+                          <Ticket className="w-3.5 h-3.5 text-[#00A8C6]" />
+                          Sessions
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate('host-polls')}
+                          className="lg:hidden w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#1A1816] hover:bg-[#F7E7C8]/60 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        >
+                          <Users className="w-3.5 h-3.5 text-[#00A8C6]" />
+                          Polls
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate('create-experience')}
+                          className="sm:hidden w-full px-3 py-2 rounded-[14px] text-left text-xs font-semibold text-[#007B91] bg-[#00A8C6]/10 hover:bg-[#00A8C6]/15 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[#00A8C6]" />
+                          + New Experience
                         </button>
                         <button
                           type="button"

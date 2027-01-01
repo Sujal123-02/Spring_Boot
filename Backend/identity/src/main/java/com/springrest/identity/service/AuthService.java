@@ -8,5 +8,6 @@ public interface AuthService {
     SendOtpResponse sendOtp(SendOtpRequest request);
     AuthResponse registerWithOtp(RegisterOtpRequest request);
     AuthResponse loginWithOtp(LoginOtpRequest request);
+    AuthResponse authenticateWithGoogle(GoogleOAuthRequest request);
     UserResponse verifyContact(UUID userId, VerifyContactRequest request);
 }

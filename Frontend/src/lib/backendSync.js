@@ -1,6 +1,5 @@
 import {
   experienceApi,
-  categoryApi,
   sessionApi,
   bookingApi,
 } from '../server';
@@ -187,6 +186,94 @@ export function mapSessionFromBackend(sess) {
   };
 }
 
+export const VIBE_TAG_OPTIONS = [
+  { enumValue: 'PULL_UP_SOLO', label: 'Pull up solo' },
+  { enumValue: 'ZERO_GATEKEEPING', label: 'Zero gatekeeping' },
+  { enumValue: 'BEGINNER_SAFE', label: 'Beginner safe' },
+  { enumValue: 'SMALL_CIRCLE', label: 'Small intimate circle' },
+  { enumValue: 'CHAI_AND_YAP', label: 'Chai & yap' },
+  { enumValue: 'PHONE_DOWN_VIBE', label: 'Phone-down vibe' },
+  { enumValue: 'GOLDEN_HOUR', label: 'Golden hour' },
+  { enumValue: 'LOW_KEY_CHILL', label: 'Low-key & chill' },
+  { enumValue: 'HIGH_ENERGY_SOCIAL', label: 'High-energy social' },
+  { enumValue: 'HANDS_ON_MAKING', label: 'Hands-on making' },
+  { enumValue: 'SLOW_MORNING', label: 'Slow morning' },
+  { enumValue: 'NIGHT_OWL', label: 'Evening / Night owl' },
+  { enumValue: 'SWEAT_AND_RESET', label: 'Sweat & reset' },
+  { enumValue: 'DEEP_FOCUS', label: 'Deep focus & flow' },
+  { enumValue: 'PET_FRIENDLY', label: 'Pet friendly' }
+];
+
+export function toBackendVibeTagEnum(tag) {
+  const clean = String(tag || '').trim();
+  return clean || null;
+}
+
+export function toUiVibeTagLabel(tag) {
+  const clean = String(tag || '').trim();
+  const byEnum = VIBE_TAG_OPTIONS.find((o) => o.enumValue === clean.toUpperCase());
+  if (byEnum) return byEnum.label;
+  return clean;
+}
+
+export function mapItineraryFromBackend(items) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  return [...items]
+    .sort((a, b) => (a?.sortOrder ?? 0) - (b?.sortOrder ?? 0))
+    .map((item, idx) => ({
+      time: item.timeLabel || item.time || `Step ${idx + 1}`,
+      timeLabel: item.timeLabel || item.time || `Step ${idx + 1}`,
+      title: item.title || '',
+      desc: item.description || item.desc || '',
+      description: item.description || item.desc || '',
+      sortOrder: item.sortOrder ?? idx + 1,
+    }));
+}
+
+export function mapItineraryToBackend(items) {
+  if (!Array.isArray(items)) return [];
+  return items
+    .filter((item) => String(item?.timeLabel || item?.time || '').trim() && String(item?.title || '').trim())
+    .map((item, idx) => ({
+      timeLabel: String(item.timeLabel || item.time || '').trim(),
+      title: String(item.title || '').trim(),
+      description: String(item.description || item.desc || '').trim(),
+      sortOrder: idx + 1,
+    }));
+}
+
+const EXPERIENCE_CATEGORY_MAP = {
+  boardgames: 'BOARD_GAMES',
+  sports: 'SPORTS',
+  fitness: 'FITNESS',
+  wellness: 'WELLNESS',
+  crafts: 'CRAFTS',
+  food: 'FOOD',
+  coffee: 'COFFEE',
+  music: 'MUSIC_STAGE',
+  books: 'BOOKS_FILM',
+  photography: 'PHOTOGRAPHY',
+  nature: 'NATURE_ASTRO',
+  tech: 'TECH_BUILD',
+  community: 'VOLUNTEER',
+  outdoors: 'OUTDOORS',
+  other: 'OTHER',
+};
+
+const BACKEND_TO_UI_CATEGORY = Object.fromEntries(
+  Object.entries(EXPERIENCE_CATEGORY_MAP).map(([slug, enumVal]) => [enumVal, slug])
+);
+
+export function toBackendCategoryEnum(categorySlug) {
+  const key = String(categorySlug || '').trim().toLowerCase();
+  return EXPERIENCE_CATEGORY_MAP[key] || 'OTHER';
+}
+
+export function toUiCategorySlug(categoryEnum) {
+  const key = String(categoryEnum || '').trim().toUpperCase();
+  return BACKEND_TO_UI_CATEGORY[key] || null;
+}
+
 function guessCategorySlug(categoryName = '') {
   const lower = String(categoryName).toLowerCase();
   const matched = CATEGORIES.find(
@@ -199,18 +286,56 @@ function guessCategorySlug(categoryName = '') {
 
 export function mapExperienceFromBackend(expResp, sessions = [], savedMeta = {}) {
   const id = expResp.experienceId || expResp.id;
-  const categoryName = expResp.categoryName || savedMeta.categoryLabel || 'Weekend Experience';
-  const categorySlug = savedMeta.category || guessCategorySlug(categoryName);
+  const backendCategorySlug = toUiCategorySlug(expResp.category);
+  const categorySlug = backendCategorySlug || savedMeta.category || guessCategorySlug(expResp.categoryLabel || expResp.categoryName || '');
+  const customCategory = expResp.customCategory || savedMeta.customCategory || '';
+  const categoryName =
+    (categorySlug === 'other' && customCategory.trim()) ||
+    expResp.categoryLabel ||
+    expResp.categoryName ||
+    savedMeta.categoryLabel ||
+    CATEGORIES.find((c) => c.id === categorySlug)?.name ||
+    'Weekend Experience';
   const firstSessionPrice = sessions.find((s) => typeof s.price === 'number')?.price;
+
+  const backendVibeTags = Array.isArray(expResp.vibeTags) && expResp.vibeTags.length > 0
+    ? expResp.vibeTags.map(toUiVibeTagLabel)
+    : null;
+  const backendIncluded = Array.isArray(expResp.included) && expResp.included.length > 0
+    ? expResp.included
+    : null;
+  const backendRequirements = Array.isArray(expResp.requirements) && expResp.requirements.length > 0
+    ? expResp.requirements
+    : null;
+  const backendGallery = Array.isArray(expResp.galleryImages)
+    ? expResp.galleryImages.filter(Boolean)
+    : [];
+  const backendItinerary = Array.isArray(expResp.itinerary) && expResp.itinerary.length > 0
+    ? mapItineraryFromBackend(expResp.itinerary)
+    : null;
+
+  const mergedImages = [];
+  if (expResp.coverImage) mergedImages.push(expResp.coverImage);
+  backendGallery.forEach((url) => {
+    if (url && !mergedImages.includes(url)) mergedImages.push(url);
+  });
+  if (mergedImages.length === 0 && Array.isArray(savedMeta.images)) {
+    savedMeta.images.forEach((url) => {
+      if (url && !mergedImages.includes(url)) mergedImages.push(url);
+    });
+  }
+  if (mergedImages.length === 0) {
+    mergedImages.push('/media/exp-trek.jpg');
+  }
 
   return {
     id,
     organizerId: expResp.organizerId,
-    categoryId: expResp.categoryId,
     venueId: expResp.venueId,
     title: expResp.title || 'Untitled Weekend Experience',
     tagline: savedMeta.tagline || expResp.description || expResp.title || '',
     category: categorySlug,
+    customCategory,
     categoryLabel: categoryName,
     rating: savedMeta.rating || 4.9,
     reviewCount: savedMeta.reviewCount || 1,
@@ -221,14 +346,15 @@ export function mapExperienceFromBackend(expResp, sessions = [], savedMeta = {})
     visibility: expResp.visibility || savedMeta.visibility || 'PUBLIC',
     approvalStatus: expResp.approvalStatus || 'APPROVED',
     status: expResp.status || 'PUBLISHED',
-    urgencyBadge: savedMeta.urgencyBadge || 'Pull up solo',
-    vibeTags: savedMeta.vibeTags || ['Solo-friendly', 'Zero gatekeeping', 'Small circle'],
+    urgencyBadge: (backendVibeTags && backendVibeTags[0]) || savedMeta.urgencyBadge || 'Pull up solo',
+    vibeTags: backendVibeTags || savedMeta.vibeTags || ['Pull up solo', 'Zero gatekeeping'],
+    included: backendIncluded || savedMeta.included || savedMeta.location?.amenities || [],
     location: savedMeta.location || {
       venueName: 'Weekend Partner Venue',
       address: 'Pune',
       city: 'Pune',
       coordinates: { lat: 18.5284, lng: 73.8188 },
-      amenities: ['Verified Host', 'Small Cohort (8–14)', 'All Materials Included'],
+      amenities: ['Verified Venue'],
     },
     host: savedMeta.host || {
       id: expResp.organizerId || DEFAULT_HOST_UUID,
@@ -239,46 +365,19 @@ export function mapExperienceFromBackend(expResp, sessions = [], savedMeta = {})
       isVerified: true,
       badge: 'Verified Host',
     },
-    images:
-      savedMeta.images && savedMeta.images.length > 0
-        ? expResp.coverImage && !savedMeta.images.includes(expResp.coverImage)
-          ? [expResp.coverImage, ...savedMeta.images]
-          : savedMeta.images
-        : expResp.coverImage
-          ? [expResp.coverImage]
-          : ['/media/exp-trek.jpg'],
+    coverImage: expResp.coverImage || mergedImages[0],
+    galleryImages: backendGallery.length > 0 ? backendGallery : mergedImages.slice(1),
+    images: mergedImages,
     sessions: sessions.length > 0 ? sessions : savedMeta.sessions || [],
     description: expResp.description || savedMeta.description || '',
-    itinerary: savedMeta.itinerary || [],
-    requirements: savedMeta.requirements || [
+    itinerary: backendItinerary || savedMeta.itinerary || [],
+    requirements: backendRequirements || savedMeta.requirements || [
       'Comfortable attire',
       'Arrive 10 minutes before session start',
     ],
     reviews: savedMeta.reviews || [],
     isBackend: true,
   };
-}
-
-export async function resolveBackendCategoryId(categorySlug, categoryLabel) {
-  const existing = await categoryApi.getAll();
-  const list = Array.isArray(existing) ? existing : [];
-
-  const targetName = (categoryLabel || categorySlug || 'Weekend Experience').trim();
-  const match = list.find(
-    (cat) =>
-      String(cat.name || '').toLowerCase() === targetName.toLowerCase() ||
-      String(cat.icon || '').toLowerCase() === String(categorySlug || '').toLowerCase()
-  );
-
-  if (match?.categoryId) {
-    return match.categoryId;
-  }
-
-  const created = await categoryApi.create({
-    name: targetName,
-    icon: categorySlug || 'sparkles',
-  });
-  return created.categoryId;
 }
 
 export function getDefaultVenueUuid() {

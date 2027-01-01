@@ -15,8 +15,9 @@ public interface VenueRepository  extends JpaRepository<Venue, UUID> {
     List<Venue> findAllByOrganizerId(UUID organizerId);
     List<Venue> findAllByCityIgnoreCaseAndVenueStatus(String city, VenueStatus venueStatus);
     List<Venue> findAllByVenueTypeAndVenueStatus(VenueType venueType, VenueStatus venueStatus);
-    List<Venue> findAllByVerificationStatus(VerificationStatus verificationStatus);
-    boolean existsByOrganizerIdAndVenueNameIgnoreCaseAndPincode(UUID organizerId, String venueName, String pincode);
+    // List<Venue> findAllByVerificationStatus(VerificationStatus verificationStatus);
+    // boolean existsByOrganizerIdAndVenueNameIgnoreCaseAndPincode(UUID organizerId, String venueName, String pincode);
+    boolean existsByOrganizerIdAndVenueNameIgnoreCaseAndCityIgnoreCase(UUID organizerId, String venueName, String city);
 
     boolean existsByOrganizerId(UUID organizerId);
 }

@@ -72,6 +72,11 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(e.getMessage(),HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(VenueImageNotFoundException.class)
+    public ResponseEntity<String> handleVenueImageNotFoundException(VenueImageNotFoundException e) {
+        return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
+    }
+
 }
 
 

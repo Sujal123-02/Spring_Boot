@@ -119,7 +119,7 @@ export const Footer = ({ onViewChange, flushTop = false }) => {
                   onClick={() => onViewChange('dashboard')}
                   className="hover:text-white hover:translate-x-0.5 transition-all duration-150 inline-block text-left"
                 >
-                  Organizer Suite
+                  Host Studio
                 </button>
               </li>
               <li>

@@ -1,8 +1,8 @@
 package com.jetbrains.experience.entity;
 
 import com.jetbrains.experience.enums.ApprovalStatus;
+import com.jetbrains.experience.enums.ExperienceCategory;
 import com.jetbrains.experience.enums.ExperienceStatus;
-import com.jetbrains.experience.enums.VibeTag;
 import com.jetbrains.experience.enums.Visibility;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -14,7 +14,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
@@ -49,9 +48,12 @@ public class Experience {
     private UUID organizerId;
 
     @NotNull(message = "Category is mandatory")
-    @ManyToOne
-    @JoinColumn(name = "category_id")
-    private Category category;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category", length = 40)
+    private ExperienceCategory category;
+
+    @Column(name = "custom_category", length = 40)
+    private String customCategory;
 
     @NotNull(message = "Venue ID is mandatory")
     @Column(name = "venue_id")
@@ -69,10 +71,9 @@ public class Experience {
 
     @ElementCollection
     @CollectionTable(name = "experience_vibe_tags", joinColumns = @JoinColumn(name = "experience_id"))
-    @Enumerated(EnumType.STRING)
-    @Column(name = "tag", length = 40, nullable = false)
+    @Column(name = "tag", length = 60, nullable = false)
     @Builder.Default
-    private Set<VibeTag> vibeTags = new HashSet<>();
+    private Set<String> vibeTags = new HashSet<>();
 
     @ElementCollection
     @CollectionTable(name = "experience_included", joinColumns = @JoinColumn(name = "experience_id"))

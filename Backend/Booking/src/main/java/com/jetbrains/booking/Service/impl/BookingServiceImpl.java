@@ -103,16 +103,14 @@ public class BookingServiceImpl implements BookingService {
             if (experience != null && "MEMBERS".equalsIgnoreCase(experience.getVisibility())) {
                 MembershipCheckDto check = communityAccessClient.checkMembership(
                         experience.getTitle(),
-                        request.getUserId()
-                );
+                        request.getUserId());
                 if (check == null || !Boolean.TRUE.equals(check.getIsMember())) {
                     String clubLabel = (check != null && check.getClubName() != null)
                             ? check.getClubName()
                             : "this club";
                     throw new MembershipRequiredException(
                             "This session is exclusive to members of " + clubLabel
-                                    + ". Join the club on Community to unlock booking."
-                    );
+                                    + ". Join the club on Community to unlock booking.");
                 }
             }
         }
@@ -189,6 +187,16 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getBookingsBySessionId(UUID sessionId) {
+        log.info("Getting bookings for session: {}", sessionId);
+        return bookingRepository.findBySessionId(sessionId)
+                .stream()
+                .map(bookingMapper::toResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public BookingResponse updateBooking(UUID bookingId, UpdateBookingRequest request) {
         log.info("Updating booking: {}", bookingId);
         Booking booking = bookingRepository.findById(bookingId)
@@ -239,8 +247,7 @@ public class BookingServiceImpl implements BookingService {
         if (booking.getPaymentId() != null) {
             paymentClient.requestRefund(
                     booking.getPaymentId(),
-                    new RefundRequestDto(booking.getAmount(), "Cancelled by user")
-            );
+                    new RefundRequestDto(booking.getAmount(), "Cancelled by user"));
         }
 
         booking.setBookingStatus(BookingStatus.CANCELLED);

@@ -9,6 +9,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 @Getter
 @Setter
@@ -18,12 +19,13 @@ public class UpdateVenueRequest {
     private String description;
     private VenueType venueType;
     private String contactNumber;
-    private String email;
+    // private String email;
     private String address;
     private String city;
-    private String state;
-    private String pincode;
+    // private String state;
+    // private String pincode;
     private BigDecimal latitude;
     private BigDecimal longitude;
     private Integer totalCapacity;
+    private List<String> amenities;
 }

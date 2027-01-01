@@ -19,7 +19,11 @@
 - [ ] Replace temporary `PATCH /user/*/promote-organizer` `permitAll()` with gateway/service-to-service auth.
 
 ### 3. Repositories, Services & Controllers
-- [ ] **IMPORTANT:** Wire real file upload (`MultipartFile` + Cloudinary/S3) in `DocumentController` / `DocumentService` AND remove the temporary frontend upload checkbox mock (`storageKey` placeholder) once the storage platform is decided.
+- [ ] **IMPORTANT — Real File Upload & Centralized Local Storage:** Wire real `MultipartFile` upload in `DocumentController` / `DocumentService` (and logo upload on `Organizer`) and remove the temporary frontend upload checkbox mock (`storageKey` placeholder):
+  - Store all uploaded files outside `Frontend/public/` and `src/main/resources/` in one external root configured via `APP_UPLOAD_DIR` (e.g., `G:/IntelliJ_Idea/Weeknd/uploads`, added to `.gitignore`).
+  - Organize into domain subfolders: `avatars/`, `organizers/logos/` (public), `organizers/kyc/` (**private** — serve only via authenticated owner/admin endpoint, never expose publicly), `venues/`, and `experiences/`.
+  - Prefer one shared media upload endpoint (`POST /api/media/upload?type=...`) returning `{ storageKey, url }` so all services stay storage-agnostic and can migrate cleanly to S3/Cloudinary later.
+  - Enforce UUID filenames (prevent path traversal/overwrites), strict MIME validation (`image/jpeg`, `image/png`, `image/webp`, plus `application/pdf` for KYC), `5MB` size caps, and store relative `storageKey` values in DB.
 - [ ] Add optional `GET /document?status=...` filter using `findAllByVerificationStatus` for admin review queue, and clean up unused imports in `DocumentController`, `OrganizerController`, `BankAccountService`, `BankAccountRepository`, `BankAccountServiceImplementation`, `OrganizerDocument`.
 - [ ] Return `Optional<Organizer>` from `OrganizerRepository.findByUserId(UUID userId)` and add `Pageable` support (`Page<...>`) for `findAll` endpoints.
 - [ ] Add admin verification & reactivation endpoints for `Organizer` (`PATCH /organizer/{organizerId}/verification`, `PATCH /organizer/{organizerId}/status`).

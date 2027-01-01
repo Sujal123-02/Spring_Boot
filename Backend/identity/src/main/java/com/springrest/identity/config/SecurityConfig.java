@@ -40,6 +40,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/user/*/guests").authenticated()
                         // Temporarily allow GET /user/** and promote-organizer so organizer-service Feign calls keep working until JWT forwarding / gateway is added
                         .requestMatchers(HttpMethod.GET, "/user/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/user/*/promote-organizer").permitAll()
                         .requestMatchers(HttpMethod.PATCH, "/user/*/promote-organizer").permitAll()
                         .anyRequest().authenticated()
                 )

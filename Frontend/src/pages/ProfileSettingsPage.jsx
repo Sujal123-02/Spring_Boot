@@ -92,6 +92,7 @@ export const ProfileSettingsPage = ({
   const [editingProfile, setEditingProfile] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [age, setAge] = useState('');
   const [bio, setBio] = useState('');
   const [homeHub, setHomeHub] = useState('');
   const [profileError, setProfileError] = useState('');
@@ -127,9 +128,10 @@ export const ProfileSettingsPage = ({
     const parsed = splitFullName(user?.name);
     setFirstName(parsed.firstName);
     setLastName(parsed.lastName);
+    setAge(user?.age !== null && user?.age !== undefined && user?.age !== '' ? String(user.age) : '');
     setBio(user?.bio || '');
     setHomeHub(user?.homeHub || '');
-  }, [user?.name, user?.bio, user?.homeHub]);
+  }, [user?.name, user?.age, user?.bio, user?.homeHub]);
 
   useEffect(() => {
     if (contactOtpStep !== 'otp' || resendTimer <= 0) return;
@@ -206,8 +208,14 @@ export const ProfileSettingsPage = ({
     e.preventDefault();
     const f = firstName.trim();
     const l = lastName.trim();
-    if (!NAME_REGEX.test(f) || !NAME_REGEX.test(l)) {
+    const rawAge = String(age ?? '').trim();
+    const parsedAge = rawAge === '' ? null : Number(rawAge);
+    if (!NAME_REGEX.test(f) || (l && !NAME_REGEX.test(l))) {
       setProfileError('Enter valid first and last names (letters, spaces, or hyphens only).');
+      return;
+    }
+    if (parsedAge !== null && (!Number.isInteger(parsedAge) || parsedAge < 1 || parsedAge > 120)) {
+      setProfileError('Enter a valid age between 1 and 120.');
       return;
     }
 
@@ -217,6 +225,7 @@ export const ProfileSettingsPage = ({
       await updateProfile({
         firstName: f,
         lastName: l,
+        age: parsedAge,
         bio: bio.trim(),
         homeHub
       });
@@ -722,6 +731,21 @@ export const ProfileSettingsPage = ({
                           placeholder="Last name"
                         />
                       </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5C564E] mb-1">
+                          Age
+                        </label>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={120}
+                          value={age}
+                          onChange={(e) => setAge(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                          className={inputClass}
+                          placeholder="e.g. 26"
+                        />
+                      </div>
                     </div>
 
                     <div>
@@ -774,8 +798,10 @@ export const ProfileSettingsPage = ({
                           const parsed = splitFullName(user?.name);
                           setFirstName(parsed.firstName);
                           setLastName(parsed.lastName);
+                          setAge(user?.age !== null && user?.age !== undefined && user?.age !== '' ? String(user.age) : '');
                           setBio(user?.bio || '');
                           setHomeHub(user?.homeHub || '');
+                          setProfileError('');
                           setEditingProfile(false);
                         }}
                         className="px-3.5 py-2 rounded-full border border-[#1A1816]/15 text-xs font-bold text-[#5C564E] hover:text-[#1A1816] cursor-pointer"
@@ -807,15 +833,30 @@ export const ProfileSettingsPage = ({
                       </p>
                     </div>
 
-                    <div className="bg-[#FAF9F6] rounded-2xl p-3.5 space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
-                        Home Hub
-                      </span>
-                      <p className="text-sm font-bold text-[#1A1816]">
-                        {user?.homeHub || (
-                          <span className="text-[#5C564E] font-medium">Not selected yet</span>
-                        )}
-                      </p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="bg-[#FAF9F6] rounded-2xl p-3.5 space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
+                          Home Hub
+                        </span>
+                        <p className="text-sm font-bold text-[#1A1816]">
+                          {user?.homeHub || (
+                            <span className="text-[#5C564E] font-medium">Not selected yet</span>
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="bg-[#FAF9F6] rounded-2xl p-3.5 space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C564E]">
+                          Age
+                        </span>
+                        <p className="text-sm font-bold text-[#1A1816]">
+                          {user?.age ? (
+                            `${user.age} yrs`
+                          ) : (
+                            <span className="text-[#5C564E] font-medium">Not added yet</span>
+                          )}
+                        </p>
+                      </div>
                     </div>
 
                     {/* Trust & Verification Badges */}

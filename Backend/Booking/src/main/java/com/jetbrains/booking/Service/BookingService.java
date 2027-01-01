@@ -16,6 +16,8 @@ public interface BookingService {
 
     List<BookingResponse> getBookingsByUserId(UUID userId);
 
+    List<BookingResponse> getBookingsBySessionId(UUID sessionId);
+
     BookingResponse updateBooking(UUID bookingId, UpdateBookingRequest request);
 
     void cancelBooking(UUID bookingId);

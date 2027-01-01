@@ -30,10 +30,8 @@ public class VenueImage {
     @Column(nullable = false, length = 500)
     private String storageKey;
 
-    private String altText;
-
-    @Column(nullable = false)
-    private Integer displayOrder = 0;
+    // @Column(nullable = false)
+    // private Integer displayOrder = 0;
 
     @Column(nullable = false)
     private boolean isPrimary = false;

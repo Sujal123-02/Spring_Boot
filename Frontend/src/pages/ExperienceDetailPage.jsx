@@ -56,8 +56,16 @@ const CATEGORY_ACCENT = {
   boardgames: { storyBg: 'bg-[#E3EEF2]', storyAccent: 'text-[#0A5E6E]', pillBg: 'bg-[#0891B2]/15 text-[#066378]' },
   outdoors: { storyBg: 'bg-[#DFEFE9]', storyAccent: 'text-[#0F5E4A]', pillBg: 'bg-[#0D9488]/15 text-[#0F5E4A]' },
   sports: { storyBg: 'bg-[#E3F0F4]', storyAccent: 'text-[#086475]', pillBg: 'bg-[#0891B2]/15 text-[#086475]' },
+  fitness: { storyBg: 'bg-[#E3F0F4]', storyAccent: 'text-[#086475]', pillBg: 'bg-[#0891B2]/15 text-[#086475]' },
+  wellness: { storyBg: 'bg-[#E5EFE8]', storyAccent: 'text-[#1F5E43]', pillBg: 'bg-[#10B981]/15 text-[#1F5E43]' },
   coffee: { storyBg: 'bg-[#ECE0D1]', storyAccent: 'text-[#6B4226]', pillBg: 'bg-[#8B5A2B]/15 text-[#5C3A21]' },
   food: { storyBg: 'bg-[#F4E4CE]', storyAccent: 'text-[#8C4A1C]', pillBg: 'bg-[#C26A28]/15 text-[#7A3E14]' },
+  music: { storyBg: 'bg-[#EFE2EA]', storyAccent: 'text-[#7C2D50]', pillBg: 'bg-[#BE185D]/15 text-[#7C2D50]' },
+  books: { storyBg: 'bg-[#EDE7DF]', storyAccent: 'text-[#5C4B3B]', pillBg: 'bg-[#78716C]/15 text-[#44403C]' },
+  photography: { storyBg: 'bg-[#E6ECF2]', storyAccent: 'text-[#1E4B70]', pillBg: 'bg-[#0284C7]/15 text-[#1E4B70]' },
+  nature: { storyBg: 'bg-[#DFEFE9]', storyAccent: 'text-[#0F5E4A]', pillBg: 'bg-[#0D9488]/15 text-[#0F5E4A]' },
+  tech: { storyBg: 'bg-[#E3EEF2]', storyAccent: 'text-[#0A5E6E]', pillBg: 'bg-[#0891B2]/15 text-[#066378]' },
+  community: { storyBg: 'bg-[#F4E4CE]', storyAccent: 'text-[#8C4A1C]', pillBg: 'bg-[#C26A28]/15 text-[#7A3E14]' },
 };
 
 const resolveItinerary = (exp) => {
@@ -162,6 +170,13 @@ export const ExperienceDetailPage = ({
   const icon3d = resolve3dIcon(experience);
   const accent = CATEGORY_ACCENT[experience.category] || CATEGORY_ACCENT.crafts;
   const itineraryItems = resolveItinerary(experience);
+  const includedItems =
+    Array.isArray(experience.included) && experience.included.length > 0
+      ? experience.included
+      : experience.location?.amenities || [];
+  const venueFacilities = Array.isArray(experience.location?.amenities)
+    ? experience.location.amenities.filter((a) => !includedItems.includes(a))
+    : [];
   const guestMood = getGuestMood(guestCount);
 
   const sessionOptions = sessions.map((sess) => {
@@ -256,10 +271,10 @@ export const ExperienceDetailPage = ({
     prefersReducedMotion
       ? {}
       : {
-          initial: { opacity: 0, y: 8 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.3, delay, ease: 'easeOut' }
-        };
+        initial: { opacity: 0, y: 8 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.3, delay, ease: 'easeOut' }
+      };
 
   return (
     <div className="w-full bg-[#F4EFE6] min-h-screen pb-14">
@@ -593,7 +608,7 @@ export const ExperienceDetailPage = ({
                         What&apos;s Included
                       </h4>
                       <ul className="space-y-2 text-xs sm:text-sm text-white/90 font-medium">
-                        {experience.location.amenities.map((item, i) => (
+                        {includedItems.map((item, i) => (
                           <li key={i} className="flex items-start gap-2.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#F7E7C8] mt-1.5 shrink-0" />
                             <span>{item}</span>
@@ -1005,7 +1020,7 @@ export const ExperienceDetailPage = ({
               What&apos;s included
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm text-white/90 font-medium">
-              {experience.location.amenities.map((item, i) => (
+              {includedItems.map((item, i) => (
                 <li key={i} className="flex items-start gap-2.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#F7E7C8] mt-1.5 shrink-0" />
                   <span>{item}</span>
@@ -1041,6 +1056,18 @@ export const ExperienceDetailPage = ({
               <p className="text-xs sm:text-sm text-[#CFC8BE] leading-relaxed">
                 {experience.location.address}, {experience.location.city}
               </p>
+              {venueFacilities.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {venueFacilities.map((facility, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] font-semibold text-[#F7E7C8]"
+                    >
+                      {facility}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {selectedSession && (
