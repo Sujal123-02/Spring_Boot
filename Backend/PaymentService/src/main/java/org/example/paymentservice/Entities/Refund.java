@@ -21,11 +21,10 @@ public class Refund {
 
 
     @NotNull(message = "Payment is required")
-    @OneToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = "payment_id",
-            nullable = false,
-            unique = true
+            nullable = false
     )
     private Payment payment;
 

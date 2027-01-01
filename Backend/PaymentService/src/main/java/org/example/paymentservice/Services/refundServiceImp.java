@@ -17,6 +17,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -26,6 +29,7 @@ public class refundServiceImp implements refundService {
     private final RefundDao refundDao;
     private final PaymentDao paymentDao;
     private final ledgerService ledgerService;
+    private final RazorpayService razorpayService;
     private static final Logger logger = LoggerFactory.getLogger(refundServiceImp.class);
 
     private RefundResponse convertToResponse(Refund refund){
@@ -53,12 +57,30 @@ public class refundServiceImp implements refundService {
             throw new IllegalStateException("Only successful payments can be refunded");
         }
 
-        if (refundDao.existsByPayment_PaymentId(paymentId)) {
-            throw new DuplicateResourceException("Refund already exists for this payment");
+        List<Refund> existingRefunds = refundDao.findAllByPayment_PaymentId(paymentId);
+        BigDecimal alreadyRefunded = existingRefunds.stream()
+                .filter(rf -> rf.getRefundStatus() == RefundStatus.SUCCESS && rf.getAmount() != null)
+                .map(Refund::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        if (alreadyRefunded.compareTo(payment.getAmount()) >= 0) {
+            throw new DuplicateResourceException("Payment has already been fully refunded");
         }
 
-        if (request.getAmount().compareTo(payment.getAmount()) > 0) {
-            throw new IllegalArgumentException("Refund amount cannot exceed payment amount");
+        BigDecimal remainingRefundable = payment.getAmount().subtract(alreadyRefunded);
+        if (request.getAmount().compareTo(remainingRefundable) > 0) {
+            throw new IllegalArgumentException(
+                    "Refund amount cannot exceed remaining refundable balance of ₹" + remainingRefundable);
+        }
+
+        // Trigger actual refund on Razorpay before marking SUCCESS locally
+        if ("RAZORPAY".equalsIgnoreCase(payment.getProvider())) {
+            try {
+                String rzRefundId = razorpayService.createRefund(payment.getProviderReference(), request.getAmount());
+                logger.info("Razorpay refund created: {}", rzRefundId);
+            } catch (Exception ex) {
+                throw new IllegalStateException("Razorpay refund failed: " + ex.getMessage(), ex);
+            }
         }
 
         Refund refund = new Refund();
@@ -67,12 +89,16 @@ public class refundServiceImp implements refundService {
         refund.setReason(request.getReason());
         refund.setRefundStatus(RefundStatus.SUCCESS);
 
-        payment.setPaymentStatus(PaymentStatus.REFUNDED);
-        paymentDao.save(payment);
+        BigDecimal totalRefunded = alreadyRefunded.add(request.getAmount());
+        if (totalRefunded.compareTo(payment.getAmount()) >= 0) {
+            payment.setPaymentStatus(PaymentStatus.REFUNDED);
+            paymentDao.save(payment);
+        }
 
         Refund r = this.refundDao.save(refund);
         ledgerService.createRefundEntry(r);
-        logger.info("Refund completed and ledger entry created: {}", r.getRefundId());
+        logger.info("Refund completed and ledger entry created: {} (total refunded {} of {})",
+                r.getRefundId(), totalRefunded, payment.getAmount());
         return convertToResponse(r);
     }
 
@@ -90,10 +116,14 @@ public class refundServiceImp implements refundService {
     @Override
     public RefundResponse getRefundByPaymentId(UUID paymentId) {
         logger.info("Fetching refund for paymentId: {}", paymentId);
-        Refund r = this.refundDao.findByPayment_PaymentId(paymentId).orElseThrow(() -> {
+        List<Refund> list = this.refundDao.findAllByPayment_PaymentId(paymentId);
+        if (list.isEmpty()) {
             logger.error("Refund not found for paymentId: {}", paymentId);
-            return new NotFoundException("Refund Not found for this payment");
-        });
+            throw new NotFoundException("Refund Not found for this payment");
+        }
+        Refund r = list.stream()
+                .max(Comparator.comparing(Refund::getRefundId))
+                .orElse(list.get(0));
         return convertToResponse(r);
     }
 

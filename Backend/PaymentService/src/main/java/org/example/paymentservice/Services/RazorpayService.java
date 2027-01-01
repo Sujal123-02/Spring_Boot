@@ -82,6 +82,15 @@ public class RazorpayService {
         }
     }
 
+    // Issue a full or partial refund on Razorpay
+    public String createRefund(String razorpayPaymentId, BigDecimal amount) throws Exception {
+        int amountInPaise = amount.multiply(BigDecimal.valueOf(100)).intValueExact();
+        JSONObject req = new JSONObject();
+        req.put("amount", amountInPaise);
+        com.razorpay.Refund refund = razorpayClient.payments.refund(razorpayPaymentId, req);
+        return refund.get("id");
+    }
+
     // Get Razorpay Key Secret
     @Value("${razorpay.key.secret}")
     private String keySecret;
